@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-apk:
-    name: Build debug APK
+  lint:
+    name: TypeScript lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,7 +19,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run lint
+        run: npm run lint
+
+  build-apk:
+    name: Build debug APK
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
           cache: npm
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -27,10 +44,12 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
       - name: Install JavaScript dependencies
         run: npm ci
-      - name: Lint (TypeScript strict)
-        run: npm run lint
       - name: Run tests
         run: npm test -- --runInBand
       - name: Build debug APK
