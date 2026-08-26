@@ -1,0 +1,123 @@
+import { DatabaseDriver } from '../driver/DatabaseDriver';
+
+export interface Migration {
+  readonly version: number;
+  readonly name: string;
+  up(driver: DatabaseDriver): Promise<void>;
+}
+
+export const migrations: Migration[] = [
+  {
+    version: 1,
+    name: '001_initial_schema',
+    async up(driver: DatabaseDriver): Promise<void> {
+      // Wallets
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS wallets (
+          id TEXT PRIMARY KEY,
+          name TEXT,
+          default_budget_in_cents INTEGER NOT NULL,
+          cycle_start_day INTEGER NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+
+      // Billing Cycles
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS billing_cycles (
+          id TEXT PRIMARY KEY,
+          wallet_id TEXT NOT NULL,
+          start_date TEXT NOT NULL,
+          end_date TEXT NOT NULL,
+          budget_in_cents INTEGER NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      `);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_cycles_wallet_id ON billing_cycles(wallet_id)`);
+
+      // Categories
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+
+      // Products
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS products (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          category_id TEXT NOT NULL,
+          last_price_in_cents INTEGER,
+          last_purchase_date TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_products_category_id ON products(category_id)`);
+
+      // Purchases
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS purchases (
+          id TEXT PRIMARY KEY,
+          cycle_id TEXT NOT NULL,
+          purchase_date TEXT NOT NULL,
+          purchase_time TEXT NOT NULL,
+          source_instance_id TEXT,
+          total_in_cents INTEGER NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      `);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_purchases_cycle_id ON purchases(cycle_id)`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_purchases_date ON purchases(purchase_date)`);
+
+      // Purchase Items
+      await driver.execute(`
+        CREATE TABLE IF NOT EXISTS purchase_items (
+          id TEXT PRIMARY KEY,
+          purchase_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          quantity REAL NOT NULL,
+          unit_price_in_cents INTEGER NOT NULL,
+          total_in_cents INTEGER NOT NULL
+        )
+      `);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase_id ON purchase_items(purchase_id)`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_purchase_items_product_id ON purchase_items(product_id)`);
+    },
+  },
+];
+
+/**
+ * Executes all pending database migrations in a transaction.
+ */
+export async function runMigrations(driver: DatabaseDriver): Promise<void> {
+  await driver.execute(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    )
+  `);
+
+  const appliedRows = await driver.query<{ version: number }>(`
+    SELECT version FROM schema_migrations ORDER BY version ASC
+  `);
+  const appliedVersions = new Set(appliedRows.map((r) => r.version));
+
+  for (const migration of migrations) {
+    if (!appliedVersions.has(migration.version)) {
+      await driver.transaction(async (tx) => {
+        await migration.up(tx);
+        await tx.execute(
+          `INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`,
+          [migration.version, migration.name, new Date().toISOString()]
+        );
+      });
+    }
+  }
+}

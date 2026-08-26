@@ -1,0 +1,13 @@
+{
+  "title": "Wallet",
+  "currentCycle": "Current Billing Cycle",
+  "budget": "Planned Spending Budget",
+  "spent": "Spent in Cycle",
+  "remaining": "Available Balance",
+  "exceeded": "Budget Exceeded by",
+  "percentageUsed": "used",
+  "cycleStartDay": "Cycle turnover day",
+  "day": "Day",
+  "recentSummary": "Recent Billing Cycles Summary",
+  "noRecentCycles": "No previous billing cycles found."
+}

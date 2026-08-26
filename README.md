@@ -1,0 +1,148 @@
+# Offline Grocery Shopping, Budget & Billing Cycle Manager
+
+An offline-first mobile application built with **React Native + TypeScript (Strict Mode)** for managing grocery shopping trips, recurring products catalog, planned spending budgets, credit card billing cycles, price history, two-sheet Excel workbooks, and manual inter-device synchronization.
+
+---
+
+## 1. Project Overview & Product Goals
+
+The core concept of the application is the **billing cycle**. A user may go grocery shopping several times during the same credit card billing cycle. Instead of treating individual grocery trips as disconnected monthly receipts, every purchase occurring inside the same billing cycle consolidates into a single aggregate:
+- Unified billing cycle date range (e.g. `10/08/2026 → 09/09/2026`)
+- Consolidated cycle budget and live remaining/exceeded balance
+- Category and product-level spending hierarchy
+- Two-sheet Excel workbook (`.xlsx`)
+- Comprehensive historical record
+
+The application operates **100% offline** with zero backend, zero authentication, and zero cloud dependency.
+
+---
+
+## 2. Key Features
+
+- **Credit Card Billing Cycles**: Automatic cycle boundary determination based on a configurable start day (1 to 31) with calendar clamping (Feb 28/29, 30/31-day months, leap years, and Dec → Jan rollover).
+- **Wallet & Budget Snapshot**: Planned budget per billing cycle. Historical cycles retain their original budget snapshots when wallet settings change prospectively.
+- **Real-Time Shopping Checklist**: Live reactive calculation of item totals, purchase totals, and projected remaining cycle balance while walking through the grocery store.
+- **Decimal Quantities**: Full support for weighted and fractional items (e.g., `1.5 kg`, `0.25 kg`).
+- **Product Catalog & Price Tracking**: Suggests latest paid price upon item selection and preserves price history across shopping trips.
+- **Cycle Retention Policy**: Retains the active cycle and 6 previous cycles (up to 7 cycles total) while keeping product catalog prices intact indefinitely.
+- **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with a Category Summary sheet (subtotals and cycle budget breakdown) and an itemized Details sheet (UUID, dates, times, quantities, prices).
+- **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment.
+- **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
+
+---
+
+## 3. Technology Stack & Engineering Standards
+
+- **Framework**: React Native
+- **Language**: TypeScript in Strict Mode (`strict: true`, `noImplicitAny: true`, `strictNullChecks: true`)
+- **Architecture**: Feature-Based Clean Architecture & SOLID Principles
+- **State Management**: Zustand (reactive presentation stores)
+- **Persistence**: Relational SQLite architecture with ACID transactions and versioned migrations
+- **Spreadsheet**: SheetJS (`xlsx`) for offline multi-sheet Excel generation
+- **Internationalization**: `i18next` + `react-i18next`
+- **Testing**: Jest, `ts-jest`, and React Native Testing Library
+
+---
+
+## 4. Architecture & Module Structure
+
+```text
+src/
+├── app/                  # Application bootstrap, navigation, i18n, providers
+├── core/                 # Pure domain entities, date, money math, uuid, errors
+├── infrastructure/       # SQLite drivers, repositories, backup, spreadsheet
+├── modules/
+│   ├── wallet/           # Wallet budget, billing cycle turnover, dashboard
+│   ├── cycles/           # Billing cycle boundary logic and retention policy
+│   ├── products/         # Product catalog and price history tracking
+│   ├── categories/       # Category management and localized defaults
+│   ├── purchases/        # Shopping trip checklist and atomic finalization
+│   ├── history/          # Cycle aggregation hierarchy and Excel reports
+│   ├── importExport/     # JSON backup export and merge importer
+│   └── settings/         # Language switching and user configurations
+└── shared/               # Reusable UI components, design tokens, formatters
+```
+
+---
+
+## 5. Domain Model & Exact Cent Arithmetic
+
+To prevent floating-point binary inaccuracies, all monetary calculations strictly use integer cents:
+```ts
+type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
+```
+- Item total: `multiplyMoney(unitPriceInCents, quantity)` with deterministic rounding.
+- Purchase total: `calculatePurchaseTotal(items)`.
+- Cycle remaining budget: `subtractMoney(cycleBudgetInCents, cycleTotalInCents)`.
+
+---
+
+## 6. Architecture Decision Records (ADRs)
+
+| ADR | Title |
+| :--- | :--- |
+| [ADR 001](docs/adr/001-react-native-typescript.md) | React Native with Strict TypeScript |
+| [ADR 002](docs/adr/002-local-database.md) | Local Offline Database Architecture |
+| [ADR 003](docs/adr/003-state-management.md) | Reactive State Management with Zustand |
+| [ADR 004](docs/adr/004-module-architecture.md) | Feature-Based Clean Architecture |
+| [ADR 005](docs/adr/005-money-representation.md) | Monetary Representation as Integer Cents |
+| [ADR 006](docs/adr/006-purchase-uuid.md) | Purchase Identification via RFC4122 UUID v4 |
+| [ADR 007](docs/adr/007-cycle-resolution.md) | Automated Billing Cycle Resolution & Clamping |
+| [ADR 008](docs/adr/008-cycle-start-day-change.md) | Prospective Cycle Start Day Application |
+| [ADR 009](docs/adr/009-cycle-retention.md) | Billing Cycle Retention Policy |
+| [ADR 010](docs/adr/010-backup-format.md) | JSON Backup Specification & Versioning |
+| [ADR 011](docs/adr/011-import-merge-strategy.md) | Idempotent Backup Import & Merge Strategy |
+| [ADR 012](docs/adr/012-i18n-strategy.md) | Internationalization & User Domain Integrity |
+| [ADR 013](docs/adr/013-navigation.md) | Strongly-Typed React Navigation |
+| [ADR 014](docs/adr/014-testing-strategy.md) | Testing Strategy & Test-Driven Development |
+| [ADR 015](docs/adr/015-xlsx-export.md) | Two-Sheet Billing Cycle Excel Workbook Export |
+
+---
+
+## 7. Development Setup & Verification
+
+```bash
+# 1. Install dependencies
+npm install --legacy-peer-deps
+
+# 2. Run TypeScript strict typecheck
+npm run typecheck
+
+# 3. Run automated unit, integration, and component tests
+npm test
+
+# 4. Run test coverage
+npm run test:coverage
+
+# 5. Start Metro bundler
+npm start
+```
+
+---
+
+## 8. Android Build & APK Generation
+
+```bash
+# Run on connected Android device/emulator
+npx react-native run-android
+
+# Generate standalone Release APK
+cd android && ./gradlew assembleRelease
+# Output: android/app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## 9. Complete Documentation Index
+
+- [Architecture Overview](docs/architecture/overview.md)
+- [Dependency Rules](docs/architecture/dependency-rules.md)
+- [Module Architecture](docs/architecture/module-architecture.md)
+- [Reactive Data Flow](docs/architecture/reactive-data-flow.md)
+- [Architecture Diagrams](docs/architecture/diagrams.md)
+- [Database Schema & Indexes](docs/database/schema.md)
+- [Database Relationships](docs/database/relationships.md)
+- [Backup & Merge Specification](docs/import-export/backup-format.md)
+- [Testing Guide](docs/testing/strategy.md)
+- [Development Setup](docs/development/setup.md)
+- [Android Build Guide](docs/development/build.md)

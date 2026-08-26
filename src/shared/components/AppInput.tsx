@@ -1,0 +1,77 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  TextInputProps,
+  ViewStyle,
+} from 'react-native';
+import { theme } from '../theme/theme';
+
+export interface AppInputProps extends TextInputProps {
+  readonly label?: string;
+  readonly error?: string | null;
+  readonly helperText?: string;
+  readonly containerStyle?: ViewStyle;
+}
+
+export const AppInput: React.FC<AppInputProps> = ({
+  label,
+  error,
+  helperText,
+  containerStyle,
+  style,
+  ...rest
+}) => {
+  return (
+    <View style={[styles.container, containerStyle]}>
+      {label && <Text style={styles.label}>{label}</Text>}
+      <TextInput
+        placeholderTextColor={theme.colors.textMuted}
+        style={[styles.input, error && styles.inputError, style]}
+        {...rest}
+      />
+      {error ? (
+        <Text style={styles.errorText}>{error}</Text>
+      ) : helperText ? (
+        <Text style={styles.helperText}>{helperText}</Text>
+      ) : null}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    marginBottom: theme.spacing.md,
+  },
+  label: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.xs,
+  },
+  input: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm + 2,
+    color: theme.colors.textPrimary,
+    ...theme.typography.body,
+    minHeight: 48,
+  },
+  inputError: {
+    borderColor: theme.colors.danger,
+  },
+  errorText: {
+    ...theme.typography.caption,
+    color: theme.colors.danger,
+    marginTop: theme.spacing.xs,
+  },
+  helperText: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.xs,
+  },
+});

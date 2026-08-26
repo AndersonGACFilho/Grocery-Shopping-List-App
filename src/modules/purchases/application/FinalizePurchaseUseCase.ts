@@ -1,0 +1,147 @@
+import {
+  PurchaseRepository,
+  ProductRepository,
+  CycleRepository,
+  WalletRepository,
+} from '../../../core/domain/repositories/RepositoryContracts';
+import { DatabaseDriver } from '../../../infrastructure/database/driver/DatabaseDriver';
+import { PurchaseWithItems, PurchaseItem } from '../../../core/domain/entities';
+import { AppClock } from '../../../core/date/AppClock';
+import { LocalDate } from '../../../core/date/LocalDate';
+import { resolveBillingCycleDates, generateCycleId } from '../../../core/domain/CycleResolver';
+import { generateUuid } from '../../../core/uuid/uuid';
+import { calculateItemTotal, calculatePurchaseTotal } from '../../../core/domain/Calculators';
+import { InvalidQuantityError, ProductNotFoundError } from '../../../core/errors/DomainErrors';
+import { MoneyInCents } from '../../../core/money/Money';
+
+export interface FinalizePurchaseItemDto {
+  readonly productId: string;
+  readonly quantity: number;
+  readonly unitPriceInCents: MoneyInCents;
+}
+
+export interface FinalizePurchaseDto {
+  readonly purchaseDate?: string; // YYYY-MM-DD (defaults to clock.today())
+  readonly purchaseTime?: string; // HH:MM:SS (defaults to clock.now())
+  readonly items: ReadonlyArray<FinalizePurchaseItemDto>;
+  readonly sourceInstanceId?: string;
+}
+
+export class FinalizePurchaseUseCase {
+  constructor(
+    private dbDriver: DatabaseDriver,
+    private purchaseRepo: PurchaseRepository,
+    private productRepo: ProductRepository,
+    private cycleRepo: CycleRepository,
+    private walletRepo: WalletRepository,
+    private clock: AppClock
+  ) {}
+
+  async execute(dto: FinalizePurchaseDto): Promise<PurchaseWithItems> {
+    if (dto.items.length === 0) {
+      throw new Error('Cannot finalize purchase with no selected items.');
+    }
+
+    for (const item of dto.items) {
+      if (item.quantity <= 0) {
+        throw new InvalidQuantityError(item.quantity);
+      }
+    }
+
+    const today = this.clock.today();
+    const purchaseLocalDate = dto.purchaseDate ? LocalDate.parse(dto.purchaseDate) : today;
+    const now = this.clock.now();
+    const purchaseDate = purchaseLocalDate.toString();
+    const purchaseTime =
+      dto.purchaseTime ??
+      `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+
+    // Get wallet configuration
+    let wallet = await this.walletRepo.getWallet();
+    if (!wallet) {
+      wallet = {
+        id: 'default_wallet',
+        name: 'Groceries',
+        defaultBudgetInCents: 120000,
+        cycleStartDay: 10,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      };
+      await this.walletRepo.saveWallet(wallet);
+    }
+
+    // Resolve Cycle for this purchase date
+    const { startDate, endDate } = resolveBillingCycleDates(purchaseLocalDate, wallet.cycleStartDay);
+    const cycleId = generateCycleId(startDate, endDate);
+
+    let cycle = await this.cycleRepo.getCycleById(cycleId);
+    if (!cycle) {
+      cycle = {
+        id: cycleId,
+        walletId: wallet.id,
+        startDate: startDate.toString(),
+        endDate: endDate.toString(),
+        budgetInCents: wallet.defaultBudgetInCents,
+        createdAt: now.toISOString(),
+      };
+      await this.cycleRepo.saveCycle(cycle);
+    }
+
+    const purchaseId = generateUuid();
+    const purchaseItems: PurchaseItem[] = [];
+
+    // Verify products and calculate item totals
+    for (const itemDto of dto.items) {
+      const product = await this.productRepo.getProductById(itemDto.productId);
+      if (!product) {
+        throw new ProductNotFoundError(itemDto.productId);
+      }
+
+      const totalInCents = calculateItemTotal(itemDto.quantity, itemDto.unitPriceInCents);
+
+      purchaseItems.push({
+        id: generateUuid(),
+        purchaseId,
+        productId: itemDto.productId,
+        quantity: itemDto.quantity,
+        unitPriceInCents: itemDto.unitPriceInCents,
+        totalInCents,
+      });
+    }
+
+    const totalInCents = calculatePurchaseTotal(purchaseItems);
+
+    const purchase: PurchaseWithItems = {
+      id: purchaseId,
+      cycleId,
+      purchaseDate,
+      purchaseTime,
+      sourceInstanceId: dto.sourceInstanceId ?? null,
+      totalInCents,
+      createdAt: now.toISOString(),
+      items: purchaseItems,
+    };
+
+    // Execute atomic transaction
+    await this.dbDriver.transaction(async () => {
+      // 1. Save purchase and items
+      await this.purchaseRepo.savePurchaseWithItems(purchase);
+
+      // 2. Update product last paid prices and purchase dates
+      for (const item of purchase.items) {
+        const product = await this.productRepo.getProductById(item.productId);
+        if (product) {
+          if (!product.lastPurchaseDate || purchaseDate >= product.lastPurchaseDate) {
+            await this.productRepo.updateLastPrice(
+              item.productId,
+              item.unitPriceInCents,
+              purchaseDate
+            );
+          }
+        }
+      }
+    });
+
+    return purchase;
+  }
+}

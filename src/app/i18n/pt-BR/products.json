@@ -1,0 +1,16 @@
+{
+  "title": "Produtos",
+  "addProduct": "Novo Produto",
+  "editProduct": "Editar Produto",
+  "deleteConfirm": "Deseja realmente excluir este produto?",
+  "searchPlaceholder": "Buscar produto por nome...",
+  "filterAllCategories": "Todas as Categorias",
+  "noProducts": "Nenhum produto cadastrado.",
+  "priceHistory": "Histórico de Preços",
+  "noPriceHistory": "Nenhum histórico de compras para este produto.",
+  "lastPriceLabel": "Último preço",
+  "categoriesManagement": "Gerenciar Categorias",
+  "addCategory": "Nova Categoria",
+  "editCategory": "Editar Categoria",
+  "categoryName": "Nome da Categoria"
+}

@@ -1,0 +1,626 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SectionList,
+  TouchableOpacity,
+  TextInput,
+  Keyboard,
+} from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useAppServices } from '../../../../app/providers/AppServicesProvider';
+import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
+import { useProductsStore } from '../../../products/presentation/useProductsStore';
+import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
+import { useWalletStore } from '../../../wallet/presentation/useWalletStore';
+import { theme } from '../../../../shared/theme/theme';
+import { AppHeader } from '../../../../shared/components/AppHeader';
+import { AppButton } from '../../../../shared/components/AppButton';
+import { AppInput } from '../../../../shared/components/AppInput';
+import { MoneyText } from '../../../../shared/components/MoneyText';
+import { AppModal } from '../../../../shared/components/AppModal';
+import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
+import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
+import { Product } from '../../../../core/domain/entities';
+
+export interface PurchaseScreenProps {
+  readonly onFinalizeSuccess?: () => void;
+}
+
+export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSuccess }) => {
+  const { t } = useTranslation(['purchase', 'common', 'wallet']);
+  const services = useAppServices();
+
+  const {
+    items,
+    toggleProduct,
+    setQuantity,
+    setUnitPrice,
+    clearDraft,
+    getProjectedMetrics,
+    finalize,
+    isFinalizing,
+  } = usePurchaseDraftStore();
+
+  const { products, loadProducts } = useProductsStore();
+  const { categories, loadCategories } = useCategoriesStore();
+  const { wallet, currentCycle, summary, loadWallet } = useWalletStore();
+
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [editingValues, setEditingValues] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState<{
+    title: string;
+    message: string;
+    variant: 'success' | 'error';
+  } | null>(null);
+  const sectionListRef = React.useRef<SectionList<Product>>(null);
+  const pendingScrollTargetRef = React.useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
+
+  const scrollToFocusedField = (target: { sectionIndex: number; itemIndex: number }) => {
+    sectionListRef.current?.scrollToLocation({
+      ...target,
+      viewPosition: 0.05,
+      viewOffset: 24,
+      animated: true,
+    });
+  };
+
+  useEffect(() => {
+    loadProducts(services);
+    loadCategories(services);
+    loadWallet(services);
+  }, [services, loadProducts, loadCategories, loadWallet]);
+
+  useEffect(() => {
+    const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', () => {
+      if (pendingScrollTargetRef.current) {
+        scrollToFocusedField(pendingScrollTargetRef.current);
+      }
+    });
+    const keyboardHideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setFocusedField(null);
+      setEditingValues({});
+      pendingScrollTargetRef.current = null;
+    });
+
+    return () => {
+      keyboardShowSubscription.remove();
+      keyboardHideSubscription.remove();
+    };
+  }, []);
+
+  const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;
+  const alreadySpent = summary?.totalSpentInCents ?? 0;
+
+  const {
+    currentPurchaseTotalInCents,
+    projectedCycleTotalInCents,
+    projectedRemainingBudgetInCents,
+    isProjectedExceeded,
+    projectedExceededAmountInCents,
+  } = getProjectedMetrics(cycleBudget, alreadySpent);
+
+  // Group products by Category into SectionList format
+  const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
+  const sections = categories
+    .map((cat) => {
+      const catProducts = products.filter(
+        (product) =>
+          product.categoryId === cat.id &&
+          product.name.toLocaleLowerCase().includes(normalizedSearchQuery)
+      ).sort((a, b) => Number(items.has(b.id)) - Number(items.has(a.id)));
+      return {
+        title: cat.name,
+        data: catProducts,
+      };
+    })
+    .filter((s) => s.data.length > 0)
+    .sort((a, b) => Number(items.has(b.data[0]?.id ?? '')) - Number(items.has(a.data[0]?.id ?? '')))
+    .map((section, sectionIndex) => ({ ...section, sectionIndex }));
+
+  const focusNumericInput = (
+    field: string,
+    initialValue: string,
+    sectionIndex: number,
+    itemIndex: number
+  ) => {
+    setFocusedField(field);
+    setEditingValues((current) =>
+      current[field] === undefined ? { ...current, [field]: initialValue } : current
+    );
+    const target = { sectionIndex, itemIndex };
+    pendingScrollTargetRef.current = target;
+    requestAnimationFrame(() => scrollToFocusedField(target));
+  };
+
+  const finishNumericEdit = (field: string) => {
+    setFocusedField(null);
+    pendingScrollTargetRef.current = null;
+    setEditingValues((current) => {
+      const { [field]: _, ...remaining } = current;
+      return remaining;
+    });
+  };
+
+  const formatPriceInput = (rawCents: string): string => {
+    const cents = Number(rawCents) || 0;
+    const whole = Math.floor(cents / 100);
+    const decimal = String(cents % 100).padStart(2, '0');
+    return `${whole},${decimal}`;
+  };
+
+  const handleFinalize = async () => {
+    try {
+      await finalize(services);
+      setIsConfirmModalOpen(false);
+      await loadWallet(services);
+      setFeedback({
+        title: t('successTitle', { ns: 'purchase' }),
+        message: t('successMessage', { ns: 'purchase' }),
+        variant: 'success',
+      });
+      if (onFinalizeSuccess) {
+        onFinalizeSuccess();
+      }
+    } catch (err: unknown) {
+      setFeedback({
+        title: t('feedback.errorTitle', { ns: 'common' }),
+        message: err instanceof Error ? err.message : 'Failed to finalize purchase',
+        variant: 'error',
+      });
+    }
+  };
+
+  const renderProductRow = (item: Product, sectionIndex: number, itemIndex: number) => {
+    const draftItem = items.get(item.id);
+    const isSelected = !!draftItem;
+    const quantityField = `${item.id}:quantity`;
+    const priceField = `${item.id}:price`;
+
+    return (
+      <View style={[styles.itemCard, isSelected && styles.itemCardSelected]}>
+        <TouchableOpacity
+          style={styles.itemHeader}
+          onPress={() => toggleProduct(item)}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+            {isSelected && <Text style={styles.checkmark}>✓</Text>}
+          </View>
+          <View style={styles.itemHeaderInfo}>
+            <Text style={[styles.productName, isSelected && styles.productNameSelected]}>
+              {item.name}
+            </Text>
+            {item.lastPriceInCents != null && (
+              <Text style={styles.lastPriceHint}>
+                {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
+                {(item.lastPriceInCents / 100).toFixed(2)}
+              </Text>
+            )}
+          </View>
+
+          {isSelected && (
+            <MoneyText
+              cents={draftItem.itemTotalInCents}
+              variant="spent"
+              style={styles.itemTotalText}
+            />
+          )}
+        </TouchableOpacity>
+
+        {isSelected && (
+          <View style={styles.itemControls}>
+            {/* Quantity Input (Decimal support) */}
+            <View style={styles.controlField}>
+              <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
+              <TextInput
+                style={[
+                  styles.numericInput,
+                  focusedField === quantityField && styles.numericInputFocused,
+                ]}
+                value={editingValues[quantityField] ?? String(draftItem.quantity)}
+                onFocus={() =>
+                  focusNumericInput(quantityField, String(draftItem.quantity), sectionIndex, itemIndex)
+                }
+                onBlur={() => finishNumericEdit(quantityField)}
+                onEndEditing={() => finishNumericEdit(quantityField)}
+                onSubmitEditing={() => finishNumericEdit(quantityField)}
+                onChangeText={(val) => {
+                  setEditingValues((current) => ({ ...current, [quantityField]: val }));
+                  const cleaned = val.replace(',', '.');
+                  const parsed = parseFloat(cleaned);
+                  setQuantity(item.id, isNaN(parsed) ? 0 : parsed);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="1"
+              />
+            </View>
+
+            {/* Unit Price Input */}
+            <View style={styles.controlField}>
+              <Text style={styles.controlLabel}>{t('labels.unitPrice', { ns: 'common' })} (R$)</Text>
+              <TextInput
+                style={[
+                  styles.numericInput,
+                  focusedField === priceField && styles.numericInputFocused,
+                ]}
+                value={formatPriceInput(
+                  editingValues[priceField] ?? String(draftItem.unitPriceInCents)
+                )}
+                onFocus={() =>
+                  focusNumericInput(
+                    priceField,
+                    String(draftItem.unitPriceInCents),
+                    sectionIndex,
+                    itemIndex
+                  )
+                }
+                onBlur={() => finishNumericEdit(priceField)}
+                onEndEditing={() => finishNumericEdit(priceField)}
+                onSubmitEditing={() => finishNumericEdit(priceField)}
+                onChangeText={(val) => {
+                  const digits = val.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+                  setEditingValues((current) => ({ ...current, [priceField]: digits }));
+                  setUnitPrice(item.id, Number(digits) || 0);
+                }}
+                keyboardType="number-pad"
+                placeholder="0,00"
+              />
+            </View>
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <AppHeader
+        title={t('title', { ns: 'purchase' })}
+        subtitle={t('checklistSubtitle', { ns: 'purchase' })}
+        rightAction={
+          items.size > 0 ? (
+            <TouchableOpacity onPress={clearDraft} style={styles.clearBtn}>
+              <Text style={styles.clearBtnText}>{t('clearDraft', { ns: 'purchase' })}</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
+
+      {products.length > 0 && (
+        <View style={styles.searchContainer}>
+          <AppInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('searchPlaceholder', { ns: 'purchase' })}
+            containerStyle={styles.searchInput}
+          />
+        </View>
+      )}
+
+      {sections.length === 0 ? (
+        <EmptyStateView
+          message={
+            products.length === 0
+              ? t('emptyCart', { ns: 'purchase' })
+              : t('noSearchResults', { ns: 'purchase' })
+          }
+          description={
+            products.length === 0
+              ? 'Cadastre produtos na aba Produtos para iniciar uma compra.'
+              : undefined
+          }
+        />
+      ) : (
+        <SectionList
+          ref={sectionListRef}
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item, index, section }) =>
+            renderProductRow(item, section.sectionIndex, index)
+          }
+          renderSectionHeader={({ section: { title } }) => (
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionHeaderText}>{title}</Text>
+            </View>
+          )}
+          contentContainerStyle={[
+            styles.listContent,
+            focusedField !== null && styles.listContentWhileEditing,
+          ]}
+        />
+      )}
+
+      {/* Hide fixed totals during numeric editing so the keyboard has unobstructed space. */}
+      {focusedField === null && <View style={styles.bottomFooter}>
+        <View style={styles.projectionRow}>
+          <View>
+            <Text style={styles.footerLabel}>{t('currentPurchase', { ns: 'purchase' })}</Text>
+            <MoneyText
+              cents={currentPurchaseTotalInCents}
+              variant="spent"
+              style={styles.footerBigTotal}
+            />
+          </View>
+
+          <View style={styles.projectionDetails}>
+            <Text style={styles.projectionText}>
+              {t('alreadySpentInCycle', { ns: 'purchase' })}: {(alreadySpent / 100).toFixed(2)}
+            </Text>
+            <Text style={styles.projectionText}>
+              {t('projectedCycleTotal', { ns: 'purchase' })}: {(projectedCycleTotalInCents / 100).toFixed(2)}
+            </Text>
+            <Text
+              style={[
+                styles.projectionText,
+                isProjectedExceeded ? styles.projectedExceededText : styles.projectedRemainingText,
+              ]}
+            >
+              {isProjectedExceeded
+                ? `${t('exceeded', { ns: 'wallet' })}: ${(projectedExceededAmountInCents / 100).toFixed(2)}`
+                : `${t('projectedRemaining', { ns: 'purchase' })}: ${(projectedRemainingBudgetInCents / 100).toFixed(2)}`}
+            </Text>
+          </View>
+        </View>
+
+        <AppButton
+          title={`${t('finalizeAction', { ns: 'purchase' })} (${items.size})`}
+          disabled={items.size === 0 || currentPurchaseTotalInCents === 0}
+          loading={isFinalizing}
+          onPress={() => setIsConfirmModalOpen(true)}
+          size="lg"
+        />
+      </View>}
+
+      {/* Finalize Confirmation Modal */}
+      <AppModal
+        visible={isConfirmModalOpen}
+        title={t('finalizeTitle', { ns: 'purchase' })}
+        onClose={() => setIsConfirmModalOpen(false)}
+      >
+        <Text style={styles.confirmPrompt}>{t('finalizePrompt', { ns: 'purchase' })}</Text>
+
+        <View style={styles.confirmSummaryCard}>
+          <View style={styles.confirmRow}>
+            <Text style={styles.confirmLabel}>{t('itemsSelected', { ns: 'purchase' })}:</Text>
+            <Text style={styles.confirmValue}>{items.size}</Text>
+          </View>
+          <View style={styles.confirmRow}>
+            <Text style={styles.confirmLabel}>{t('currentPurchase', { ns: 'purchase' })}:</Text>
+            <MoneyText cents={currentPurchaseTotalInCents} variant="spent" />
+          </View>
+          <View style={styles.confirmRow}>
+            <Text style={styles.confirmLabel}>{t('projectedCycleTotal', { ns: 'purchase' })}:</Text>
+            <MoneyText cents={projectedCycleTotalInCents} variant="default" />
+          </View>
+        </View>
+
+        <View style={styles.modalActions}>
+          <AppButton
+            title={t('actions.cancel', { ns: 'common' })}
+            variant="secondary"
+            onPress={() => setIsConfirmModalOpen(false)}
+            style={styles.modalBtn}
+          />
+          <AppButton
+            title={t('actions.confirm', { ns: 'common' })}
+            onPress={handleFinalize}
+            loading={isFinalizing}
+            style={styles.modalBtn}
+          />
+        </View>
+      </AppModal>
+      <AppFeedbackModal
+        visible={feedback !== null}
+        title={feedback?.title ?? ''}
+        message={feedback?.message ?? ''}
+        variant={feedback?.variant ?? 'success'}
+        closeLabel={t('actions.close', { ns: 'common' })}
+        onClose={() => setFeedback(null)}
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  clearBtn: {
+    padding: theme.spacing.xs,
+  },
+  clearBtnText: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.danger,
+  },
+  searchContainer: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.xs,
+  },
+  searchInput: {
+    marginBottom: 0,
+  },
+  listContent: {
+    padding: theme.spacing.md,
+    paddingBottom: 168,
+  },
+  listContentWhileEditing: {
+    paddingBottom: theme.spacing.xxl,
+  },
+  sectionHeader: {
+    backgroundColor: theme.colors.background,
+    paddingVertical: theme.spacing.xs,
+    marginBottom: theme.spacing.xs,
+  },
+  sectionHeaderText: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
+  },
+  itemCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.xs + 2,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  itemCardSelected: {
+    borderColor: theme.colors.primary,
+    backgroundColor: '#F0FDF4', // Emerald 50
+  },
+  itemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  checkbox: {
+    width: 26,
+    height: 26,
+    borderRadius: theme.radius.xs,
+    borderWidth: 2,
+    borderColor: theme.colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: theme.spacing.md,
+  },
+  checkboxSelected: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  checkmark: {
+    color: theme.colors.surface,
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  itemHeaderInfo: {
+    flex: 1,
+  },
+  productName: {
+    ...theme.typography.h3,
+    color: theme.colors.textPrimary,
+  },
+  productNameSelected: {
+    color: theme.colors.primaryDark,
+  },
+  lastPriceHint: {
+    ...theme.typography.caption,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  itemTotalText: {
+    ...theme.typography.h3,
+  },
+  itemControls: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+  },
+  controlField: {
+    flex: 1,
+  },
+  controlLabel: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginBottom: 4,
+  },
+  numericInput: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 6,
+    ...theme.typography.bodyBold,
+    color: theme.colors.textPrimary,
+    minHeight: 40,
+  },
+  numericInputFocused: {
+    backgroundColor: '#ECFDF5',
+    borderColor: theme.colors.primary,
+    borderWidth: 2,
+    color: theme.colors.primaryDark,
+  },
+  bottomFooter: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: theme.colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    padding: theme.spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  projectionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: theme.spacing.md,
+  },
+  footerLabel: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+  },
+  footerBigTotal: {
+    ...theme.typography.h1,
+  },
+  projectionDetails: {
+    alignItems: 'flex-end',
+  },
+  projectionText: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginBottom: 2,
+  },
+  projectedRemainingText: {
+    color: theme.colors.primaryDark,
+    fontWeight: 'bold',
+  },
+  projectedExceededText: {
+    color: theme.colors.danger,
+    fontWeight: 'bold',
+  },
+  confirmPrompt: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.md,
+  },
+  confirmSummaryCard: {
+    backgroundColor: theme.colors.borderLight,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+  },
+  confirmRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.xs,
+  },
+  confirmLabel: {
+    ...theme.typography.body,
+    color: theme.colors.textSecondary,
+  },
+  confirmValue: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.textPrimary,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+  },
+  modalBtn: {
+    flex: 1,
+  },
+});

@@ -1,0 +1,14 @@
+{
+  "INVALID_CYCLE_START_DAY": "Invalid cycle start day. Must be between 1 and 31.",
+  "INVALID_QUANTITY": "Invalid quantity. Must be strictly greater than 0.",
+  "INVALID_PRICE": "Invalid unit price. Cannot be negative.",
+  "INVALID_BUDGET": "Invalid budget. Cannot be negative.",
+  "INVALID_NAME": "Name cannot be blank.",
+  "PRODUCT_NOT_FOUND": "Product not found.",
+  "CATEGORY_NOT_FOUND": "Category not found.",
+  "CYCLE_NOT_FOUND": "Billing cycle not found.",
+  "DUPLICATE_PURCHASE": "This purchase has already been registered.",
+  "UNSUPPORTED_BACKUP_VERSION": "Backup schema version not supported by this application.",
+  "INVALID_BACKUP_FORMAT": "Backup file format is invalid or corrupted.",
+  "GENERIC_ERROR": "An unexpected error occurred. Please try again."
+}

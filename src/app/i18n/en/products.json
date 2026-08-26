@@ -1,0 +1,16 @@
+{
+  "title": "Products",
+  "addProduct": "New Product",
+  "editProduct": "Edit Product",
+  "deleteConfirm": "Do you really want to delete this product?",
+  "searchPlaceholder": "Search product by name...",
+  "filterAllCategories": "All Categories",
+  "noProducts": "No products registered.",
+  "priceHistory": "Price History",
+  "noPriceHistory": "No purchase history found for this product.",
+  "lastPriceLabel": "Last price",
+  "categoriesManagement": "Manage Categories",
+  "addCategory": "New Category",
+  "editCategory": "Edit Category",
+  "categoryName": "Category Name"
+}

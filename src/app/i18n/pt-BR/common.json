@@ -1,0 +1,44 @@
+{
+  "nav": {
+    "wallet": "Carteira",
+    "products": "Produtos",
+    "purchase": "Comprar",
+    "history": "Histórico",
+    "settings": "Ajustes"
+  },
+  "actions": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "add": "Adicionar",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "copy": "Copiar",
+    "share": "Encaminhar",
+    "export": "Exportar",
+    "import": "Importar",
+    "search": "Buscar",
+    "filter": "Filtrar"
+  },
+  "feedback": {
+    "errorTitle": "Algo deu errado"
+  },
+  "labels": {
+    "name": "Nome",
+    "category": "Categoria",
+    "quantity": "Quantidade",
+    "unitPrice": "Preço Unitário",
+    "total": "Total",
+    "date": "Data",
+    "time": "Hora",
+    "budget": "Orçamento",
+    "spent": "Gasto",
+    "remaining": "Disponível",
+    "exceeded": "Excedido em",
+    "lastPaidPrice": "Último preço pago",
+    "lastPurchaseDate": "Última compra",
+    "noData": "Nenhum dado encontrado",
+    "loading": "Carregando..."
+  }
+}

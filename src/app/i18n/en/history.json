@@ -1,0 +1,17 @@
+{
+  "title": "History",
+  "cycleHeader": "Billing Cycle",
+  "exportXlsx": "Export to Excel (.xlsx)",
+  "exportSuccess": "Spreadsheet generated successfully!",
+  "occurrences": "occurrences",
+  "totalQty": "Total Qty",
+  "totalSpent": "Spent",
+  "noHistory": "No history available.",
+  "cycleSummary": "Cycle Summary",
+  "categorySubtotal": "Category Subtotal",
+  "deletePurchase": "Delete purchase",
+  "deletePurchaseConfirm": "This purchase and all its items will be removed from the cycle. This action cannot be undone.",
+  "purchaseDeletedTitle": "Purchase deleted",
+  "purchaseDeletedMessage": "The cycle summary has been updated.",
+  "purchaseDeleteError": "The purchase could not be deleted."
+}

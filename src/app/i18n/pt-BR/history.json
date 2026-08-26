@@ -1,0 +1,17 @@
+{
+  "title": "Histórico",
+  "cycleHeader": "Ciclo de Faturamento",
+  "exportXlsx": "Exportar Excel (.xlsx)",
+  "exportSuccess": "Planilha gerada com sucesso!",
+  "occurrences": "ocorrências",
+  "totalQty": "Qtd Total",
+  "totalSpent": "Gasto",
+  "noHistory": "Nenhum histórico disponível.",
+  "cycleSummary": "Resumo do Ciclo",
+  "categorySubtotal": "Subtotal da Categoria",
+  "deletePurchase": "Excluir compra",
+  "deletePurchaseConfirm": "Esta compra e todos os seus itens serão removidos do ciclo. Esta ação não pode ser desfeita.",
+  "purchaseDeletedTitle": "Compra excluída",
+  "purchaseDeletedMessage": "O resumo do ciclo já foi atualizado.",
+  "purchaseDeleteError": "Não foi possível excluir a compra."
+}

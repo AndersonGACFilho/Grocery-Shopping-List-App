@@ -1,0 +1,19 @@
+{
+  "title": "Nova Compra",
+  "checklistSubtitle": "Selecione os produtos e informe quantidade e valor pago",
+  "currentPurchase": "Compra Atual",
+  "alreadySpentInCycle": "Já gasto no ciclo",
+  "projectedCycleTotal": "Total projetado do ciclo",
+  "projectedRemaining": "Saldo projetado restante",
+  "finalizeAction": "Finalizar Compra",
+  "finalizeTitle": "Confirmar Compra",
+  "finalizePrompt": "Deseja finalizar esta compra e salvar no ciclo atual?",
+  "purchaseDate": "Data da compra",
+  "itemsSelected": "itens selecionados",
+  "clearDraft": "Limpar seleção",
+  "searchPlaceholder": "Buscar produto",
+  "noSearchResults": "Nenhum produto encontrado.",
+  "emptyCart": "Nenhum produto selecionado para compra.",
+  "successTitle": "Compra concluída",
+  "successMessage": "Compra finalizada com sucesso!"
+}

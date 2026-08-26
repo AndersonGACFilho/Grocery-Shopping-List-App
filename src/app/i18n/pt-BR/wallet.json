@@ -1,0 +1,13 @@
+{
+  "title": "Carteira",
+  "currentCycle": "Ciclo Atual",
+  "budget": "Orçamento Planejado",
+  "spent": "Total Gasto no Ciclo",
+  "remaining": "Saldo Disponível",
+  "exceeded": "Orçamento Excedido em",
+  "percentageUsed": "utilizado",
+  "cycleStartDay": "Dia de início do ciclo",
+  "day": "Dia",
+  "recentSummary": "Resumo dos Últimos Ciclos",
+  "noRecentCycles": "Nenhum ciclo histórico anterior registrado."
+}

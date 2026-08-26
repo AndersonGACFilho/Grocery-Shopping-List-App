@@ -1,0 +1,213 @@
+import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
+import { MemoryDatabaseDriver } from '../../infrastructure/database/driver/MemoryDatabaseDriver';
+import { runMigrations } from '../../infrastructure/database/migrations/migrations';
+import {
+  SqliteWalletRepository,
+  SqliteCycleRepository,
+  SqliteCategoryRepository,
+  SqliteProductRepository,
+  SqlitePurchaseRepository,
+} from '../../infrastructure/database/repositories/SqliteRepositories';
+import {
+  WalletRepository,
+  CycleRepository,
+  CategoryRepository,
+  ProductRepository,
+  PurchaseRepository,
+} from '../../core/domain/repositories/RepositoryContracts';
+import { AppClock, SystemClock } from '../../core/date/AppClock';
+import { XlsxCycleExporter } from '../../infrastructure/spreadsheet/XlsxCycleExporter';
+import { JsonBackupExporter } from '../../infrastructure/backup/JsonBackupExporter';
+import { JsonBackupImporter } from '../../infrastructure/backup/JsonBackupImporter';
+
+// Use Cases
+import { GetWalletSummaryUseCase, UpdateWalletConfigUseCase } from '../../modules/wallet/application/WalletUseCases';
+import {
+  GetCategoriesUseCase,
+  CreateCategoryUseCase,
+  UpdateCategoryUseCase,
+  DeleteCategoryUseCase,
+  InitializeDefaultCategoriesUseCase,
+} from '../../modules/categories/application/CategoryUseCases';
+import {
+  GetProductsUseCase,
+  CreateProductUseCase,
+  UpdateProductUseCase,
+  DeleteProductUseCase,
+  GetProductPriceHistoryUseCase,
+} from '../../modules/products/application/ProductUseCases';
+import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
+import {
+  GetCycleHistoryUseCase,
+  GetCycleDetailsUseCase,
+  DeletePurchaseUseCase,
+  ExportCycleXlsxUseCase,
+} from '../../modules/history/application/HistoryUseCases';
+import {
+  ExportBackupJsonUseCase,
+  PreviewImportUseCase,
+  ExecuteImportUseCase,
+} from '../../modules/importExport/application/ImportExportUseCases';
+import { ApplyRetentionPolicyUseCase } from '../../modules/cycles/application/ApplyRetentionPolicyUseCase';
+
+export interface AppServices {
+  readonly clock: AppClock;
+  readonly driver: DatabaseDriver;
+  // Repositories
+  readonly walletRepo: WalletRepository;
+  readonly cycleRepo: CycleRepository;
+  readonly categoryRepo: CategoryRepository;
+  readonly productRepo: ProductRepository;
+  readonly purchaseRepo: PurchaseRepository;
+  // Use Cases
+  readonly getWalletSummaryUseCase: GetWalletSummaryUseCase;
+  readonly updateWalletConfigUseCase: UpdateWalletConfigUseCase;
+  readonly getCategoriesUseCase: GetCategoriesUseCase;
+  readonly createCategoryUseCase: CreateCategoryUseCase;
+  readonly updateCategoryUseCase: UpdateCategoryUseCase;
+  readonly deleteCategoryUseCase: DeleteCategoryUseCase;
+  readonly initializeDefaultCategoriesUseCase: InitializeDefaultCategoriesUseCase;
+  readonly getProductsUseCase: GetProductsUseCase;
+  readonly createProductUseCase: CreateProductUseCase;
+  readonly updateProductUseCase: UpdateProductUseCase;
+  readonly deleteProductUseCase: DeleteProductUseCase;
+  readonly getProductPriceHistoryUseCase: GetProductPriceHistoryUseCase;
+  readonly finalizePurchaseUseCase: FinalizePurchaseUseCase;
+  readonly getCycleHistoryUseCase: GetCycleHistoryUseCase;
+  readonly getCycleDetailsUseCase: GetCycleDetailsUseCase;
+  readonly deletePurchaseUseCase: DeletePurchaseUseCase;
+  readonly exportCycleXlsxUseCase: ExportCycleXlsxUseCase;
+  readonly exportBackupJsonUseCase: ExportBackupJsonUseCase;
+  readonly previewImportUseCase: PreviewImportUseCase;
+  readonly executeImportUseCase: ExecuteImportUseCase;
+  readonly applyRetentionPolicyUseCase: ApplyRetentionPolicyUseCase;
+}
+
+/**
+ * Factory creating production or test application services container.
+ */
+export async function createAppServices(
+  customDriver?: DatabaseDriver,
+  customClock?: AppClock
+): Promise<AppServices> {
+  const driver = customDriver ?? new MemoryDatabaseDriver();
+  const clock = customClock ?? new SystemClock();
+
+  // Run migrations
+  await runMigrations(driver);
+
+  // Repositories
+  const walletRepo = new SqliteWalletRepository(driver);
+  const cycleRepo = new SqliteCycleRepository(driver);
+  const categoryRepo = new SqliteCategoryRepository(driver);
+  const productRepo = new SqliteProductRepository(driver);
+  const purchaseRepo = new SqlitePurchaseRepository(driver);
+
+  // Exporters & Importers
+  const xlsxExporter = new XlsxCycleExporter();
+  const jsonExporter = new JsonBackupExporter();
+  const jsonImporter = new JsonBackupImporter();
+
+  // Use Cases
+  const getWalletSummaryUseCase = new GetWalletSummaryUseCase(
+    walletRepo,
+    cycleRepo,
+    purchaseRepo,
+    productRepo,
+    categoryRepo,
+    clock
+  );
+  const updateWalletConfigUseCase = new UpdateWalletConfigUseCase(walletRepo, cycleRepo, clock);
+  const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepo);
+  const createCategoryUseCase = new CreateCategoryUseCase(categoryRepo);
+  const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepo);
+  const deleteCategoryUseCase = new DeleteCategoryUseCase(categoryRepo);
+  const initializeDefaultCategoriesUseCase = new InitializeDefaultCategoriesUseCase(categoryRepo);
+
+  const getProductsUseCase = new GetProductsUseCase(productRepo);
+  const createProductUseCase = new CreateProductUseCase(productRepo, categoryRepo);
+  const updateProductUseCase = new UpdateProductUseCase(productRepo, categoryRepo);
+  const deleteProductUseCase = new DeleteProductUseCase(productRepo);
+  const getProductPriceHistoryUseCase = new GetProductPriceHistoryUseCase(purchaseRepo, productRepo);
+
+  const finalizePurchaseUseCase = new FinalizePurchaseUseCase(
+    driver,
+    purchaseRepo,
+    productRepo,
+    cycleRepo,
+    walletRepo,
+    clock
+  );
+
+  const getCycleHistoryUseCase = new GetCycleHistoryUseCase(
+    cycleRepo,
+    purchaseRepo,
+    productRepo,
+    categoryRepo
+  );
+  const getCycleDetailsUseCase = new GetCycleDetailsUseCase(
+    cycleRepo,
+    purchaseRepo,
+    productRepo,
+    categoryRepo
+  );
+  const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo);
+  const exportCycleXlsxUseCase = new ExportCycleXlsxUseCase(getCycleDetailsUseCase, xlsxExporter);
+
+  const exportBackupJsonUseCase = new ExportBackupJsonUseCase(
+    jsonExporter,
+    categoryRepo,
+    productRepo,
+    purchaseRepo,
+    clock
+  );
+  const previewImportUseCase = new PreviewImportUseCase(
+    jsonImporter,
+    categoryRepo,
+    productRepo,
+    purchaseRepo,
+    walletRepo
+  );
+  const executeImportUseCase = new ExecuteImportUseCase(
+    driver,
+    jsonImporter,
+    categoryRepo,
+    productRepo,
+    purchaseRepo,
+    cycleRepo,
+    walletRepo,
+    clock
+  );
+  const applyRetentionPolicyUseCase = new ApplyRetentionPolicyUseCase(cycleRepo, walletRepo, clock);
+
+  return {
+    clock,
+    driver,
+    walletRepo,
+    cycleRepo,
+    categoryRepo,
+    productRepo,
+    purchaseRepo,
+    getWalletSummaryUseCase,
+    updateWalletConfigUseCase,
+    getCategoriesUseCase,
+    createCategoryUseCase,
+    updateCategoryUseCase,
+    deleteCategoryUseCase,
+    initializeDefaultCategoriesUseCase,
+    getProductsUseCase,
+    createProductUseCase,
+    updateProductUseCase,
+    deleteProductUseCase,
+    getProductPriceHistoryUseCase,
+    finalizePurchaseUseCase,
+    getCycleHistoryUseCase,
+    getCycleDetailsUseCase,
+    deletePurchaseUseCase,
+    exportCycleXlsxUseCase,
+    exportBackupJsonUseCase,
+    previewImportUseCase,
+    executeImportUseCase,
+    applyRetentionPolicyUseCase,
+  };
+}

@@ -1,0 +1,48 @@
+import {
+  Wallet,
+  BillingCycle,
+  Category,
+  Product,
+  PurchaseWithItems,
+  ProductOccurrence,
+} from '../entities';
+
+export interface WalletRepository {
+  getWallet(): Promise<Wallet | null>;
+  saveWallet(wallet: Wallet): Promise<void>;
+}
+
+export interface CycleRepository {
+  getCycleById(id: string): Promise<BillingCycle | null>;
+  getAllCycles(): Promise<BillingCycle[]>;
+  saveCycle(cycle: BillingCycle): Promise<void>;
+  deleteCycles(cycleIds: ReadonlyArray<string>): Promise<void>;
+}
+
+export interface CategoryRepository {
+  getAllCategories(): Promise<Category[]>;
+  getCategoryById(id: string): Promise<Category | null>;
+  saveCategory(category: Category): Promise<void>;
+  saveCategories(categories: ReadonlyArray<Category>): Promise<void>;
+  deleteCategory(id: string): Promise<void>;
+}
+
+export interface ProductRepository {
+  getAllProducts(): Promise<Product[]>;
+  getProductById(id: string): Promise<Product | null>;
+  saveProduct(product: Product): Promise<void>;
+  saveProducts(products: ReadonlyArray<Product>): Promise<void>;
+  deleteProduct(id: string): Promise<void>;
+  updateLastPrice(productId: string, lastPriceInCents: number, lastPurchaseDate: string): Promise<void>;
+}
+
+export interface PurchaseRepository {
+  getPurchasesByCycleId(cycleId: string): Promise<PurchaseWithItems[]>;
+  getAllPurchases(): Promise<PurchaseWithItems[]>;
+  getPurchaseById(id: string): Promise<PurchaseWithItems | null>;
+  getExistingPurchaseUuids(): Promise<Set<string>>;
+  savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void>;
+  savePurchasesWithItems(purchases: ReadonlyArray<PurchaseWithItems>): Promise<void>;
+  deletePurchase(id: string): Promise<void>;
+  getProductPriceHistory(productId: string): Promise<ProductOccurrence[]>;
+}

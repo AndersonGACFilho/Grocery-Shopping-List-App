@@ -1,0 +1,84 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View, Text } from 'react-native';
+import { AppServices, createAppServices } from '../bootstrap/AppContainer';
+import { theme } from '../../shared/theme/theme';
+import i18n from '../i18n/i18n';
+
+const AppServicesContext = createContext<AppServices | null>(null);
+
+export interface AppServicesProviderProps {
+  readonly children: React.ReactNode;
+  readonly customServices?: AppServices;
+}
+
+export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
+  children,
+  customServices,
+}) => {
+  const [services, setServices] = useState<AppServices | null>(customServices ?? null);
+  const [isInitializing, setIsInitializing] = useState(!customServices);
+
+  useEffect(() => {
+    if (customServices) {
+      setServices(customServices);
+      setIsInitializing(false);
+      return;
+    }
+
+    let mounted = true;
+    createAppServices()
+      .then(async (srv) => {
+        if (!mounted) return;
+        // Initialize default categories on first boot
+        await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
+        setServices(srv);
+        setIsInitializing(false);
+      })
+      .catch((err) => {
+        console.error('Failed to initialize app services', err);
+        if (mounted) setIsInitializing(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [customServices]);
+
+  if (isInitializing || !services) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={styles.loadingText}>Iniciando aplicativo offline...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <AppServicesContext.Provider value={services}>
+      {children}
+    </AppServicesContext.Provider>
+  );
+};
+
+export function useAppServices(): AppServices {
+  const context = useContext(AppServicesContext);
+  if (!context) {
+    throw new Error('useAppServices must be used within an AppServicesProvider');
+  }
+  return context;
+}
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing.lg,
+  },
+  loadingText: {
+    marginTop: theme.spacing.md,
+    color: theme.colors.textSecondary,
+    ...theme.typography.body,
+  },
+});
