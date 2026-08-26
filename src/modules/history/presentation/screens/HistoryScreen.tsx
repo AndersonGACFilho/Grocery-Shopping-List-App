@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import FileEarmarkSpreadsheetIcon from 'react-native-bootstrap-icons/icons/file-earmark-spreadsheet';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useHistoryStore } from '../useHistoryStore';
 import { theme } from '../../../../shared/theme/theme';
@@ -21,6 +22,49 @@ import { MoneyText } from '../../../../shared/components/MoneyText';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { CycleSummary } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
+import { XlsxExportResult } from '../../../../infrastructure/spreadsheet/XlsxCycleExporter';
+import {
+  downloadSpreadsheet,
+  shareSpreadsheet,
+} from '../../../../shared/services/SpreadsheetFileTransfer';
+
+type HistoryAggregation = 'category' | 'purchase';
+
+interface PurchaseGroup {
+  readonly id: string;
+  readonly date: string;
+  readonly time: string;
+  readonly totalInCents: number;
+  readonly items: ReadonlyArray<{
+    readonly productName: string;
+    readonly categoryName: string;
+    readonly quantity: number;
+    readonly itemTotalInCents: number;
+  }>;
+}
+
+function groupByPurchase(summary: CycleSummary): ReadonlyArray<PurchaseGroup> {
+  const groups = new Map<string, PurchaseGroup>();
+
+  summary.categories.forEach((category) => {
+    category.products.forEach((product) => {
+      product.occurrences.forEach((occurrence) => {
+        const existing = groups.get(occurrence.purchaseId);
+        const item = {
+          productName: product.productName,
+          categoryName: category.categoryName,
+          quantity: occurrence.quantity,
+          itemTotalInCents: occurrence.itemTotalInCents,
+        };
+        groups.set(occurrence.purchaseId, existing
+          ? { ...existing, totalInCents: existing.totalInCents + item.itemTotalInCents, items: [...existing.items, item] }
+          : { id: occurrence.purchaseId, date: occurrence.purchaseDate, time: occurrence.purchaseTime, totalInCents: item.itemTotalInCents, items: [item] });
+      });
+    });
+  });
+
+  return [...groups.values()].sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
+}
 
 export const HistoryScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['history', 'common', 'wallet']);
@@ -38,8 +82,10 @@ export const HistoryScreen: React.FC = () => {
   } = useHistoryStore();
 
   const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const [aggregation, setAggregation] = useState<HistoryAggregation>('category');
   const [purchaseToDelete, setPurchaseToDelete] = useState<string | null>(null);
   const [isDeletingPurchase, setIsDeletingPurchase] = useState(false);
+  const [exportResult, setExportResult] = useState<XlsxExportResult | null>(null);
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -57,19 +103,58 @@ export const HistoryScreen: React.FC = () => {
   }, [cycles, selectedCycleId]);
 
   const activeSummary = cycles.find((c) => c.cycle.id === selectedCycleId) || cycles[0];
+  const purchaseGroups = useMemo(
+    () => activeSummary ? groupByPurchase(activeSummary) : [],
+    [activeSummary]
+  );
 
   const handleExportXlsx = async (cycleSummary: CycleSummary) => {
     try {
       const result = await exportCycleToXlsx(services, cycleSummary.cycle.id, i18n.language);
+      setExportResult(result);
+    } catch (err: unknown) {
+      setFeedback({
+        title: t('feedback.errorTitle', { ns: 'common' }),
+        message: err instanceof Error ? err.message : 'Failed to export XLSX',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleDownloadXlsx = async () => {
+    if (!exportResult) return;
+
+    try {
+      const path = await downloadSpreadsheet(exportResult);
+      setExportResult(null);
       setFeedback({
         title: t('exportSuccess', { ns: 'history' }),
-        message: `${result.filename}\n(${result.binaryData.length} bytes gerados com sucesso)`,
+        message: t('downloadSuccess', {
+          ns: 'history',
+          filename: exportResult.filename,
+          path,
+        }),
         variant: 'success',
       });
     } catch (err: unknown) {
       setFeedback({
         title: t('feedback.errorTitle', { ns: 'common' }),
-        message: err instanceof Error ? err.message : 'Failed to export XLSX',
+        message: err instanceof Error ? err.message : t('downloadError', { ns: 'history' }),
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleShareXlsx = async () => {
+    if (!exportResult) return;
+
+    try {
+      await shareSpreadsheet(exportResult);
+      setExportResult(null);
+    } catch (err: unknown) {
+      setFeedback({
+        title: t('feedback.errorTitle', { ns: 'common' }),
+        message: err instanceof Error ? err.message : t('shareError', { ns: 'history' }),
         variant: 'error',
       });
     }
@@ -176,12 +261,20 @@ export const HistoryScreen: React.FC = () => {
                     {formatCycleDate(activeSummary.cycle.endDate)}
                   </Text>
                 </View>
-                <AppButton
-                  title={t('exportXlsx', { ns: 'history' })}
-                  size="sm"
-                  variant="outline"
+                <TouchableOpacity
+                  style={styles.exportButton}
                   onPress={() => handleExportXlsx(activeSummary)}
-                />
+                  accessibilityRole="button"
+                  accessibilityLabel={t('exportXlsx', { ns: 'history' })}
+                >
+                  <FileEarmarkSpreadsheetIcon
+                    width={24}
+                    height={24}
+                    viewBox="0 0 16 16"
+                    fill={theme.colors.primary}
+                    pointerEvents="none"
+                  />
+                </TouchableOpacity>
               </View>
 
               <View style={styles.summaryRows}>
@@ -212,8 +305,26 @@ export const HistoryScreen: React.FC = () => {
             </AppCard>
           )}
 
-          {/* Category Hierarchy Accordion */}
-          {activeSummary?.categories.map((category) => {
+          <View style={styles.aggregationSelector}>
+            <TouchableOpacity
+              style={[styles.aggregationOption, aggregation === 'category' && styles.aggregationOptionActive]}
+              onPress={() => setAggregation('category')}
+            >
+              <Text style={[styles.aggregationText, aggregation === 'category' && styles.aggregationTextActive]}>
+                {t('groupByCategory', { ns: 'history' })}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.aggregationOption, aggregation === 'purchase' && styles.aggregationOptionActive]}
+              onPress={() => setAggregation('purchase')}
+            >
+              <Text style={[styles.aggregationText, aggregation === 'purchase' && styles.aggregationTextActive]}>
+                {t('groupByPurchase', { ns: 'history' })}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {aggregation === 'category' ? activeSummary?.categories.map((category) => {
             const isCatExpanded = expandedCategoryIds.has(category.categoryId);
 
             return (
@@ -295,7 +406,38 @@ export const HistoryScreen: React.FC = () => {
                 )}
               </AppCard>
             );
-          })}
+          }) : purchaseGroups.map((purchase) => (
+            <AppCard key={purchase.id} style={styles.purchaseCard}>
+              <View style={styles.purchaseHeader}>
+                <View>
+                  <Text style={styles.purchaseTitle}>{t('purchase', { ns: 'history' })}</Text>
+                  <Text style={styles.purchaseDate}>
+                    {LocalDate.parse(purchase.date).formatDisplay(i18n.language)} · {purchase.time}
+                  </Text>
+                </View>
+                <View style={styles.occurrenceActions}>
+                  <MoneyText cents={purchase.totalInCents} variant="spent" />
+                  <TouchableOpacity
+                    onPress={() => setPurchaseToDelete(purchase.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('deletePurchase', { ns: 'history' })}
+                    style={styles.deletePurchaseButton}
+                  >
+                    <Text style={styles.deletePurchaseIcon}>×</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              {purchase.items.map((item, index) => (
+                <View key={`${purchase.id}-${index}`} style={styles.purchaseItemRow}>
+                  <View>
+                    <Text style={styles.purchaseItemName}>{item.productName}</Text>
+                    <Text style={styles.purchaseItemDetails}>{item.categoryName} · {item.quantity}×</Text>
+                  </View>
+                  <MoneyText cents={item.itemTotalInCents} variant="default" />
+                </View>
+              ))}
+            </AppCard>
+          ))}
         </ScrollView>
       )}
 
@@ -319,6 +461,27 @@ export const HistoryScreen: React.FC = () => {
             loading={isDeletingPurchase}
             onPress={handleDeletePurchase}
             style={styles.confirmButton}
+          />
+        </View>
+      </AppModal>
+
+      <AppModal
+        visible={exportResult !== null}
+        title={t('exportXlsx', { ns: 'history' })}
+        onClose={() => setExportResult(null)}
+      >
+        <Text style={styles.exportPrompt}>{t('exportPrompt', { ns: 'history' })}</Text>
+        <View style={styles.exportActions}>
+          <AppButton
+            title={t('download', { ns: 'history' })}
+            variant="outline"
+            onPress={handleDownloadXlsx}
+            style={styles.exportAction}
+          />
+          <AppButton
+            title={t('actions.share', { ns: 'common' })}
+            onPress={handleShareXlsx}
+            style={styles.exportAction}
           />
         </View>
       </AppModal>
@@ -401,6 +564,91 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   summaryDates: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+  },
+  exportButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.radius.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+  },
+  exportPrompt: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.md,
+  },
+  exportActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  exportAction: {
+    flex: 1,
+  },
+  aggregationSelector: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.borderLight,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
+    gap: theme.spacing.xs,
+  },
+  aggregationOption: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.radius.sm,
+  },
+  aggregationOptionActive: {
+    backgroundColor: theme.colors.surface,
+  },
+  aggregationText: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.textSecondary,
+  },
+  aggregationTextActive: {
+    color: theme.colors.primaryDark,
+  },
+  purchaseCard: {
+    padding: 0,
+    overflow: 'hidden',
+    marginBottom: theme.spacing.sm,
+  },
+  purchaseHeader: {
+    padding: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: theme.colors.surface,
+  },
+  purchaseTitle: {
+    ...theme.typography.h3,
+    color: theme.colors.textPrimary,
+  },
+  purchaseDate: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  purchaseItemRow: {
+    minHeight: 52,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+  },
+  purchaseItemName: {
+    ...theme.typography.bodyMedium,
+    color: theme.colors.textPrimary,
+  },
+  purchaseItemDetails: {
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
   },

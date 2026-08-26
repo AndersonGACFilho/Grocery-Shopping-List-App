@@ -25,10 +25,12 @@ import {
   ImportExecutionResult,
 } from '../../../../core/domain/backup/BackupTypes';
 import { LocalDate } from '../../../../core/date/LocalDate';
+import { UI_SCALE_OPTIONS, useUiScale } from '../../../../app/providers/UiScaleProvider';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
   const services = useAppServices();
+  const { scale, setScale } = useUiScale();
   const { wallet, loadWallet, updateConfig } = useWalletStore();
 
   // Form state
@@ -50,7 +52,6 @@ export const SettingsScreen: React.FC = () => {
   const [importPreview, setImportPreview] = useState<ImportPreviewSummary | null>(null);
   const [importResult, setImportResult] = useState<ImportExecutionResult | null>(null);
   const [isExecutingImport, setIsExecutingImport] = useState(false);
-  const [isLanguageSelectorOpen, setIsLanguageSelectorOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -68,10 +69,6 @@ export const SettingsScreen: React.FC = () => {
       setCycleStartDay(String(wallet.cycleStartDay));
     }
   }, [wallet]);
-
-  const handleLanguageChange = (lang: string) => {
-    i18n.changeLanguage(lang);
-  };
 
   const handleSaveWalletConfig = async () => {
     const day = parseInt(cycleStartDay, 10);
@@ -165,19 +162,31 @@ export const SettingsScreen: React.FC = () => {
     <View style={styles.container}>
       <AppHeader
         title={t('title', { ns: 'settings' })}
-        rightAction={
-          <TouchableOpacity
-            style={styles.languageTrigger}
-            onPress={() => setIsLanguageSelectorOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('languageSection', { ns: 'settings' })}
-          >
-            <Text style={styles.languageFlag}>{i18n.language === 'en' ? '🇺🇸' : '🇧🇷'}</Text>
-          </TouchableOpacity>
-        }
+        subtitle={t('subtitle', { ns: 'settings' })}
+        showLanguageSelector
       />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <AppCard>
+          <Text style={styles.sectionTitle}>{t('accessibilitySection', { ns: 'settings' })}</Text>
+          <Text style={styles.sectionSubtitle}>{t('interfaceScaleHint', { ns: 'settings' })}</Text>
+          <View style={styles.scaleOptions}>
+            {UI_SCALE_OPTIONS.map((option) => (
+              <AppButton
+                key={option}
+                title={`${Math.round(option * 100)}%`}
+                variant={scale === option ? 'primary' : 'outline'}
+                onPress={() => setScale(option).catch(() => undefined)}
+                accessibilityLabel={t('interfaceScaleOption', {
+                  ns: 'settings',
+                  percentage: Math.round(option * 100),
+                })}
+                style={styles.scaleOption}
+              />
+            ))}
+          </View>
+        </AppCard>
+
         {/* Wallet & Cycle Configuration */}
         <AppCard>
           <Text style={styles.sectionTitle}>{t('walletSection', { ns: 'settings' })}</Text>
@@ -372,34 +381,6 @@ export const SettingsScreen: React.FC = () => {
           </View>
         )}
       </AppModal>
-      <AppModal
-        visible={isLanguageSelectorOpen}
-        title={t('languageSection', { ns: 'settings' })}
-        onClose={() => setIsLanguageSelectorOpen(false)}
-      >
-        <TouchableOpacity
-          style={[styles.languageOption, i18n.language === 'pt-BR' && styles.languageOptionActive]}
-          onPress={() => {
-            handleLanguageChange('pt-BR');
-            setIsLanguageSelectorOpen(false);
-          }}
-        >
-          <Text style={styles.languageOptionFlag}>🇧🇷</Text>
-          <Text style={styles.languageOptionText}>Português (Brasil)</Text>
-          {i18n.language === 'pt-BR' && <Text style={styles.languageOptionCheck}>✓</Text>}
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.languageOption, i18n.language === 'en' && styles.languageOptionActive]}
-          onPress={() => {
-            handleLanguageChange('en');
-            setIsLanguageSelectorOpen(false);
-          }}
-        >
-          <Text style={styles.languageOptionFlag}>🇺🇸</Text>
-          <Text style={styles.languageOptionText}>English</Text>
-          {i18n.language === 'en' && <Text style={styles.languageOptionCheck}>✓</Text>}
-        </TouchableOpacity>
-      </AppModal>
       <AppFeedbackModal
         visible={feedback !== null}
         title={feedback?.title ?? ''}
@@ -434,45 +415,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.md,
   },
-  languageTrigger: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  languageFlag: {
-    fontSize: 19,
-  },
-  languageOption: {
-    minHeight: 54,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
+  scaleOptions: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: theme.spacing.sm,
   },
-  languageOptionActive: {
-    backgroundColor: theme.colors.primaryLight,
-    borderColor: theme.colors.primary,
-  },
-  languageOptionFlag: {
-    fontSize: 22,
-    marginRight: theme.spacing.sm,
-  },
-  languageOptionText: {
-    ...theme.typography.bodyMedium,
-    color: theme.colors.textPrimary,
+  scaleOption: {
     flex: 1,
-  },
-  languageOptionCheck: {
-    color: theme.colors.primaryDark,
-    fontSize: 20,
-    fontWeight: '700',
   },
   saveBtn: {
     marginTop: theme.spacing.xs,

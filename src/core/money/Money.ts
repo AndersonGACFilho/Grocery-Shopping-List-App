@@ -120,3 +120,15 @@ export function parseMoneyInput(input: string): MoneyInCents {
   }
   return Math.round(parsed * 100);
 }
+
+/** Formats cents for the calculator-style inputs used throughout the app. */
+export function formatCentsInput(cents: MoneyInCents): string {
+  const safeCents = Math.max(0, Math.trunc(cents));
+  return `${Math.floor(safeCents / 100)},${String(safeCents % 100).padStart(2, '0')}`;
+}
+
+/** Extracts digits from calculator-style input, where each digit fills the cent value from right to left. */
+export function parseCentsInput(input: string): MoneyInCents {
+  const digits = input.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return Number(digits) || 0;
+}

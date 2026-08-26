@@ -1,7 +1,11 @@
 {
   "title": "Ajustes",
+  "subtitle": "Personalize sua carteira e gerencie seus dados",
   "languageSection": "Idioma da Interface",
   "languageHint": "Altera o idioma do aplicativo. Seus dados e produtos salvos não serão traduzidos.",
+  "accessibilitySection": "Acessibilidade",
+  "interfaceScaleHint": "Aumente a escala da interface para melhorar a leitura e o toque.",
+  "interfaceScaleOption": "Escala da interface: {{percentage}}%",
   "walletSection": "Configuração da Carteira e Ciclo",
   "walletName": "Nome da Carteira",
   "defaultBudget": "Orçamento por Ciclo (R$)",

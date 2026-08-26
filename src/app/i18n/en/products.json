@@ -1,5 +1,6 @@
 {
   "title": "Products",
+  "subtitle": "Organize your list and track prices",
   "addProduct": "New Product",
   "editProduct": "Edit Product",
   "deleteConfirm": "Do you really want to delete this product?",

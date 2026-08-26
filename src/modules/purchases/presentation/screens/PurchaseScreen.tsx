@@ -7,8 +7,11 @@ import {
   TouchableOpacity,
   TextInput,
   Keyboard,
+  useWindowDimensions,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useNavigation } from '@react-navigation/native';
+import { rootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
@@ -18,6 +21,7 @@ import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
+import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
@@ -31,6 +35,8 @@ export interface PurchaseScreenProps {
 export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSuccess }) => {
   const { t } = useTranslation(['purchase', 'common', 'wallet']);
   const services = useAppServices();
+  const navigation = useNavigation();
+  const { height: viewportHeight } = useWindowDimensions();
 
   const {
     items,
@@ -57,14 +63,27 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     variant: 'success' | 'error';
   } | null>(null);
   const sectionListRef = React.useRef<SectionList<Product>>(null);
+  const listViewportRef = React.useRef<View>(null);
+  const inputRefs = React.useRef<Record<string, TextInput | null>>({});
+  const scrollOffsetRef = React.useRef(0);
+  const focusedFieldRef = React.useRef<string | null>(null);
   const pendingScrollTargetRef = React.useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
 
-  const scrollToFocusedField = (target: { sectionIndex: number; itemIndex: number }) => {
-    sectionListRef.current?.scrollToLocation({
-      ...target,
-      viewPosition: 0.05,
-      viewOffset: 24,
-      animated: true,
+  const centerFocusedField = (field: string) => {
+    requestAnimationFrame(() => {
+      const input = inputRefs.current[field];
+      if (!input || !listViewportRef.current) return;
+
+      listViewportRef.current.measureInWindow((_, listY, __, listHeight) => {
+        input.measureInWindow((___, inputY, ____, inputHeight) => {
+          const offsetToCenter = inputY + inputHeight / 2 - (listY + listHeight / 2);
+          if (Math.abs(offsetToCenter) < 8) return;
+          sectionListRef.current?.getScrollResponder()?.scrollTo({
+            y: Math.max(0, scrollOffsetRef.current + offsetToCenter),
+            animated: true,
+          });
+        });
+      });
     });
   };
 
@@ -77,7 +96,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   useEffect(() => {
     const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', () => {
       if (pendingScrollTargetRef.current) {
-        scrollToFocusedField(pendingScrollTargetRef.current);
+        if (focusedFieldRef.current) centerFocusedField(focusedFieldRef.current);
       }
     });
     const keyboardHideSubscription = Keyboard.addListener('keyboardDidHide', () => {
@@ -91,6 +110,14 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       keyboardHideSubscription.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (focusedField === null) return;
+
+    navigation.setOptions({ tabBarStyle: { ...rootTabBarStyle, display: 'none' } });
+
+    return () => navigation.setOptions({ tabBarStyle: rootTabBarStyle });
+  }, [focusedField, navigation]);
 
   const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;
   const alreadySpent = summary?.totalSpentInCents ?? 0;
@@ -123,33 +150,30 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
 
   const focusNumericInput = (
     field: string,
-    initialValue: string,
     sectionIndex: number,
-    itemIndex: number
+    itemIndex: number,
+    initialValue?: string
   ) => {
     setFocusedField(field);
-    setEditingValues((current) =>
-      current[field] === undefined ? { ...current, [field]: initialValue } : current
-    );
+    focusedFieldRef.current = field;
+    if (initialValue !== undefined) {
+      setEditingValues((current) =>
+        current[field] === undefined ? { ...current, [field]: initialValue } : current
+      );
+    }
     const target = { sectionIndex, itemIndex };
     pendingScrollTargetRef.current = target;
-    requestAnimationFrame(() => scrollToFocusedField(target));
+    requestAnimationFrame(() => centerFocusedField(field));
   };
 
   const finishNumericEdit = (field: string) => {
     setFocusedField(null);
+    focusedFieldRef.current = null;
     pendingScrollTargetRef.current = null;
     setEditingValues((current) => {
       const { [field]: _, ...remaining } = current;
       return remaining;
     });
-  };
-
-  const formatPriceInput = (rawCents: string): string => {
-    const cents = Number(rawCents) || 0;
-    const whole = Math.floor(cents / 100);
-    const decimal = String(cents % 100).padStart(2, '0');
-    return `${whole},${decimal}`;
   };
 
   const handleFinalize = async () => {
@@ -217,13 +241,14 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
               <TextInput
+                ref={(input) => { inputRefs.current[quantityField] = input; }}
                 style={[
                   styles.numericInput,
                   focusedField === quantityField && styles.numericInputFocused,
                 ]}
                 value={editingValues[quantityField] ?? String(draftItem.quantity)}
                 onFocus={() =>
-                  focusNumericInput(quantityField, String(draftItem.quantity), sectionIndex, itemIndex)
+                  focusNumericInput(quantityField, sectionIndex, itemIndex, String(draftItem.quantity))
                 }
                 onBlur={() => finishNumericEdit(quantityField)}
                 onEndEditing={() => finishNumericEdit(quantityField)}
@@ -242,32 +267,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             {/* Unit Price Input */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.unitPrice', { ns: 'common' })} (R$)</Text>
-              <TextInput
-                style={[
-                  styles.numericInput,
-                  focusedField === priceField && styles.numericInputFocused,
-                ]}
-                value={formatPriceInput(
-                  editingValues[priceField] ?? String(draftItem.unitPriceInCents)
-                )}
-                onFocus={() =>
-                  focusNumericInput(
-                    priceField,
-                    String(draftItem.unitPriceInCents),
-                    sectionIndex,
-                    itemIndex
-                  )
-                }
+              <AppCurrencyInput
+                ref={(input) => { inputRefs.current[priceField] = input; }}
+                valueInCents={draftItem.unitPriceInCents}
+                onChangeCents={(cents) => setUnitPrice(item.id, cents)}
+                onFocus={() => focusNumericInput(priceField, sectionIndex, itemIndex)}
                 onBlur={() => finishNumericEdit(priceField)}
-                onEndEditing={() => finishNumericEdit(priceField)}
-                onSubmitEditing={() => finishNumericEdit(priceField)}
-                onChangeText={(val) => {
-                  const digits = val.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-                  setEditingValues((current) => ({ ...current, [priceField]: digits }));
-                  setUnitPrice(item.id, Number(digits) || 0);
-                }}
-                keyboardType="number-pad"
-                placeholder="0,00"
+                containerStyle={styles.currencyInputContainer}
               />
             </View>
           </View>
@@ -315,8 +321,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           }
         />
       ) : (
-        <SectionList
-          ref={sectionListRef}
+        <View ref={listViewportRef} style={styles.listViewport}>
+          <SectionList
+            ref={sectionListRef}
           sections={sections}
           keyExtractor={(item) => item.id}
           renderItem={({ item, index, section }) =>
@@ -327,11 +334,17 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text style={styles.sectionHeaderText}>{title}</Text>
             </View>
           )}
+          onScroll={(event) => { scrollOffsetRef.current = event.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
           contentContainerStyle={[
             styles.listContent,
-            focusedField !== null && styles.listContentWhileEditing,
+            focusedField !== null && {
+              // Gives short lists enough scroll range to lift a top field into view.
+              paddingBottom: Math.max(320, viewportHeight * 0.6),
+            },
           ]}
-        />
+          />
+        </View>
       )}
 
       {/* Hide fixed totals during numeric editing so the keyboard has unobstructed space. */}
@@ -444,12 +457,12 @@ const styles = StyleSheet.create({
   searchInput: {
     marginBottom: 0,
   },
+  listViewport: {
+    flex: 1,
+  },
   listContent: {
     padding: theme.spacing.md,
     paddingBottom: 168,
-  },
-  listContentWhileEditing: {
-    paddingBottom: theme.spacing.xxl,
   },
   sectionHeader: {
     backgroundColor: theme.colors.background,
@@ -546,6 +559,9 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
     borderWidth: 2,
     color: theme.colors.primaryDark,
+  },
+  currencyInputContainer: {
+    marginBottom: 0,
   },
   bottomFooter: {
     position: 'absolute',

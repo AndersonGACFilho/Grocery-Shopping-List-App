@@ -1,12 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme/theme';
+import { AppLanguageSelector } from './AppLanguageSelector';
 
 export interface AppHeaderProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly leftAction?: React.ReactNode;
   readonly rightAction?: React.ReactNode;
+  readonly showLanguageSelector?: boolean;
   readonly style?: ViewStyle;
 }
 
@@ -15,21 +18,32 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   subtitle,
   leftAction,
   rightAction,
+  showLanguageSelector = false,
   style,
 }) => {
   return (
-    <View style={[styles.header, style]}>
-      {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
-      <View style={styles.titleContainer}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <View style={[styles.header, style]}>
+        {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        </View>
+        {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
+        {showLanguageSelector && (
+          <View style={styles.languageContainer}>
+            <AppLanguageSelector />
+          </View>
+        )}
       </View>
-      {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: theme.colors.background,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -53,6 +67,9 @@ const styles = StyleSheet.create({
   },
   actionContainer: {
     marginLeft: theme.spacing.sm,
+  },
+  languageContainer: {
+    marginLeft: theme.spacing.xs,
   },
   leftActionContainer: {
     marginRight: theme.spacing.sm,

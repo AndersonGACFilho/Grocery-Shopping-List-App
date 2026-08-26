@@ -15,13 +15,13 @@ import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
+import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
 import { AppBadge } from '../../../../shared/components/AppBadge';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { Product, ProductOccurrence } from '../../../../core/domain/entities';
-import { parseMoneyInput } from '../../../../core/money/Money';
 import { LocalDate } from '../../../../core/date/LocalDate';
 
 export const ProductsScreen: React.FC = () => {
@@ -53,7 +53,7 @@ export const ProductsScreen: React.FC = () => {
   // Form states
   const [formName, setFormName] = useState('');
   const [formCategoryId, setFormCategoryId] = useState('');
-  const [formPrice, setFormPrice] = useState('');
+  const [formPriceInCents, setFormPriceInCents] = useState<number | null>(null);
   const [newCatName, setNewCatName] = useState('');
   const [categorySearch, setCategorySearch] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export const ProductsScreen: React.FC = () => {
     setEditingProduct(null);
     setFormName('');
     setFormCategoryId(categories[0]?.id ?? '');
-    setFormPrice('');
+    setFormPriceInCents(null);
     setFormError(null);
     setIsAddModalOpen(true);
   };
@@ -91,7 +91,7 @@ export const ProductsScreen: React.FC = () => {
     setEditingProduct(product);
     setFormName(product.name);
     setFormCategoryId(product.categoryId);
-    setFormPrice(product.lastPriceInCents ? (product.lastPriceInCents / 100).toFixed(2) : '');
+    setFormPriceInCents(product.lastPriceInCents ?? null);
     setFormError(null);
     setIsAddModalOpen(true);
   };
@@ -106,7 +106,7 @@ export const ProductsScreen: React.FC = () => {
       return;
     }
 
-    const priceCents = formPrice ? parseMoneyInput(formPrice) : null;
+    const priceCents = formPriceInCents;
 
     try {
       if (editingProduct) {
@@ -219,6 +219,7 @@ export const ProductsScreen: React.FC = () => {
     <View style={styles.container}>
       <AppHeader
         title={t('title', { ns: 'products' })}
+        subtitle={t('subtitle', { ns: 'products' })}
         rightAction={
           <AppButton
             title={`+ ${t('addProduct', { ns: 'products' })}`}
@@ -313,12 +314,10 @@ export const ProductsScreen: React.FC = () => {
           <Text style={styles.categorySelectorChevron}>⌄</Text>
         </TouchableOpacity>
 
-        <AppInput
+        <AppCurrencyInput
           label={t('lastPriceLabel', { ns: 'products' }) + ' (R$)'}
-          value={formPrice}
-          onChangeText={setFormPrice}
-          placeholder="Ex: 24,90"
-          keyboardType="numeric"
+          valueInCents={formPriceInCents ?? 0}
+          onChangeCents={setFormPriceInCents}
         />
 
         <View style={styles.modalActions}>

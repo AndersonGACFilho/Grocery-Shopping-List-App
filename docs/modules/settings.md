@@ -3,6 +3,7 @@
 ## 1. Settings Module
 Manages:
 - Switching between `pt-BR` and `en` interface languages.
+- Choosing an interface scale of 100%, 115%, or 130% for improved readability and larger touch targets. The choice is persisted locally on the device and applies to the complete application shell.
 - Configuring the wallet name, default cycle budget (in integer cents), and cycle turnover day (1 to 31).
 - Prospective cycle change rules.
 - Triggering JSON backup exports and import preview modals.
@@ -18,3 +19,7 @@ Manages:
 
 ## 3. Testing
 Covered by `tests/components/Internationalization.test.ts`.
+
+## 4. Accessibility
+
+The interface-scale preference belongs to the application presentation layer, not to the wallet domain or backup data. `UiScaleProvider` owns persistence and applies the selected scale at the application root so every screen, modal, bottom bar, and touch target follows the same preference.

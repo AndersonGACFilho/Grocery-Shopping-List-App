@@ -1,7 +1,11 @@
 {
   "title": "Settings",
+  "subtitle": "Personalize your wallet and manage your data",
   "languageSection": "Interface Language",
   "languageHint": "Changes application interface language. Your saved products and data are never translated.",
+  "accessibilitySection": "Accessibility",
+  "interfaceScaleHint": "Increase the interface scale to improve readability and touch targets.",
+  "interfaceScaleOption": "Interface scale: {{percentage}}%",
   "walletSection": "Wallet & Billing Cycle Configuration",
   "walletName": "Wallet Name",
   "defaultBudget": "Budget per Cycle (R$)",

@@ -6,6 +6,8 @@ import {
   subtractMoney,
   calculatePercentage,
   formatMoneyBRL,
+  formatCentsInput,
+  parseCentsInput,
   parseMoneyInput,
 } from '../../src/core/money/Money';
 
@@ -98,6 +100,16 @@ describe('Money Primitives and Calculations', () => {
       expect(parseMoneyInput('1200')).toBe(120000);
       expect(parseMoneyInput('')).toBe(0);
       expect(parseMoneyInput('abc')).toBe(0);
+    });
+  });
+
+  describe('calculator-style money input', () => {
+    it('fills cents from right to left without requiring punctuation', () => {
+      expect(parseCentsInput('2')).toBe(2);
+      expect(parseCentsInput('2795')).toBe(2795);
+      expect(parseCentsInput('27,95')).toBe(2795);
+      expect(formatCentsInput(2)).toBe('0,02');
+      expect(formatCentsInput(2795)).toBe('27,95');
     });
   });
 });

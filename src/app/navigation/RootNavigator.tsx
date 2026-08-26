@@ -14,6 +14,7 @@ import { PurchaseScreen } from '../../modules/purchases/presentation/screens/Pur
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
 import { theme } from '../../shared/theme/theme';
+import { rootTabBarStyle } from './tabBarStyle';
 
 export type RootTabParamList = {
   Wallet: undefined;
@@ -29,7 +30,13 @@ const OutlinedTabIcon: React.FC<{ readonly tab: keyof RootTabParamList; readonly
   tab,
   color,
 }) => {
-  const props = { width: 28, height: 28, fill: color };
+  const props = {
+    width: 24,
+    height: 24,
+    viewBox: '0 0 16 16',
+    fill: color,
+    pointerEvents: 'none' as const,
+  };
 
   switch (tab) {
     case 'Wallet':
@@ -55,7 +62,7 @@ export const RootNavigator: React.FC = () => {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: rootTabBarStyle,
         tabBarLabelStyle: styles.tabBarLabel,
       }}
     >
@@ -108,14 +115,6 @@ export const RootNavigator: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: theme.colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    height: 68,
-    paddingBottom: 8,
-    paddingTop: 6,
-  },
   tabBarLabel: {
     ...theme.typography.captionMedium,
     fontSize: 11,

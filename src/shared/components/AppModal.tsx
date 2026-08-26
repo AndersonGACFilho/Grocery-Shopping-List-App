@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { theme } from '../theme/theme';
+import { useUiScale } from '../../app/providers/UiScaleProvider';
 
 export interface AppModalProps {
   readonly visible: boolean;
@@ -24,6 +25,8 @@ export const AppModal: React.FC<AppModalProps> = ({
   onClose,
   children,
 }) => {
+  const { scale } = useUiScale();
+
   return (
     <Modal
       visible={visible}
@@ -35,7 +38,16 @@ export const AppModal: React.FC<AppModalProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.overlay}
       >
-        <View style={styles.contentContainer}>
+        <View
+          style={[
+            styles.contentContainer,
+            {
+              width: `${100 / scale}%`,
+              maxHeight: `${85 / scale}%`,
+              transform: [{ scale }],
+            },
+          ]}
+        >
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
             <TouchableOpacity

@@ -3,6 +3,11 @@
   "cycleHeader": "Ciclo de Faturamento",
   "exportXlsx": "Exportar Excel (.xlsx)",
   "exportSuccess": "Planilha gerada com sucesso!",
+  "exportPrompt": "O que você deseja fazer com a planilha?",
+  "download": "Baixar",
+  "downloadSuccess": "{{filename}} foi salvo em Downloads.",
+  "downloadError": "Não foi possível baixar a planilha.",
+  "shareError": "Não foi possível encaminhar a planilha.",
   "occurrences": "ocorrências",
   "totalQty": "Qtd Total",
   "totalSpent": "Gasto",
@@ -14,4 +19,7 @@
   "purchaseDeletedTitle": "Compra excluída",
   "purchaseDeletedMessage": "O resumo do ciclo já foi atualizado.",
   "purchaseDeleteError": "Não foi possível excluir a compra."
+  ,"groupByCategory": "Por categoria"
+  ,"groupByPurchase": "Por compra"
+  ,"purchase": "Compra"
 }

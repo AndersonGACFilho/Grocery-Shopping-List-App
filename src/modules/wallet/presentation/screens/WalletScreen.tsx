@@ -55,6 +55,7 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
       <AppHeader
         title={wallet?.name || t('title', { ns: 'wallet' })}
         subtitle={`${t('cycleStartDay', { ns: 'wallet' })}: ${t('day', { ns: 'wallet' })} ${wallet?.cycleStartDay || 10}`}
+        showLanguageSelector
       />
 
       <ScrollView

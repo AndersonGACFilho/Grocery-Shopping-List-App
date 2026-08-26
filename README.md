@@ -28,6 +28,7 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with a Category Summary sheet (subtotals and cycle budget breakdown) and an itemized Details sheet (UUID, dates, times, quantities, prices).
 - **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment.
 - **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
+- **Accessible Interface Scale**: Settings offers 100%, 115%, and 130% interface scales, persisted locally and applied consistently to screens, dialogs, and navigation.
 
 ---
 
@@ -37,7 +38,7 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Language**: TypeScript in Strict Mode (`strict: true`, `noImplicitAny: true`, `strictNullChecks: true`)
 - **Architecture**: Feature-Based Clean Architecture & SOLID Principles
 - **State Management**: Zustand (reactive presentation stores)
-- **Persistence**: Relational SQLite architecture with ACID transactions and versioned migrations
+- **Persistence**: Relational SQLite architecture with ACID transactions and versioned migrations; AsyncStorage for presentation-only preferences such as interface scale
 - **Spreadsheet**: SheetJS (`xlsx`) for offline multi-sheet Excel generation
 - **Internationalization**: `i18next` + `react-i18next`
 - **Testing**: Jest, `ts-jest`, and React Native Testing Library

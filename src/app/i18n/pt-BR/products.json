@@ -1,5 +1,6 @@
 {
   "title": "Produtos",
+  "subtitle": "Organize sua lista e acompanhe os preços",
   "addProduct": "Novo Produto",
   "editProduct": "Editar Produto",
   "deleteConfirm": "Deseja realmente excluir este produto?",

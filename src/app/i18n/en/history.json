@@ -3,6 +3,11 @@
   "cycleHeader": "Billing Cycle",
   "exportXlsx": "Export to Excel (.xlsx)",
   "exportSuccess": "Spreadsheet generated successfully!",
+  "exportPrompt": "What would you like to do with the spreadsheet?",
+  "download": "Download",
+  "downloadSuccess": "{{filename}} was saved in Downloads.",
+  "downloadError": "Could not download the spreadsheet.",
+  "shareError": "Could not share the spreadsheet.",
   "occurrences": "occurrences",
   "totalQty": "Total Qty",
   "totalSpent": "Spent",
@@ -14,4 +19,7 @@
   "purchaseDeletedTitle": "Purchase deleted",
   "purchaseDeletedMessage": "The cycle summary has been updated.",
   "purchaseDeleteError": "The purchase could not be deleted."
+  ,"groupByCategory": "By category"
+  ,"groupByPurchase": "By purchase"
+  ,"purchase": "Purchase"
 }
