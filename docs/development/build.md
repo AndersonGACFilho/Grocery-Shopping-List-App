@@ -36,6 +36,10 @@ The installable debug APK is generated at:
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The repository includes both `android/gradlew` (Linux/macOS and CI) and
+`android/gradlew.bat` (Windows), so the same Gradle commands work locally and
+in GitHub Actions.
+
 Generated APKs and Gradle output are intentionally ignored by Git.
 
 ## 4. Offline Operation Guarantee
