@@ -271,6 +271,9 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
+# Android APKs are generated locally and by GitHub Actions; keep them out of git.
+android/app/build/outputs/
+android/app/build/intermediates/
 output.json
 
 # IntelliJ

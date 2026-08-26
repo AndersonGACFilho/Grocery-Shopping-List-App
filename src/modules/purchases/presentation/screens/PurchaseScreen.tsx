@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { rootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
+import { useUiScale } from '../../../../app/providers/UiScaleProvider';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
@@ -37,6 +38,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const services = useAppServices();
   const navigation = useNavigation();
   const { height: viewportHeight } = useWindowDimensions();
+  const { scale: uiScale } = useUiScale();
 
   const {
     items,
@@ -65,22 +67,35 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const sectionListRef = React.useRef<SectionList<Product>>(null);
   const listViewportRef = React.useRef<View>(null);
   const inputRefs = React.useRef<Record<string, TextInput | null>>({});
+  const listViewportHeightRef = React.useRef(0);
   const scrollOffsetRef = React.useRef(0);
   const focusedFieldRef = React.useRef<string | null>(null);
+  const keyboardTopRef = React.useRef<number | null>(null);
+  const uiScaleRef = React.useRef(uiScale);
+
+  useEffect(() => {
+    uiScaleRef.current = uiScale;
+  }, [uiScale]);
   const pendingScrollTargetRef = React.useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
 
   const centerFocusedField = (field: string) => {
     requestAnimationFrame(() => {
       const input = inputRefs.current[field];
-      if (!input || !listViewportRef.current) return;
+      const responder = sectionListRef.current?.getScrollResponder();
+      const scrollableNode = responder?.getScrollableNode();
+      const viewportHeight = listViewportHeightRef.current;
+      if (!input || !scrollableNode || viewportHeight <= 0) return;
 
-      listViewportRef.current.measureInWindow((_, listY, __, listHeight) => {
+      input.measureLayout(scrollableNode, (_x, _fieldY, _width, _fieldHeight) => {
         input.measureInWindow((___, inputY, ____, inputHeight) => {
-          const offsetToCenter = inputY + inputHeight / 2 - (listY + listHeight / 2);
-          if (Math.abs(offsetToCenter) < 8) return;
-          sectionListRef.current?.getScrollResponder()?.scrollTo({
-            y: Math.max(0, scrollOffsetRef.current + offsetToCenter),
-            animated: true,
+          listViewportRef.current?.measureInWindow((_____, listY, ______, listHeight) => {
+            const visibleBottom = Math.min(listY + listHeight, keyboardTopRef.current ?? listY + listHeight);
+            const targetCenter = listY + Math.max(0, visibleBottom - listY) / 2;
+            const delta = (inputY + inputHeight / 2 - targetCenter) / uiScaleRef.current;
+            responder?.scrollTo({
+              y: Math.max(0, scrollOffsetRef.current + delta),
+              animated: true,
+            });
           });
         });
       });
@@ -94,12 +109,18 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   }, [services, loadProducts, loadCategories, loadWallet]);
 
   useEffect(() => {
-    const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', () => {
+    const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
+      keyboardTopRef.current = event.endCoordinates.screenY;
       if (pendingScrollTargetRef.current) {
-        if (focusedFieldRef.current) centerFocusedField(focusedFieldRef.current);
+        // Android fires this event after the keyboard frame is known. Two frames
+        // let the resized list and its extra footer complete their layout.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (focusedFieldRef.current) centerFocusedField(focusedFieldRef.current);
+        }));
       }
     });
     const keyboardHideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTopRef.current = null;
       setFocusedField(null);
       setEditingValues({});
       pendingScrollTargetRef.current = null;
@@ -321,10 +342,18 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           }
         />
       ) : (
-        <View ref={listViewportRef} style={styles.listViewport}>
+        <View
+          ref={listViewportRef}
+          style={styles.listViewport}
+          onLayout={(event) => { listViewportHeightRef.current = event.nativeEvent.layout.height; }}
+        >
           <SectionList
             ref={sectionListRef}
-          sections={sections}
+            onScroll={(event) => {
+              scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            sections={sections}
           keyExtractor={(item) => item.id}
           renderItem={({ item, index, section }) =>
             renderProductRow(item, section.sectionIndex, index)
@@ -334,8 +363,6 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text style={styles.sectionHeaderText}>{title}</Text>
             </View>
           )}
-          onScroll={(event) => { scrollOffsetRef.current = event.nativeEvent.contentOffset.y; }}
-          scrollEventThrottle={16}
           contentContainerStyle={[
             styles.listContent,
             focusedField !== null && {

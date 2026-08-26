@@ -1,5 +1,14 @@
 # Offline Grocery Shopping, Budget & Billing Cycle Manager
 
+[![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
+[![React Native](https://img.shields.io/badge/React%20Native-0.75.5-61DAFB?logo=react&logoColor=20232a)](https://reactnative.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![Lint](https://img.shields.io/badge/lint-TypeScript%20strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/tsconfig#strict)
+[![Tests](https://img.shields.io/badge/tests-Jest-C21325?logo=jest&logoColor=white)](https://jestjs.io/)
+[![Android APK](https://img.shields.io/badge/build-Android%20APK-3DDC84?logo=githubactions&logoColor=white)](.github/workflows/android-apk.yml)
+[![Lint CI](https://img.shields.io/badge/CI-lint-2088FF?logo=githubactions&logoColor=white)](.github/workflows/lint.yml)
+
 An offline-first mobile application built with **React Native + TypeScript (Strict Mode)** for managing grocery shopping trips, recurring products catalog, planned spending budgets, credit card billing cycles, price history, two-sheet Excel workbooks, and manual inter-device synchronization.
 
 ---
@@ -80,23 +89,23 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 
 ## 6. Architecture Decision Records (ADRs)
 
-| ADR | Title |
-| :--- | :--- |
-| [ADR 001](docs/adr/001-react-native-typescript.md) | React Native with Strict TypeScript |
-| [ADR 002](docs/adr/002-local-database.md) | Local Offline Database Architecture |
-| [ADR 003](docs/adr/003-state-management.md) | Reactive State Management with Zustand |
-| [ADR 004](docs/adr/004-module-architecture.md) | Feature-Based Clean Architecture |
-| [ADR 005](docs/adr/005-money-representation.md) | Monetary Representation as Integer Cents |
-| [ADR 006](docs/adr/006-purchase-uuid.md) | Purchase Identification via RFC4122 UUID v4 |
-| [ADR 007](docs/adr/007-cycle-resolution.md) | Automated Billing Cycle Resolution & Clamping |
-| [ADR 008](docs/adr/008-cycle-start-day-change.md) | Prospective Cycle Start Day Application |
-| [ADR 009](docs/adr/009-cycle-retention.md) | Billing Cycle Retention Policy |
-| [ADR 010](docs/adr/010-backup-format.md) | JSON Backup Specification & Versioning |
-| [ADR 011](docs/adr/011-import-merge-strategy.md) | Idempotent Backup Import & Merge Strategy |
-| [ADR 012](docs/adr/012-i18n-strategy.md) | Internationalization & User Domain Integrity |
-| [ADR 013](docs/adr/013-navigation.md) | Strongly-Typed React Navigation |
-| [ADR 014](docs/adr/014-testing-strategy.md) | Testing Strategy & Test-Driven Development |
-| [ADR 015](docs/adr/015-xlsx-export.md) | Two-Sheet Billing Cycle Excel Workbook Export |
+| ADR                                                | Title                                         |
+|:---------------------------------------------------|:----------------------------------------------|
+| [ADR 001](docs/adr/001-react-native-typescript.md) | React Native with Strict TypeScript           |
+| [ADR 002](docs/adr/002-local-database.md)          | Local Offline Database Architecture           |
+| [ADR 003](docs/adr/003-state-management.md)        | Reactive State Management with Zustand        |
+| [ADR 004](docs/adr/004-module-architecture.md)     | Feature-Based Clean Architecture              |
+| [ADR 005](docs/adr/005-money-representation.md)    | Monetary Representation as Integer Cents      |
+| [ADR 006](docs/adr/006-purchase-uuid.md)           | Purchase Identification via RFC4122 UUID v4   |
+| [ADR 007](docs/adr/007-cycle-resolution.md)        | Automated Billing Cycle Resolution & Clamping |
+| [ADR 008](docs/adr/008-cycle-start-day-change.md)  | Prospective Cycle Start Day Application       |
+| [ADR 009](docs/adr/009-cycle-retention.md)         | Billing Cycle Retention Policy                |
+| [ADR 010](docs/adr/010-backup-format.md)           | JSON Backup Specification & Versioning        |
+| [ADR 011](docs/adr/011-import-merge-strategy.md)   | Idempotent Backup Import & Merge Strategy     |
+| [ADR 012](docs/adr/012-i18n-strategy.md)           | Internationalization & User Domain Integrity  |
+| [ADR 013](docs/adr/013-navigation.md)              | Strongly-Typed React Navigation               |
+| [ADR 014](docs/adr/014-testing-strategy.md)        | Testing Strategy & Test-Driven Development    |
+| [ADR 015](docs/adr/015-xlsx-export.md)             | Two-Sheet Billing Cycle Excel Workbook Export |
 
 ---
 
@@ -147,3 +156,4 @@ cd android && ./gradlew assembleRelease
 - [Testing Guide](docs/testing/strategy.md)
 - [Development Setup](docs/development/setup.md)
 - [Android Build Guide](docs/development/build.md)
+- [Android / ADB Troubleshooting](docs/development/android-adb-troubleshooting.md)

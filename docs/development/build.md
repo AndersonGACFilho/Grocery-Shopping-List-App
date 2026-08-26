@@ -21,5 +21,33 @@ cd android
 android/app/build/outputs/apk/release/app-release.apk
 ```
 
-## 3. Offline Operation Guarantee
+## 3. Generating a Local Debug APK
+
+From PowerShell on Windows:
+
+```powershell
+cd android
+./gradlew.bat assembleDebug
+```
+
+The installable debug APK is generated at:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Generated APKs and Gradle output are intentionally ignored by Git.
+
+## 4. Offline Operation Guarantee
 The compiled APK runs completely offline without requiring internet access, remote backend connections, or cloud authentication.
+
+## 5. Continuous Integration (GitHub Actions)
+The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It installs dependencies, runs typecheck and Jest, builds `assembleDebug`, and uploads `app-debug.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
+
+The workflow generates a debug APK so no signing key is stored in GitHub. A store-ready release APK requires a protected Android keystore and GitHub Actions secrets.
+
+For Metro connection errors, missing devices, or port 8081 conflicts, see [Android / ADB Troubleshooting](android-adb-troubleshooting.md).
+
+## 6. Lint e pre-commit
+
+`npm run lint` executa o typecheck estrito do TypeScript. O workflow `.github/workflows/lint.yml` roda em pushes para `master` e em pull requests direcionados à `master`. O hook `.husky/pre-commit` executa o mesmo comando antes de cada commit; se houver erro, o commit é interrompido. O Husky é instalado automaticamente pelo script `prepare` durante `npm install` ou `npm ci`.
