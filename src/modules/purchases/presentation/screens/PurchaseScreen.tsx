@@ -58,6 +58,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [keepScrollSpace, setKeepScrollSpace] = useState(false);
   const [editingValues, setEditingValues] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{
     title: string;
@@ -72,11 +73,33 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const focusedFieldRef = React.useRef<string | null>(null);
   const keyboardTopRef = React.useRef<number | null>(null);
   const uiScaleRef = React.useRef(uiScale);
+  const restoreScrollOffsetRef = React.useRef<number | null>(null);
+  const centeringTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     uiScaleRef.current = uiScale;
   }, [uiScale]);
   const pendingScrollTargetRef = React.useRef<{ sectionIndex: number; itemIndex: number } | null>(null);
+
+  const scheduleFieldCentering = (field: string) => {
+    // Wait for the keyboard/layout frame, then perform one native smooth scroll.
+    if (centeringTimerRef.current) clearTimeout(centeringTimerRef.current);
+    centeringTimerRef.current = setTimeout(() => {
+      if (focusedFieldRef.current === field) centerFocusedField(field);
+      centeringTimerRef.current = null;
+    }, 140);
+  };
+
+  const scheduleScrollRestore = () => {
+    const offset = restoreScrollOffsetRef.current;
+    if (offset === null) return;
+    [0, 100, 240].forEach((delay) => {
+      setTimeout(() => {
+        if (focusedFieldRef.current !== null) return;
+        sectionListRef.current?.getScrollResponder()?.scrollTo({ y: offset, animated: false });
+      }, delay);
+    });
+  };
 
   const centerFocusedField = (field: string) => {
     requestAnimationFrame(() => {
@@ -92,6 +115,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             const visibleBottom = Math.min(listY + listHeight, keyboardTopRef.current ?? listY + listHeight);
             const targetCenter = listY + Math.max(0, visibleBottom - listY) / 2;
             const delta = (inputY + inputHeight / 2 - targetCenter) / uiScaleRef.current;
+            if (Math.abs(delta) < 12) return;
             responder?.scrollTo({
               y: Math.max(0, scrollOffsetRef.current + delta),
               animated: true,
@@ -115,15 +139,18 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         // Android fires this event after the keyboard frame is known. Two frames
         // let the resized list and its extra footer complete their layout.
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (focusedFieldRef.current) centerFocusedField(focusedFieldRef.current);
+          if (focusedFieldRef.current) scheduleFieldCentering(focusedFieldRef.current);
         }));
       }
     });
     const keyboardHideSubscription = Keyboard.addListener('keyboardDidHide', () => {
       keyboardTopRef.current = null;
+      restoreScrollOffsetRef.current = scrollOffsetRef.current;
+      setKeepScrollSpace(true);
       setFocusedField(null);
       setEditingValues({});
       pendingScrollTargetRef.current = null;
+      scheduleScrollRestore();
     });
 
     return () => {
@@ -184,10 +211,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     }
     const target = { sectionIndex, itemIndex };
     pendingScrollTargetRef.current = target;
-    requestAnimationFrame(() => centerFocusedField(field));
+    scheduleFieldCentering(field);
   };
 
   const finishNumericEdit = (field: string) => {
+    restoreScrollOffsetRef.current = scrollOffsetRef.current;
+    setKeepScrollSpace(true);
     setFocusedField(null);
     focusedFieldRef.current = null;
     pendingScrollTargetRef.current = null;
@@ -195,6 +224,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       const { [field]: _, ...remaining } = current;
       return remaining;
     });
+    scheduleScrollRestore();
   };
 
   const handleFinalize = async () => {
@@ -365,7 +395,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           )}
           contentContainerStyle={[
             styles.listContent,
-            focusedField !== null && {
+            (focusedField !== null || keepScrollSpace) && {
               // Gives short lists enough scroll range to lift a top field into view.
               paddingBottom: Math.max(320, viewportHeight * 0.6),
             },

@@ -23,6 +23,8 @@ import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { Product, ProductOccurrence } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
+import PencilSquareIcon from 'react-native-bootstrap-icons/icons/pencil-square';
+import TrashIcon from 'react-native-bootstrap-icons/icons/trash';
 
 export const ProductsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['products', 'common']);
@@ -199,7 +201,13 @@ export const ProductsScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Editar produto"
             >
-              <Text style={styles.iconButtonText}>✎</Text>
+              <PencilSquareIcon
+                width={22}
+                height={22}
+                viewBox="0 0 16 16"
+                fill={theme.colors.textSecondary}
+                pointerEvents="none"
+              />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setProductToDelete(item)}
@@ -207,7 +215,13 @@ export const ProductsScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Excluir produto"
             >
-              <Text style={[styles.iconButtonText, styles.deleteIconButtonText]}>×</Text>
+              <TrashIcon
+                width={22}
+                height={22}
+                viewBox="0 0 16 16"
+                fill={theme.colors.danger}
+                pointerEvents="none"
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -527,20 +541,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   iconButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: theme.colors.borderLight,
-  },
-  iconButtonText: {
-    color: theme.colors.textSecondary,
-    fontSize: 20,
-    lineHeight: 22,
-  },
-  deleteIconButtonText: {
-    color: theme.colors.danger,
   },
   modalLabel: {
     ...theme.typography.captionMedium,
