@@ -54,6 +54,12 @@ to build a distributable release APK when the secrets are absent. See
 [Android updates without data loss](android-updates.md) for the secret names,
 versioning policy and the `adb install -r` verification procedure.
 
+After the build and tests succeed on `master`, the workflow automatically creates
+a GitHub Release tagged `v<package-version>-build.<run-number>` and attaches the
+signed `app-release.apk`. Re-running the same workflow updates the existing asset
+instead of creating a duplicate release. The job uses only the workflow's
+`GITHUB_TOKEN` with `contents: write` permission.
+
 For Metro connection errors, missing devices, or port 8081 conflicts, see [Android / ADB Troubleshooting](android-adb-troubleshooting.md).
 
 ## 6. Lint e pre-commit

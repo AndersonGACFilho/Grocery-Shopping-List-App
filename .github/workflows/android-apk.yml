@@ -9,6 +9,9 @@ concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   lint:
     name: TypeScript lint
@@ -74,3 +77,21 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Create GitHub Release and attach APK
+        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+        working-directory: android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          app_version="$(node -p "require('../package.json').version")"
+          release_tag="v${app_version}-build.${GITHUB_RUN_NUMBER}"
+          apk_path="app/build/outputs/apk/release/app-release.apk"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$apk_path" --clobber
+          else
+            gh release create "$release_tag" "$apk_path" \
+              --target "$GITHUB_SHA" \
+              --title "Yur Market $release_tag" \
+              --generate-notes
+          fi
