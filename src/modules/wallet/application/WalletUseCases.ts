@@ -10,7 +10,7 @@ import { AppClock } from '../../../core/date/AppClock';
 import { resolveBillingCycleDates, generateCycleId } from '../../../core/domain/CycleResolver';
 import { aggregateCycleHistory } from '../../../core/domain/HistoryAggregator';
 import { InvalidBudgetError, InvalidCycleStartDayError } from '../../../core/errors/DomainErrors';
-import { MoneyInCents } from '../../../core/money/Money';
+import { CurrencyCode, MoneyInCents } from '../../../core/money/Money';
 
 export interface WalletDashboardData {
   readonly wallet: Wallet;
@@ -41,6 +41,7 @@ export class GetWalletSummaryUseCase {
         cycleStartDay: 10,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        currencyCode: 'BRL',
       };
       await this.walletRepo.saveWallet(wallet);
     }
@@ -59,6 +60,7 @@ export class GetWalletSummaryUseCase {
         endDate: endDate.toString(),
         budgetInCents: wallet.defaultBudgetInCents,
         createdAt: new Date().toISOString(),
+        currencyCode: wallet.currencyCode ?? 'BRL',
       };
       await this.cycleRepo.saveCycle(currentCycle);
     }
@@ -81,6 +83,7 @@ export interface UpdateWalletConfigDto {
   readonly name?: string;
   readonly defaultBudgetInCents?: MoneyInCents;
   readonly cycleStartDay?: number;
+  readonly currencyCode?: CurrencyCode;
 }
 
 export class UpdateWalletConfigUseCase {
@@ -112,6 +115,7 @@ export class UpdateWalletConfigUseCase {
       cycleStartDay,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
+      currencyCode: dto.currencyCode ?? existing?.currencyCode ?? 'BRL',
     };
 
     await this.walletRepo.saveWallet(updatedWallet);
@@ -130,6 +134,7 @@ export class UpdateWalletConfigUseCase {
         endDate: endDate.toString(),
         budgetInCents: updatedWallet.defaultBudgetInCents,
         createdAt: now,
+        currencyCode: updatedWallet.currencyCode ?? 'BRL',
       });
     }
 

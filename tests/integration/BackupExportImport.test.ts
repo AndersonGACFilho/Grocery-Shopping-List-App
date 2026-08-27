@@ -53,7 +53,7 @@ describe('JsonBackupExporter & Importer (Integration)', () => {
     );
 
     expect(exportResult.filename).toBe('grocery-backup_2026-08-26.json');
-    expect(exportResult.data.schemaVersion).toBe(1);
+    expect(exportResult.data.schemaVersion).toBe(2);
 
     const importedData = importer.parseAndValidate(exportResult.jsonString);
 
@@ -62,5 +62,18 @@ describe('JsonBackupExporter & Importer (Integration)', () => {
     expect(importedData.purchases[0]?.id).toBe('550e8400-e29b-41d4-a716-446655440000');
     expect(importedData.purchases[0]?.items[0]?.quantity).toBe(1);
     expect(importedData.purchases[0]?.items[0]?.unitPriceInCents).toBe(990);
+  });
+
+  it('normalizes schema v1 purchases without currency to BRL', () => {
+    const legacy = exporter.exportBackup(
+      categories,
+      products,
+      purchases,
+      'device-test',
+      LocalDate.of(2026, 8, 26)
+    ).data;
+    const legacyJson = JSON.stringify({ ...legacy, schemaVersion: 1, purchases: legacy.purchases.map(({ currencyCode: _currency, ...purchase }) => purchase) });
+    const imported = importer.parseAndValidate(legacyJson);
+    expect(imported.purchases[0]?.currencyCode).toBe('BRL');
   });
 });

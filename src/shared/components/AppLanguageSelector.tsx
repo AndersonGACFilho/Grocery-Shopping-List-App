@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppModal } from './AppModal';
@@ -8,8 +9,20 @@ export const AppLanguageSelector: React.FC = () => {
   const { t, i18n } = useTranslation(['settings']);
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem('@yur-market/language').then((saved) => {
+      if (!active) return;
+      const detected = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith('en') ? 'en' : 'pt-BR';
+      const language = saved === 'en' || saved === 'pt-BR' ? saved : detected;
+      if (i18n.language !== language) void i18n.changeLanguage(language);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [i18n]);
+
   const selectLanguage = (language: 'pt-BR' | 'en') => {
     i18n.changeLanguage(language);
+    void AsyncStorage.setItem('@yur-market/language', language);
     setIsOpen(false);
   };
 

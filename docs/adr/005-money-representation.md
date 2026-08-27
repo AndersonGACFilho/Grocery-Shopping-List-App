@@ -23,7 +23,7 @@ All financial quantities in domain and persistence are strictly represented as *
 ## Rationale
 - Zero external dependency.
 - Fast, exact integer additions and subtractions.
-- Formatting (e.g. `R$ 1.234,56`) is strictly isolated to the presentation layer (`formatMoneyBRL`).
+- Formatting is strictly isolated to the presentation layer through the generic `formatMoney` API. `formatMoneyBRL` remains only as a backwards-compatible wrapper for legacy callers.
 
 ## Consequences
 - UI inputs must be parsed into integer cents before reaching domain use cases.

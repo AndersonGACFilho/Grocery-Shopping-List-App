@@ -4,6 +4,7 @@ import { InvalidNameError, CategoryNotFoundError } from '../../../core/errors/Do
 import { generateUuid } from '../../../core/uuid/uuid';
 
 const DEFAULT_CATEGORIES_PT = [
+  'Sem categoria',
   'Hortifruti',
   'Carnes',
   'Padaria',
@@ -18,6 +19,7 @@ const DEFAULT_CATEGORIES_PT = [
 ];
 
 const DEFAULT_CATEGORIES_EN = [
+  'Uncategorized',
   'Produce',
   'Meats',
   'Bakery',
@@ -31,13 +33,30 @@ const DEFAULT_CATEGORIES_EN = [
   'Others',
 ];
 
+const UNCATEGORIZED_CATEGORY_NAMES = new Set(['sem categoria', 'uncategorized']);
+
+export function findUncategorizedCategory(categories: ReadonlyArray<Category>): Category | undefined {
+  return categories.find((category) => UNCATEGORIZED_CATEGORY_NAMES.has(category.name.trim().toLocaleLowerCase()));
+}
+
 export class InitializeDefaultCategoriesUseCase {
   constructor(private categoryRepo: CategoryRepository) {}
 
   async execute(locale: string = 'pt-BR'): Promise<Category[]> {
     const existing = await this.categoryRepo.getAllCategories();
     if (existing.length > 0) {
-      return existing;
+      const uncategorized = findUncategorizedCategory(existing);
+      if (uncategorized) return existing;
+
+      const now = new Date().toISOString();
+      const category: Category = {
+        id: generateUuid(),
+        name: locale.startsWith('en') ? 'Uncategorized' : 'Sem categoria',
+        createdAt: now,
+        updatedAt: now,
+      };
+      await this.categoryRepo.saveCategory(category);
+      return [category, ...existing];
     }
 
     const defaultNames = locale.startsWith('en') ? DEFAULT_CATEGORIES_EN : DEFAULT_CATEGORIES_PT;

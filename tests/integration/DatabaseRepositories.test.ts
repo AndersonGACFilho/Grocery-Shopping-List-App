@@ -47,6 +47,7 @@ describe('Database Repositories & Migrations (Integration)', () => {
         cycleStartDay: 10,
         createdAt: '2026-08-10T00:00:00Z',
         updatedAt: '2026-08-10T00:00:00Z',
+        currencyCode: 'BRL',
       };
 
       await walletRepo.saveWallet(wallet);
@@ -65,6 +66,7 @@ describe('Database Repositories & Migrations (Integration)', () => {
         endDate: '2026-09-09',
         budgetInCents: 120000,
         createdAt: '2026-08-10T00:00:00Z',
+        currencyCode: 'BRL',
       };
 
       await cycleRepo.saveCycle(cycle);

@@ -3,7 +3,7 @@ import { BackupData, ImportPreviewSummary } from './BackupTypes';
 import { detectDuplicatePurchases } from '../DuplicatePurchaseDetector';
 import { resolveBillingCycleDates, generateCycleId } from '../CycleResolver';
 import { LocalDate } from '../../date/LocalDate';
-import { addMoney } from '../../money/Money';
+import { addMoney, CurrencyCode } from '../../money/Money';
 
 export interface EntityMergePlan {
   readonly categoriesToInsert: ReadonlyArray<Category>;
@@ -106,7 +106,7 @@ export function buildImportMergePlan(
   // Map to track product latest price updates from unique incoming purchases
   const productPriceUpdates = new Map<
     string,
-    { lastPriceInCents: number; lastPurchaseDate: string }
+    { lastPriceInCents: number; lastPurchaseDate: string; currencyCode: CurrencyCode }
   >();
 
   for (const incomingPurchase of unique) {
@@ -125,6 +125,7 @@ export function buildImportMergePlan(
         productPriceUpdates.set(resolvedProdId, {
           lastPriceInCents: item.unitPriceInCents,
           lastPurchaseDate: incomingPurchase.purchaseDate,
+          currencyCode: incomingPurchase.currencyCode ?? 'BRL',
         });
       }
 
@@ -151,6 +152,7 @@ export function buildImportMergePlan(
           ...existing,
           lastPriceInCents: update.lastPriceInCents,
           lastPurchaseDate: update.lastPurchaseDate,
+          lastPriceCurrencyCode: update.currencyCode,
         });
       }
     }
@@ -161,6 +163,11 @@ export function buildImportMergePlan(
   const earliestDate = uniqueDates.length > 0 ? uniqueDates[0]! : null;
   const latestDate = uniqueDates.length > 0 ? uniqueDates[uniqueDates.length - 1]! : null;
   const totalValueInCents = addMoney(...unique.map((p) => p.totalInCents));
+  const currencyTotals = new Map<CurrencyCode, number>();
+  unique.forEach((purchase) => {
+    const currency = (purchase.currencyCode ?? 'BRL') as CurrencyCode;
+    currencyTotals.set(currency, (currencyTotals.get(currency) ?? 0) + purchase.totalInCents);
+  });
 
   const preview: ImportPreviewSummary = {
     totalPurchasesInBackup: backup.purchases.length,
@@ -171,6 +178,7 @@ export function buildImportMergePlan(
     newCategoriesCount: categoriesToInsert.length,
     dateRange: { earliestDate, latestDate },
     totalValueInCents,
+    currencyTotals: [...currencyTotals.entries()].map(([currencyCode, totalValueInCents]) => ({ currencyCode, totalValueInCents })),
   };
 
   return {

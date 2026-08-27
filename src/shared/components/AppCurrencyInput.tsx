@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
-import { formatCentsInput, MoneyInCents, parseCentsInput } from '../../core/money/Money';
+import { CurrencyCode, DEFAULT_CURRENCY, formatMoney, MoneyInCents, parseCentsInput } from '../../core/money/Money';
 import { theme } from '../theme/theme';
 
 export interface AppCurrencyInputProps {
@@ -10,6 +10,8 @@ export interface AppCurrencyInputProps {
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
   readonly containerStyle?: ViewStyle;
+  readonly currency?: CurrencyCode;
+  readonly locale?: string;
 }
 
 /** A reusable calculator-style BRL input: 2795 becomes 27,95 without entering punctuation. */
@@ -20,6 +22,8 @@ export const AppCurrencyInput = React.forwardRef<TextInput, AppCurrencyInputProp
   onFocus,
   onBlur,
   containerStyle,
+  currency = DEFAULT_CURRENCY,
+  locale = 'pt-BR',
 }, ref) => {
   const [isFocused, setIsFocused] = useState(false);
   const [rawCents, setRawCents] = useState(String(valueInCents));
@@ -38,7 +42,7 @@ export const AppCurrencyInput = React.forwardRef<TextInput, AppCurrencyInputProp
       {label && <Text style={styles.label}>{label}</Text>}
       <TextInput
         ref={ref}
-        value={formatCentsInput(parseCentsInput(rawCents))}
+        value={formatMoney(parseCentsInput(rawCents), locale, currency)}
         onFocus={() => {
           setIsFocused(true);
           setRawCents(String(valueInCents));

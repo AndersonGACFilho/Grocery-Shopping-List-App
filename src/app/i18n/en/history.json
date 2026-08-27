@@ -9,7 +9,7 @@
   "downloadError": "Could not download the spreadsheet.",
   "shareError": "Could not share the spreadsheet.",
   "occurrences": "occurrences",
-  "totalQty": "Total Qty",
+  "totalQty": "Total",
   "totalSpent": "Spent",
   "noHistory": "No history available.",
   "cycleSummary": "Cycle Summary",
@@ -22,4 +22,6 @@
   ,"groupByCategory": "By category"
   ,"groupByPurchase": "By purchase"
   ,"purchase": "Purchase"
+  ,"deleteItem": "Delete item"
+  ,"deleteItemConfirm": "Delete only this item from the purchase?"
 }

@@ -19,29 +19,35 @@ import { AppInput } from '../../../../shared/components/AppInput';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { MoneyText } from '../../../../shared/components/MoneyText';
-import { parseMoneyInput } from '../../../../core/money/Money';
+import { MoneyInCents } from '../../../../core/money/Money';
 import {
   ImportPreviewSummary,
   ImportExecutionResult,
 } from '../../../../core/domain/backup/BackupTypes';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { UI_SCALE_OPTIONS, useUiScale } from '../../../../app/providers/UiScaleProvider';
+import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
+import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
+import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
   const services = useAppServices();
   const { scale, setScale } = useUiScale();
+  const { currency, setCurrency } = useCurrency();
   const { wallet, loadWallet, updateConfig } = useWalletStore();
 
   // Form state
   const [walletName, setWalletName] = useState(wallet?.name || 'Groceries');
-  const [defaultBudget, setDefaultBudget] = useState(
-    wallet?.defaultBudgetInCents ? (wallet.defaultBudgetInCents / 100).toFixed(2) : '1200.00'
+  const [defaultBudgetInCents, setDefaultBudgetInCents] = useState<MoneyInCents>(
+    wallet?.defaultBudgetInCents ?? 120000
   );
   const [cycleStartDay, setCycleStartDay] = useState(
     wallet?.cycleStartDay ? String(wallet.cycleStartDay) : '10'
   );
   const [isSavingWallet, setIsSavingWallet] = useState(false);
+  const [isCurrencySelectorOpen, setIsCurrencySelectorOpen] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState('');
 
   // Backup & Import state
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -65,7 +71,7 @@ export const SettingsScreen: React.FC = () => {
   useEffect(() => {
     if (wallet) {
       setWalletName(wallet.name);
-      setDefaultBudget((wallet.defaultBudgetInCents / 100).toFixed(2));
+      setDefaultBudgetInCents(wallet.defaultBudgetInCents);
       setCycleStartDay(String(wallet.cycleStartDay));
     }
   }, [wallet]);
@@ -77,7 +83,7 @@ export const SettingsScreen: React.FC = () => {
       return;
     }
 
-    const budgetCents = parseMoneyInput(defaultBudget);
+    const budgetCents = defaultBudgetInCents;
     if (budgetCents < 0) {
       setFeedback({ title: t('feedback.errorTitle', { ns: 'common' }), message: t('INVALID_BUDGET', { ns: 'errors' }), variant: 'error' });
       return;
@@ -89,6 +95,7 @@ export const SettingsScreen: React.FC = () => {
         name: walletName,
         defaultBudgetInCents: budgetCents,
         cycleStartDay: day,
+        currencyCode: currency,
       });
       setFeedback({ title: 'Sucesso', message: 'Configurações da carteira salvas com sucesso!', variant: 'success' });
     } catch (err: unknown) {
@@ -158,6 +165,14 @@ export const SettingsScreen: React.FC = () => {
     }
   };
 
+  const selectedCurrency = CURRENCY_METADATA[currency];
+  const matchingCurrencies = (Object.keys(CURRENCY_METADATA) as CurrencyCode[]).filter((code) => {
+    const query = currencySearch.trim().toLocaleLowerCase();
+    if (!query) return true;
+    const metadata = CURRENCY_METADATA[code];
+    return `${code} ${metadata.name} ${metadata.symbol}`.toLocaleLowerCase().includes(query);
+  });
+
   return (
     <View style={styles.container}>
       <AppHeader
@@ -187,6 +202,25 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </AppCard>
 
+        <AppCard>
+          <Text style={styles.sectionTitle}>{t('currencySection', { ns: 'settings' })}</Text>
+          <Text style={styles.sectionSubtitle}>{t('currencyHint', { ns: 'settings' })}</Text>
+          <TouchableOpacity
+            style={styles.currencySelector}
+            onPress={() => {
+              setCurrencySearch('');
+              setIsCurrencySelectorOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('currencySection', { ns: 'settings' })}
+          >
+            <Text style={styles.currencySelectorValue}>
+              {`${selectedCurrency.name} — ${currency} — ${selectedCurrency.symbol}`}
+            </Text>
+            <Text style={styles.currencySelectorChevron}>⌄</Text>
+          </TouchableOpacity>
+        </AppCard>
+
         {/* Wallet & Cycle Configuration */}
         <AppCard>
           <Text style={styles.sectionTitle}>{t('walletSection', { ns: 'settings' })}</Text>
@@ -197,11 +231,12 @@ export const SettingsScreen: React.FC = () => {
             onChangeText={setWalletName}
           />
 
-          <AppInput
+          <AppCurrencyInput
             label={t('defaultBudget', { ns: 'settings' })}
-            value={defaultBudget}
-            onChangeText={setDefaultBudget}
-            keyboardType="numeric"
+            valueInCents={defaultBudgetInCents}
+            onChangeCents={setDefaultBudgetInCents}
+            currency={currency}
+            locale={i18n.language}
           />
 
           <AppInput
@@ -247,6 +282,45 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </AppCard>
       </ScrollView>
+
+      <AppModal
+        visible={isCurrencySelectorOpen}
+        title={t('currencySection', { ns: 'settings' })}
+        onClose={() => setIsCurrencySelectorOpen(false)}
+      >
+        <AppInput
+          value={currencySearch}
+          onChangeText={setCurrencySearch}
+          placeholder={t('actions.search', { ns: 'common' })}
+          containerStyle={styles.currencySearchInput}
+        />
+        <ScrollView style={styles.currencyResults} keyboardShouldPersistTaps="handled">
+          {matchingCurrencies.map((code) => {
+            const metadata = CURRENCY_METADATA[code];
+            const isSelected = code === currency;
+            return (
+              <TouchableOpacity
+                key={code}
+                style={[styles.currencyResult, isSelected && styles.currencyResultSelected]}
+                onPress={() => {
+                  setCurrency(code).catch(() => undefined);
+                  setIsCurrencySelectorOpen(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+              >
+                <Text style={[styles.currencyResultText, isSelected && styles.currencyResultTextSelected]}>
+                  {`${metadata.name} — ${code} — ${metadata.symbol}`}
+                </Text>
+                {isSelected && <Text style={styles.currencyResultCheck}>✓</Text>}
+              </TouchableOpacity>
+            );
+          })}
+          {matchingCurrencies.length === 0 && (
+            <Text style={styles.emptyCurrencyResult}>{t('noCurrencyFound', { ns: 'settings' })}</Text>
+          )}
+        </ScrollView>
+      </AppModal>
 
       <AppModal
         visible={isExportOptionsOpen}
@@ -342,10 +416,12 @@ export const SettingsScreen: React.FC = () => {
                 {formatDateDisplay(importPreview.dateRange.earliestDate)} →{' '}
                 {formatDateDisplay(importPreview.dateRange.latestDate)}
               </Text>
-              <View style={styles.previewTotalRow}>
-                <Text style={styles.previewTotalLabel}>{t('totalValue', { ns: 'settings' })}:</Text>
-                <MoneyText cents={importPreview.totalValueInCents} variant="spent" />
-              </View>
+              {(importPreview.currencyTotals ?? []).map((total) => (
+                <View style={styles.previewTotalRow} key={total.currencyCode}>
+                  <Text style={styles.previewTotalLabel}>{t('totalValue', { ns: 'settings' })} ({total.currencyCode}):</Text>
+                  <MoneyText cents={total.totalValueInCents} variant="spent" currency={total.currencyCode} />
+                </View>
+              ))}
             </View>
 
             <View style={styles.modalActions}>
@@ -418,6 +494,68 @@ const styles = StyleSheet.create({
   scaleOptions: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
+  },
+  currencySelector: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: theme.colors.surface,
+  },
+  currencySelectorValue: {
+    ...theme.typography.bodyMedium,
+    color: theme.colors.textPrimary,
+    flex: 1,
+  },
+  currencySelectorChevron: {
+    color: theme.colors.textSecondary,
+    fontSize: 18,
+    marginLeft: theme.spacing.sm,
+  },
+  currencySearchInput: {
+    marginBottom: theme.spacing.sm,
+  },
+  currencyResults: {
+    maxHeight: 310,
+  },
+  currencyResult: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  currencyResultSelected: {
+    backgroundColor: theme.colors.primaryLight,
+    borderColor: theme.colors.primary,
+  },
+  currencyResultText: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    flex: 1,
+  },
+  currencyResultTextSelected: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.primaryDark,
+  },
+  currencyResultCheck: {
+    ...theme.typography.h3,
+    color: theme.colors.primaryDark,
+    marginLeft: theme.spacing.sm,
+  },
+  emptyCurrencyResult: {
+    ...theme.typography.body,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    paddingVertical: theme.spacing.lg,
   },
   scaleOption: {
     flex: 1,

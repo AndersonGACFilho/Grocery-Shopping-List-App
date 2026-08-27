@@ -22,7 +22,7 @@ Guaranteeing that interface strings are translated while strictly preventing use
 ## Decision
 Adopt **`i18next` with Strict Domain Separation**:
 - Namespaces: `common`, `wallet`, `products`, `purchase`, `history`, `settings`, `errors`.
-- Currency remains Brazilian Real (BRL `R$`) regardless of language.
+- Currency formatting is locale-aware and uses the selected supported currency; see ADR-016. Language changes do not rewrite historical purchase currencies.
 - User data is never translated.
 
 ## Rationale

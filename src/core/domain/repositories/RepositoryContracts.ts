@@ -6,6 +6,7 @@ import {
   PurchaseWithItems,
   ProductOccurrence,
 } from '../entities';
+import { CurrencyCode } from '../../money/Money';
 
 export interface WalletRepository {
   getWallet(): Promise<Wallet | null>;
@@ -33,7 +34,7 @@ export interface ProductRepository {
   saveProduct(product: Product): Promise<void>;
   saveProducts(products: ReadonlyArray<Product>): Promise<void>;
   deleteProduct(id: string): Promise<void>;
-  updateLastPrice(productId: string, lastPriceInCents: number, lastPurchaseDate: string): Promise<void>;
+  updateLastPrice(productId: string, lastPriceInCents: number, lastPurchaseDate: string, currencyCode?: CurrencyCode): Promise<void>;
 }
 
 export interface PurchaseRepository {
@@ -44,5 +45,6 @@ export interface PurchaseRepository {
   savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void>;
   savePurchasesWithItems(purchases: ReadonlyArray<PurchaseWithItems>): Promise<void>;
   deletePurchase(id: string): Promise<void>;
+  deletePurchaseItem(purchaseId: string, productId: string): Promise<void>;
   getProductPriceHistory(productId: string): Promise<ProductOccurrence[]>;
 }

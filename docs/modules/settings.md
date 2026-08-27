@@ -14,7 +14,8 @@ Manages:
   - `pt-BR`: Portuguese (Brazil) - Default
   - `en`: English
 - **Namespaces**: `common`, `wallet`, `products`, `purchase`, `history`, `settings`, `errors`.
-- **Currency Invariant**: The currency is always Brazilian Real (`BRL` / `R$`) formatted cleanly for each locale.
+- **Currency preference**: The app detects a locale-based currency on first run and lets the user select a supported currency. The choice is persisted locally; historical purchases retain their captured currency.
+- **Language preference**: The interface language is detected from the device on first use and persisted when changed manually.
 - **Domain Text Invariant**: User-created names, categories, notes, and imported texts are NEVER auto-translated.
 
 ## 3. Testing

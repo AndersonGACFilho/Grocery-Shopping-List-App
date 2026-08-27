@@ -10,7 +10,7 @@
 
 ## 2. Test Suites Summary
 - `tests/unit/CycleResolver.test.ts`: 14 tests covering all 28/29/30/31-day month boundaries, leap years, and month clamping.
-- `tests/unit/Money.test.ts`: Integer arithmetic, decimal multiplication, BRL formatting, and input parsing.
+- `tests/unit/Money.test.ts`: Integer arithmetic, decimal multiplication, locale-aware multi-currency formatting (including zero, cents, thousands and negatives), and input parsing.
 - `tests/unit/Calculators.test.ts`: Item totals, purchase totals, cycle metrics, and exceeded budget logic.
 - `tests/unit/HistoryAggregator.test.ts`: Category grouping, product aggregation, and occurrence listings.
 - `tests/unit/CycleRetentionPolicy.test.ts`: Active cycle + 6 previous cycle window enforcement.

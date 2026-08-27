@@ -1,5 +1,8 @@
 # Module: Products
 
+Product prices are stored in integer cents with `lastPriceCurrencyCode`, so a
+price from an older BRL or USD purchase is not relabeled when preferences change.
+
 ## 1. Purpose & Responsibilities
 Maintains the recurring product catalog, last paid price suggestions, last purchase timestamps, and historical price progression across shopping trips.
 

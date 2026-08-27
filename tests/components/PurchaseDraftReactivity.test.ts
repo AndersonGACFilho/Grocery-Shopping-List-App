@@ -84,4 +84,14 @@ describe('Purchase Draft Reactivity (Component / Store Test)', () => {
     expect(projected.isProjectedExceeded).toBe(true);
     expect(projected.projectedExceededAmountInCents).toBe(30000); // Exceeded by R$ 300,00
   });
+
+  it('supports predictable stepper increments and prevents negative quantities', () => {
+    const store = usePurchaseDraftStore.getState();
+    store.toggleProduct(sampleRice);
+    store.setQuantity('prod-rice', 2);
+    store.setQuantity('prod-rice', usePurchaseDraftStore.getState().items.get('prod-rice')!.quantity + 1);
+    expect(usePurchaseDraftStore.getState().items.get('prod-rice')?.quantity).toBe(3);
+    store.setQuantity('prod-rice', -1);
+    expect(usePurchaseDraftStore.getState().items.get('prod-rice')?.quantity).toBe(0);
+  });
 });

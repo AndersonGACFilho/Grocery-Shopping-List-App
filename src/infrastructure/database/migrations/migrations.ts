@@ -90,6 +90,29 @@ export const migrations: Migration[] = [
       await driver.execute(`CREATE INDEX IF NOT EXISTS idx_purchase_items_product_id ON purchase_items(product_id)`);
     },
   },
+  {
+    version: 2,
+    name: '002_purchase_currency',
+    async up(driver: DatabaseDriver): Promise<void> {
+      // Legacy rows are BRL because the original schema only supported BRL.
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'BRL'`);
+    },
+  },
+  {
+    version: 3,
+    name: '003_product_price_currency',
+    async up(driver: DatabaseDriver): Promise<void> {
+      await driver.execute(`ALTER TABLE products ADD COLUMN last_price_currency_code TEXT`);
+    },
+  },
+  {
+    version: 4,
+    name: '004_wallet_cycle_currency',
+    async up(driver: DatabaseDriver): Promise<void> {
+      await driver.execute(`ALTER TABLE wallets ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'BRL'`);
+      await driver.execute(`ALTER TABLE billing_cycles ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'BRL'`);
+    },
+  },
 ];
 
 /**

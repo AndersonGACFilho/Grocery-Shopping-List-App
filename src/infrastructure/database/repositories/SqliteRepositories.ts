@@ -13,6 +13,7 @@ import {
   PurchaseWithItems,
   ProductOccurrence,
 } from '../../../core/domain/entities';
+import { CurrencyCode } from '../../../core/money/Money';
 import { DatabaseDriver } from '../driver/DatabaseDriver';
 
 // ==================== Wallet Repository ====================
@@ -27,6 +28,7 @@ export class SqliteWalletRepository implements WalletRepository {
       cycle_start_day: number;
       created_at: string;
       updated_at: string;
+      currency_code?: string | null;
     }>('SELECT * FROM wallets');
 
     if (rows.length === 0 || !rows[0]) return null;
@@ -39,18 +41,20 @@ export class SqliteWalletRepository implements WalletRepository {
       cycleStartDay: r.cycle_start_day,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
+      currencyCode: (r.currency_code as Wallet['currencyCode']) ?? 'BRL',
     };
   }
 
   async saveWallet(wallet: Wallet): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO wallets (id, name, default_budget_in_cents, cycle_start_day, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO wallets (id, name, default_budget_in_cents, cycle_start_day, currency_code, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         wallet.id,
         wallet.name,
         wallet.defaultBudgetInCents,
-        wallet.cycleStartDay,
+      wallet.cycleStartDay,
+        wallet.currencyCode ?? 'BRL',
         wallet.createdAt,
         wallet.updatedAt,
       ]
@@ -70,6 +74,7 @@ export class SqliteCycleRepository implements CycleRepository {
       end_date: string;
       budget_in_cents: number;
       created_at: string;
+      currency_code?: string | null;
     }>('SELECT * FROM billing_cycles WHERE id = ?', [id]);
 
     if (rows.length === 0 || !rows[0]) return null;
@@ -81,6 +86,7 @@ export class SqliteCycleRepository implements CycleRepository {
       endDate: r.end_date,
       budgetInCents: r.budget_in_cents,
       createdAt: r.created_at,
+      currencyCode: (r.currency_code as BillingCycle['currencyCode']) ?? 'BRL',
     };
   }
 
@@ -92,6 +98,7 @@ export class SqliteCycleRepository implements CycleRepository {
       end_date: string;
       budget_in_cents: number;
       created_at: string;
+      currency_code?: string | null;
     }>('SELECT * FROM billing_cycles ORDER BY start_date DESC');
 
     return rows.map((r) => ({
@@ -101,19 +108,21 @@ export class SqliteCycleRepository implements CycleRepository {
       endDate: r.end_date,
       budgetInCents: r.budget_in_cents,
       createdAt: r.created_at,
+      currencyCode: (r.currency_code as BillingCycle['currencyCode']) ?? 'BRL',
     }));
   }
 
   async saveCycle(cycle: BillingCycle): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO billing_cycles (id, wallet_id, start_date, end_date, budget_in_cents, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO billing_cycles (id, wallet_id, start_date, end_date, budget_in_cents, currency_code, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         cycle.id,
         cycle.walletId,
         cycle.startDate,
         cycle.endDate,
         cycle.budgetInCents,
+        cycle.currencyCode ?? 'BRL',
         cycle.createdAt,
       ]
     );
@@ -192,6 +201,7 @@ export class SqliteProductRepository implements ProductRepository {
       name: string;
       category_id: string;
       last_price_in_cents?: number | null;
+      last_price_currency_code?: string | null;
       last_purchase_date?: string | null;
       created_at: string;
       updated_at: string;
@@ -202,6 +212,7 @@ export class SqliteProductRepository implements ProductRepository {
       name: r.name,
       categoryId: r.category_id,
       lastPriceInCents: r.last_price_in_cents ?? null,
+      lastPriceCurrencyCode: (r.last_price_currency_code as Product['lastPriceCurrencyCode']) ?? null,
       lastPurchaseDate: r.last_purchase_date ?? null,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
@@ -214,6 +225,7 @@ export class SqliteProductRepository implements ProductRepository {
       name: string;
       category_id: string;
       last_price_in_cents?: number | null;
+      last_price_currency_code?: string | null;
       last_purchase_date?: string | null;
       created_at: string;
       updated_at: string;
@@ -226,6 +238,7 @@ export class SqliteProductRepository implements ProductRepository {
       name: r.name,
       categoryId: r.category_id,
       lastPriceInCents: r.last_price_in_cents ?? null,
+      lastPriceCurrencyCode: (r.last_price_currency_code as Product['lastPriceCurrencyCode']) ?? null,
       lastPurchaseDate: r.last_purchase_date ?? null,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
@@ -234,13 +247,14 @@ export class SqliteProductRepository implements ProductRepository {
 
   async saveProduct(product: Product): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO products (id, name, category_id, last_price_in_cents, last_purchase_date, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO products (id, name, category_id, last_price_in_cents, last_price_currency_code, last_purchase_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         product.id,
         product.name,
         product.categoryId,
         product.lastPriceInCents ?? null,
+        product.lastPriceCurrencyCode ?? null,
         product.lastPurchaseDate ?? null,
         product.createdAt,
         product.updatedAt,
@@ -261,11 +275,12 @@ export class SqliteProductRepository implements ProductRepository {
   async updateLastPrice(
     productId: string,
     lastPriceInCents: number,
-    lastPurchaseDate: string
+    lastPurchaseDate: string,
+    currencyCode?: import('../../../core/money/Money').CurrencyCode
   ): Promise<void> {
     await this.driver.execute(
-      `UPDATE products SET last_price_in_cents = ?, last_purchase_date = ?, updated_at = ? WHERE id = ?`,
-      [lastPriceInCents, lastPurchaseDate, new Date().toISOString(), productId]
+      `UPDATE products SET last_price_in_cents = ?, last_price_currency_code = ?, last_purchase_date = ?, updated_at = ? WHERE id = ?`,
+      [lastPriceInCents, currencyCode ?? 'BRL', lastPurchaseDate, new Date().toISOString(), productId]
     );
   }
 }
@@ -282,6 +297,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       purchase_time: string;
       source_instance_id?: string | null;
       total_in_cents: number;
+      currency_code?: string | null;
       created_at: string;
     }>('SELECT * FROM purchases WHERE cycle_id = ? ORDER BY purchase_date DESC, purchase_time DESC', [cycleId]);
 
@@ -304,6 +320,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         purchaseTime: p.purchase_time,
         sourceInstanceId: p.source_instance_id ?? null,
         totalInCents: p.total_in_cents,
+        currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
         createdAt: p.created_at,
         items: itemRows.map((i) => ({
           id: i.id,
@@ -327,6 +344,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       purchase_time: string;
       source_instance_id?: string | null;
       total_in_cents: number;
+      currency_code?: string | null;
       created_at: string;
     }>('SELECT * FROM purchases ORDER BY purchase_date DESC, purchase_time DESC');
 
@@ -349,6 +367,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         purchaseTime: p.purchase_time,
         sourceInstanceId: p.source_instance_id ?? null,
         totalInCents: p.total_in_cents,
+        currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
         createdAt: p.created_at,
         items: itemRows.map((i) => ({
           id: i.id,
@@ -372,6 +391,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       purchase_time: string;
       source_instance_id?: string | null;
       total_in_cents: number;
+      currency_code?: string | null;
       created_at: string;
     }>('SELECT * FROM purchases WHERE id = ?', [id]);
 
@@ -394,6 +414,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       purchaseTime: p.purchase_time,
       sourceInstanceId: p.source_instance_id ?? null,
       totalInCents: p.total_in_cents,
+      currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
       createdAt: p.created_at,
       items: itemRows.map((i) => ({
         id: i.id,
@@ -413,8 +434,8 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
 
   async savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, currency_code, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         purchase.id,
         purchase.cycleId,
@@ -422,6 +443,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         purchase.purchaseTime,
         purchase.sourceInstanceId ?? null,
         purchase.totalInCents,
+        purchase.currencyCode ?? 'BRL',
         purchase.createdAt,
       ]
     );
@@ -455,6 +477,22 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
     });
   }
 
+  async deletePurchaseItem(purchaseId: string, productId: string): Promise<void> {
+    await this.driver.transaction(async (transaction) => {
+      await transaction.execute(
+        'DELETE FROM purchase_items WHERE purchase_id = ? AND product_id = ?',
+        [purchaseId, productId]
+      );
+      const remaining = await transaction.query<{ id: string }>(
+        'SELECT id FROM purchase_items WHERE purchase_id = ?',
+        [purchaseId]
+      );
+      if (remaining.length === 0) {
+        await transaction.execute('DELETE FROM purchases WHERE id = ?', [purchaseId]);
+      }
+    });
+  }
+
   async getProductPriceHistory(productId: string): Promise<ProductOccurrence[]> {
     const itemRows = await this.driver.query<{
       id: string;
@@ -474,11 +512,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       if (purchase) {
         occurrences.push({
           purchaseId: purchase.id,
+          productId: productId,
           purchaseDate: purchase.purchaseDate,
           purchaseTime: purchase.purchaseTime,
           quantity: item.quantity,
           unitPriceInCents: item.unit_price_in_cents,
           itemTotalInCents: item.total_in_cents,
+          currencyCode: purchase.currencyCode,
         });
       }
     }

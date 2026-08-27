@@ -6,6 +6,52 @@
  */
 export type MoneyInCents = number;
 
+/** ISO 4217 currencies supported by the application. */
+export type CurrencyCode = 'BRL' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'CAD' | 'AUD';
+
+export const DEFAULT_CURRENCY: CurrencyCode = 'BRL';
+
+export const CURRENCY_METADATA: Record<CurrencyCode, { name: string; symbol: string }> = {
+  BRL: { name: 'Real brasileiro', symbol: 'R$' },
+  USD: { name: 'Dólar americano', symbol: '$' },
+  EUR: { name: 'Euro', symbol: '€' },
+  GBP: { name: 'Libra esterlina', symbol: '£' },
+  JPY: { name: 'Iene japonês', symbol: '¥' },
+  CAD: { name: 'Dólar canadense', symbol: 'CA$' },
+  AUD: { name: 'Dólar australiano', symbol: 'A$' },
+};
+
+const REGION_CURRENCY: Record<string, CurrencyCode> = {
+  BR: 'BRL', US: 'USD', GB: 'GBP', JP: 'JPY', CA: 'CAD', AU: 'AUD',
+  DE: 'EUR', ES: 'EUR', FR: 'EUR', IT: 'EUR', PT: 'EUR', NL: 'EUR',
+};
+
+export function inferCurrencyFromLocale(locale?: string | null): CurrencyCode {
+  const region = locale?.split(/[-_]/)[1]?.toUpperCase();
+  return (region && REGION_CURRENCY[region]) || DEFAULT_CURRENCY;
+}
+
+/** Formats integer minor units using the requested locale and ISO currency. */
+export function formatMoney(
+  cents: MoneyInCents,
+  locale: string = 'pt-BR',
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+): string {
+  const safeCents = Number.isFinite(cents) ? cents : 0;
+  try {
+    return new Intl.NumberFormat(locale || 'pt-BR', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(safeCents / 100).replace(/\u00a0/g, ' ');
+  } catch {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency', currency: DEFAULT_CURRENCY, minimumFractionDigits: 2, maximumFractionDigits: 2,
+    }).format(safeCents / 100).replace(/\u00a0/g, ' ');
+  }
+}
+
 /**
  * Validates whether a value is a valid non-negative integer representation of cents.
  */
@@ -74,20 +120,8 @@ export function calculatePercentage(part: MoneyInCents, total: MoneyInCents): nu
  * @param locale Optional locale ('pt-BR' or 'en'). Default is 'pt-BR'
  */
 export function formatMoneyBRL(cents: MoneyInCents, locale: string = 'pt-BR'): string {
-  const isNegative = cents < 0;
-  const absCents = Math.abs(cents);
-  const reais = Math.floor(absCents / 100);
-  const centavos = absCents % 100;
-  const centavosStr = centavos.toString().padStart(2, '0');
-
-  let reaisFormatted: string;
-  if (locale === 'en') {
-    reaisFormatted = reais.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return `${isNegative ? '-' : ''}R$ ${reaisFormatted}.${centavosStr}`;
-  } else {
-    reaisFormatted = reais.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return `${isNegative ? '-' : ''}R$ ${reaisFormatted},${centavosStr}`;
-  }
+  const formatted = formatMoney(cents, locale === 'en' ? 'en-US' : locale, 'BRL');
+  return formatted.replace(/-?R\$(?=\d)/, (symbol) => symbol.replace('R$', 'R$ '));
 }
 
 /**

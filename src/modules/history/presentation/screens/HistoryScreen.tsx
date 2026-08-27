@@ -8,6 +8,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import FileEarmarkSpreadsheetIcon from 'react-native-bootstrap-icons/icons/file-earmark-spreadsheet';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useHistoryStore } from '../useHistoryStore';
@@ -23,6 +24,7 @@ import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { CycleSummary } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { XlsxExportResult } from '../../../../infrastructure/spreadsheet/XlsxCycleExporter';
+import { CurrencyCode } from '../../../../core/money/Money';
 import {
   downloadSpreadsheet,
   shareSpreadsheet,
@@ -35,11 +37,13 @@ interface PurchaseGroup {
   readonly date: string;
   readonly time: string;
   readonly totalInCents: number;
+  readonly currencyCode: CurrencyCode;
   readonly items: ReadonlyArray<{
     readonly productName: string;
     readonly categoryName: string;
     readonly quantity: number;
-    readonly itemTotalInCents: number;
+          readonly itemTotalInCents: number;
+    readonly currencyCode: CurrencyCode;
   }>;
 }
 
@@ -55,10 +59,11 @@ function groupByPurchase(summary: CycleSummary): ReadonlyArray<PurchaseGroup> {
           categoryName: category.categoryName,
           quantity: occurrence.quantity,
           itemTotalInCents: occurrence.itemTotalInCents,
+          currencyCode: (occurrence.currencyCode ?? 'BRL') as CurrencyCode,
         };
         groups.set(occurrence.purchaseId, existing
           ? { ...existing, totalInCents: existing.totalInCents + item.itemTotalInCents, items: [...existing.items, item] }
-          : { id: occurrence.purchaseId, date: occurrence.purchaseDate, time: occurrence.purchaseTime, totalInCents: item.itemTotalInCents, items: [item] });
+          : { id: occurrence.purchaseId, date: occurrence.purchaseDate, time: occurrence.purchaseTime, totalInCents: item.itemTotalInCents, currencyCode: item.currencyCode, items: [item] });
       });
     });
   });
@@ -84,6 +89,7 @@ export const HistoryScreen: React.FC = () => {
   const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
   const [aggregation, setAggregation] = useState<HistoryAggregation>('category');
   const [purchaseToDelete, setPurchaseToDelete] = useState<string | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<{ purchaseId: string; productId: string } | null>(null);
   const [isDeletingPurchase, setIsDeletingPurchase] = useState(false);
   const [exportResult, setExportResult] = useState<XlsxExportResult | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -95,6 +101,10 @@ export const HistoryScreen: React.FC = () => {
   useEffect(() => {
     loadHistory(services);
   }, [services, loadHistory]);
+
+  useFocusEffect(React.useCallback(() => {
+    void loadHistory(services);
+  }, [loadHistory, services]));
 
   useEffect(() => {
     if (cycles.length > 0 && !selectedCycleId) {
@@ -184,6 +194,24 @@ export const HistoryScreen: React.FC = () => {
     }
   };
 
+  const handleDeleteItem = async () => {
+    if (!itemToDelete) return;
+    setIsDeletingPurchase(true);
+    try {
+      await services.deletePurchaseItemUseCase.execute(itemToDelete.purchaseId, itemToDelete.productId);
+      setItemToDelete(null);
+      await loadHistory(services);
+    } catch (err: unknown) {
+      setFeedback({
+        title: t('feedback.errorTitle', { ns: 'common' }),
+        message: err instanceof Error ? err.message : t('purchaseDeleteError', { ns: 'history' }),
+        variant: 'error',
+      });
+    } finally {
+      setIsDeletingPurchase(false);
+    }
+  };
+
   const formatCycleDate = (iso?: string): string => {
     if (!iso) return '';
     try {
@@ -243,6 +271,7 @@ export const HistoryScreen: React.FC = () => {
                   <MoneyText
                     cents={item.totalSpentInCents}
                     variant={isSelected ? 'spent' : 'neutral'}
+                    currency={item.cycle.currencyCode}
                     style={styles.cycleTabMoney}
                   />
                 </TouchableOpacity>
@@ -280,11 +309,11 @@ export const HistoryScreen: React.FC = () => {
               <View style={styles.summaryRows}>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>{t('spent', { ns: 'wallet' })}</Text>
-                  <MoneyText cents={activeSummary.totalSpentInCents} variant="spent" />
+                  <MoneyText cents={activeSummary.totalSpentInCents} variant="spent" currency={activeSummary.cycle.currencyCode} />
                 </View>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>{t('budget', { ns: 'wallet' })}</Text>
-                  <MoneyText cents={activeSummary.cycle.budgetInCents} variant="default" />
+                  <MoneyText cents={activeSummary.cycle.budgetInCents} variant="default" currency={activeSummary.cycle.currencyCode} />
                 </View>
                 <View style={[styles.summaryRow, styles.summaryRowLast]}>
                   <Text style={styles.summaryLabel}>
@@ -299,8 +328,17 @@ export const HistoryScreen: React.FC = () => {
                         : activeSummary.remainingBudgetInCents
                     }
                     variant={activeSummary.isExceeded ? 'exceeded' : 'remaining'}
+                    currency={activeSummary.cycle.currencyCode}
                   />
                 </View>
+                {(activeSummary.currencyTotals ?? [])
+                  .filter((total) => total.currencyCode !== (activeSummary.cycle.currencyCode ?? 'BRL'))
+                  .map((total) => (
+                    <View style={styles.summaryRow} key={total.currencyCode}>
+                      <Text style={styles.summaryLabel}>{t('totalSpent', { ns: 'history' })} ({total.currencyCode})</Text>
+                      <MoneyText cents={total.totalSpentInCents} variant="spent" currency={total.currencyCode} />
+                    </View>
+                  ))}
               </View>
             </AppCard>
           )}
@@ -339,7 +377,7 @@ export const HistoryScreen: React.FC = () => {
                     <Text style={styles.expandIcon}>{isCatExpanded ? '▼' : '▶'}</Text>
                     <Text style={styles.categoryName}>{category.categoryName}</Text>
                   </View>
-                  <MoneyText cents={category.totalSpentInCents} variant="spent" />
+                  <MoneyText cents={category.totalSpentInCents} variant="spent" currency={category.currencyCode} />
                 </TouchableOpacity>
 
                 {/* Expanded Products under Category */}
@@ -360,14 +398,14 @@ export const HistoryScreen: React.FC = () => {
                                 {isProdExpanded ? '▾' : '▸'}
                               </Text>
                               <View>
-                                <Text style={styles.productName}>{product.productName}</Text>
+                                <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productName}>{product.productName}</Text>
                                 <Text style={styles.productQty}>
                                   {t('totalQty', { ns: 'history' })}: {product.totalQuantity} •{' '}
                                   {product.occurrences.length} {t('occurrences', { ns: 'history' })}
                                 </Text>
                               </View>
                             </View>
-                            <MoneyText cents={product.totalSpentInCents} variant="default" />
+                            <MoneyText cents={product.totalSpentInCents} variant="default" currency={product.currencyCode} />
                           </TouchableOpacity>
 
                           {/* Expanded Individual Purchase Occurrences */}
@@ -381,13 +419,13 @@ export const HistoryScreen: React.FC = () => {
                                       - {occ.purchaseTime}
                                     </Text>
                                     <Text style={styles.occurrenceDetails}>
-                                      {occ.quantity} × {(occ.unitPriceInCents / 100).toFixed(2)}
+                                      {occ.quantity} × <MoneyText cents={occ.unitPriceInCents} currency={occ.currencyCode} variant="neutral" />
                                     </Text>
                                   </View>
                                   <View style={styles.occurrenceActions}>
-                                    <MoneyText cents={occ.itemTotalInCents} variant="spent" />
+                                    <MoneyText cents={occ.itemTotalInCents} variant="spent" currency={occ.currencyCode} />
                                     <TouchableOpacity
-                                      onPress={() => setPurchaseToDelete(occ.purchaseId)}
+                                      onPress={() => occ.productId && setItemToDelete({ purchaseId: occ.purchaseId, productId: occ.productId })}
                                       accessibilityRole="button"
                                       accessibilityLabel={t('deletePurchase', { ns: 'history' })}
                                       style={styles.deletePurchaseButton}
@@ -416,7 +454,7 @@ export const HistoryScreen: React.FC = () => {
                   </Text>
                 </View>
                 <View style={styles.occurrenceActions}>
-                  <MoneyText cents={purchase.totalInCents} variant="spent" />
+                  <MoneyText cents={purchase.totalInCents} variant="spent" currency={purchase.currencyCode} />
                   <TouchableOpacity
                     onPress={() => setPurchaseToDelete(purchase.id)}
                     accessibilityRole="button"
@@ -430,10 +468,10 @@ export const HistoryScreen: React.FC = () => {
               {purchase.items.map((item, index) => (
                 <View key={`${purchase.id}-${index}`} style={styles.purchaseItemRow}>
                   <View>
-                    <Text style={styles.purchaseItemName}>{item.productName}</Text>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={styles.purchaseItemName}>{item.productName}</Text>
                     <Text style={styles.purchaseItemDetails}>{item.categoryName} · {item.quantity}×</Text>
                   </View>
-                  <MoneyText cents={item.itemTotalInCents} variant="default" />
+                  <MoneyText cents={item.itemTotalInCents} variant="default" currency={item.currencyCode} />
                 </View>
               ))}
             </AppCard>
@@ -462,6 +500,18 @@ export const HistoryScreen: React.FC = () => {
             onPress={handleDeletePurchase}
             style={styles.confirmButton}
           />
+        </View>
+      </AppModal>
+
+      <AppModal
+        visible={itemToDelete !== null}
+        title={t('deleteItem', { ns: 'history' })}
+        onClose={() => !isDeletingPurchase && setItemToDelete(null)}
+      >
+        <Text style={styles.confirmMessage}>{t('deleteItemConfirm', { ns: 'history' })}</Text>
+        <View style={styles.confirmActions}>
+          <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" disabled={isDeletingPurchase} onPress={() => setItemToDelete(null)} style={styles.confirmButton} />
+          <AppButton title={t('actions.delete', { ns: 'common' })} variant="danger" loading={isDeletingPurchase} onPress={handleDeleteItem} style={styles.confirmButton} />
         </View>
       </AppModal>
 

@@ -10,12 +10,13 @@ import {
   CategoryNotFoundError,
 } from '../../../core/errors/DomainErrors';
 import { generateUuid } from '../../../core/uuid/uuid';
-import { MoneyInCents } from '../../../core/money/Money';
+import { CurrencyCode, MoneyInCents } from '../../../core/money/Money';
 
 export interface CreateProductDto {
   readonly name: string;
   readonly categoryId: string;
   readonly initialPriceInCents?: MoneyInCents | null;
+  readonly initialPriceCurrencyCode?: CurrencyCode | null;
 }
 
 export interface UpdateProductDto {
@@ -23,6 +24,7 @@ export interface UpdateProductDto {
   readonly name?: string;
   readonly categoryId?: string;
   readonly lastPriceInCents?: MoneyInCents | null;
+  readonly lastPriceCurrencyCode?: CurrencyCode | null;
 }
 
 export class GetProductsUseCase {
@@ -56,6 +58,7 @@ export class CreateProductUseCase {
       name: cleanName,
       categoryId: dto.categoryId,
       lastPriceInCents: dto.initialPriceInCents ?? null,
+      lastPriceCurrencyCode: dto.initialPriceCurrencyCode ?? null,
       lastPurchaseDate: null,
       createdAt: now,
       updatedAt: now,
@@ -97,6 +100,7 @@ export class UpdateProductUseCase {
       name,
       categoryId,
       lastPriceInCents,
+      lastPriceCurrencyCode: dto.lastPriceCurrencyCode !== undefined ? dto.lastPriceCurrencyCode : existing.lastPriceCurrencyCode,
       updatedAt: new Date().toISOString(),
     };
 

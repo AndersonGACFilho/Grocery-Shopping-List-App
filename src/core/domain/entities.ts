@@ -1,4 +1,4 @@
-import { MoneyInCents } from '../money/Money';
+import { CurrencyCode, MoneyInCents } from '../money/Money';
 
 export interface Wallet {
   readonly id: string;
@@ -7,6 +7,7 @@ export interface Wallet {
   readonly cycleStartDay: number; // 1 to 31
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly currencyCode?: CurrencyCode;
 }
 
 export interface BillingCycle {
@@ -15,6 +16,8 @@ export interface BillingCycle {
   readonly startDate: string; // YYYY-MM-DD
   readonly endDate: string; // YYYY-MM-DD
   readonly budgetInCents: MoneyInCents;
+  /** Currency used for the cycle budget and its primary summary. */
+  readonly currencyCode?: CurrencyCode;
   readonly createdAt: string;
 }
 
@@ -30,6 +33,7 @@ export interface Product {
   readonly name: string;
   readonly categoryId: string;
   readonly lastPriceInCents?: MoneyInCents | null;
+  readonly lastPriceCurrencyCode?: CurrencyCode | null;
   readonly lastPurchaseDate?: string | null; // YYYY-MM-DD
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -42,6 +46,8 @@ export interface Purchase {
   readonly purchaseTime: string; // HH:MM:SS
   readonly sourceInstanceId?: string | null;
   readonly totalInCents: MoneyInCents;
+  /** Currency captured at finalization; absent on legacy backups means BRL. */
+  readonly currencyCode?: CurrencyCode;
   readonly createdAt: string;
 }
 
@@ -60,11 +66,13 @@ export interface PurchaseWithItems extends Purchase {
 
 export interface ProductOccurrence {
   readonly purchaseId: string;
+  readonly productId?: string;
   readonly purchaseDate: string;
   readonly purchaseTime: string;
   readonly quantity: number;
   readonly unitPriceInCents: MoneyInCents;
   readonly itemTotalInCents: MoneyInCents;
+  readonly currencyCode?: CurrencyCode;
 }
 
 export interface AggregatedProductSummary {
@@ -73,6 +81,7 @@ export interface AggregatedProductSummary {
   readonly categoryId: string;
   readonly totalQuantity: number;
   readonly totalSpentInCents: MoneyInCents;
+  readonly currencyCode?: CurrencyCode;
   readonly occurrences: ReadonlyArray<ProductOccurrence>;
 }
 
@@ -80,6 +89,7 @@ export interface AggregatedCategorySummary {
   readonly categoryId: string;
   readonly categoryName: string;
   readonly totalSpentInCents: MoneyInCents;
+  readonly currencyCode?: CurrencyCode;
   readonly products: ReadonlyArray<AggregatedProductSummary>;
 }
 
@@ -92,4 +102,9 @@ export interface CycleSummary {
   readonly exceededAmountInCents: MoneyInCents;
   readonly purchaseCount: number;
   readonly categories: ReadonlyArray<AggregatedCategorySummary>;
+  /** Totals kept separate per currency; no FX conversion is performed. */
+  readonly currencyTotals?: ReadonlyArray<{
+    readonly currencyCode: CurrencyCode;
+    readonly totalSpentInCents: MoneyInCents;
+  }>;
 }

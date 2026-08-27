@@ -12,7 +12,7 @@ import { resolveBillingCycleDates, generateCycleId } from '../../../core/domain/
 import { generateUuid } from '../../../core/uuid/uuid';
 import { calculateItemTotal, calculatePurchaseTotal } from '../../../core/domain/Calculators';
 import { InvalidQuantityError, ProductNotFoundError } from '../../../core/errors/DomainErrors';
-import { MoneyInCents } from '../../../core/money/Money';
+import { CurrencyCode, DEFAULT_CURRENCY, MoneyInCents } from '../../../core/money/Money';
 
 export interface FinalizePurchaseItemDto {
   readonly productId: string;
@@ -25,6 +25,7 @@ export interface FinalizePurchaseDto {
   readonly purchaseTime?: string; // HH:MM:SS (defaults to clock.now())
   readonly items: ReadonlyArray<FinalizePurchaseItemDto>;
   readonly sourceInstanceId?: string;
+  readonly currencyCode?: CurrencyCode;
 }
 
 export class FinalizePurchaseUseCase {
@@ -118,6 +119,7 @@ export class FinalizePurchaseUseCase {
       purchaseTime,
       sourceInstanceId: dto.sourceInstanceId ?? null,
       totalInCents,
+      currencyCode: dto.currencyCode ?? DEFAULT_CURRENCY,
       createdAt: now.toISOString(),
       items: purchaseItems,
     };
@@ -135,7 +137,8 @@ export class FinalizePurchaseUseCase {
             await this.productRepo.updateLastPrice(
               item.productId,
               item.unitPriceInCents,
-              purchaseDate
+              purchaseDate,
+              purchase.currencyCode
             );
           }
         }

@@ -35,3 +35,6 @@ While walking through the grocery store:
 1. When a user selects a product, `usePurchaseDraftStore` immediately calculates `itemTotal = quantity * unitPrice`.
 2. The store automatically derives `currentPurchaseTotal = sum(itemTotals)`.
 3. The sticky footer projects `projectedCycleTotal = alreadySpent + currentPurchaseTotal` and `projectedRemaining = cycleBudget - projectedCycleTotal` live, without hitting the database on every keystroke.
+
+Screens also invalidate their repository-backed Zustand slices on tab focus, so
+finalized purchases and product edits appear without a manual pull-to-refresh.

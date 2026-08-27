@@ -41,6 +41,7 @@ import {
   GetCycleHistoryUseCase,
   GetCycleDetailsUseCase,
   DeletePurchaseUseCase,
+  DeletePurchaseItemUseCase,
   ExportCycleXlsxUseCase,
 } from '../../modules/history/application/HistoryUseCases';
 import {
@@ -76,6 +77,7 @@ export interface AppServices {
   readonly getCycleHistoryUseCase: GetCycleHistoryUseCase;
   readonly getCycleDetailsUseCase: GetCycleDetailsUseCase;
   readonly deletePurchaseUseCase: DeletePurchaseUseCase;
+  readonly deletePurchaseItemUseCase: DeletePurchaseItemUseCase;
   readonly exportCycleXlsxUseCase: ExportCycleXlsxUseCase;
   readonly exportBackupJsonUseCase: ExportBackupJsonUseCase;
   readonly previewImportUseCase: PreviewImportUseCase;
@@ -152,6 +154,7 @@ export async function createAppServices(
     categoryRepo
   );
   const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo);
+  const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo);
   const exportCycleXlsxUseCase = new ExportCycleXlsxUseCase(getCycleDetailsUseCase, xlsxExporter);
 
   const exportBackupJsonUseCase = new ExportBackupJsonUseCase(
@@ -204,6 +207,7 @@ export async function createAppServices(
     getCycleHistoryUseCase,
     getCycleDetailsUseCase,
     deletePurchaseUseCase,
+    deletePurchaseItemUseCase,
     exportCycleXlsxUseCase,
     exportBackupJsonUseCase,
     previewImportUseCase,

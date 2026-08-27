@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useWalletStore } from '../useWalletStore';
 import { theme } from '../../../../shared/theme/theme';
@@ -32,6 +33,10 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
   useEffect(() => {
     loadWallet(services);
   }, [services, loadWallet]);
+
+  useFocusEffect(React.useCallback(() => {
+    void loadWallet(services);
+  }, [loadWallet, services]));
 
   const onRefresh = () => {
     loadWallet(services);
@@ -107,6 +112,7 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
               <MoneyText
                 cents={summary?.totalSpentInCents ?? 0}
                 variant="spent"
+                currency={currentCycle?.currencyCode}
                 style={styles.metricValue}
               />
             </View>
@@ -116,6 +122,7 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
               <MoneyText
                 cents={currentCycle?.budgetInCents ?? 0}
                 variant="default"
+                currency={currentCycle?.currencyCode}
                 style={styles.metricValue}
               />
             </View>
@@ -141,9 +148,18 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
             <MoneyText
               cents={isExceeded ? summary?.exceededAmountInCents ?? 0 : summary?.remainingBudgetInCents ?? 0}
               variant={isExceeded ? 'exceeded' : 'remaining'}
+              currency={currentCycle?.currencyCode}
               style={styles.statusValue}
             />
           </View>
+          {(summary?.currencyTotals ?? [])
+            .filter((total) => total.currencyCode !== (currentCycle?.currencyCode ?? 'BRL'))
+            .map((total) => (
+              <View style={styles.foreignCurrencyRow} key={total.currencyCode}>
+                <Text style={styles.metricLabel}>{total.currencyCode}</Text>
+                <MoneyText cents={total.totalSpentInCents} variant="spent" currency={total.currencyCode} />
+              </View>
+            ))}
         </AppCard>
 
         {/* Quick Actions */}
@@ -172,9 +188,9 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>{t('categorySubtotal', { ns: 'history' })}</Text>
             {summary.categories.map((cat) => (
-              <View key={cat.categoryId} style={styles.categoryRow}>
+              <View key={`${cat.categoryId}-${cat.currencyCode ?? 'BRL'}`} style={styles.categoryRow}>
                 <Text style={styles.categoryName}>{cat.categoryName}</Text>
-                <MoneyText cents={cat.totalSpentInCents} variant="spent" />
+                <MoneyText cents={cat.totalSpentInCents} variant="spent" currency={cat.currencyCode} />
               </View>
             ))}
           </View>
@@ -267,6 +283,15 @@ const styles = StyleSheet.create({
   },
   statusValue: {
     ...theme.typography.h3,
+  },
+  foreignCurrencyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
   },
   actionCard: {
     backgroundColor: theme.colors.surface,

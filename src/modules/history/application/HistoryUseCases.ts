@@ -64,6 +64,14 @@ export class DeletePurchaseUseCase {
   }
 }
 
+export class DeletePurchaseItemUseCase {
+  constructor(private purchaseRepo: PurchaseRepository) {}
+
+  async execute(purchaseId: string, productId: string): Promise<void> {
+    await this.purchaseRepo.deletePurchaseItem(purchaseId, productId);
+  }
+}
+
 export class ExportCycleXlsxUseCase {
   constructor(
     private cycleDetailsUseCase: GetCycleDetailsUseCase,

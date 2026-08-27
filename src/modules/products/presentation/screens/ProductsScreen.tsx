@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useProductsStore } from '../useProductsStore';
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
@@ -23,12 +24,15 @@ import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { Product, ProductOccurrence } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
+import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import PencilSquareIcon from 'react-native-bootstrap-icons/icons/pencil-square';
 import TrashIcon from 'react-native-bootstrap-icons/icons/trash';
+import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
 
 export const ProductsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['products', 'common']);
   const services = useAppServices();
+  const { currency } = useCurrency();
 
   const {
     products,
@@ -67,6 +71,11 @@ export const ProductsScreen: React.FC = () => {
     loadCategories(services);
   }, [services, loadProducts, loadCategories]);
 
+  useFocusEffect(React.useCallback(() => {
+    void loadProducts(services);
+    void loadCategories(services);
+  }, [loadCategories, loadProducts, services]));
+
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
   const selectedCategoryName = categoryMap.get(formCategoryId) ?? '';
   const matchingFormCategories = categories.filter((category) =>
@@ -83,7 +92,7 @@ export const ProductsScreen: React.FC = () => {
   const openAddModal = () => {
     setEditingProduct(null);
     setFormName('');
-    setFormCategoryId(categories[0]?.id ?? '');
+    setFormCategoryId(findUncategorizedCategory(categories)?.id ?? '');
     setFormPriceInCents(null);
     setFormError(null);
     setIsAddModalOpen(true);
@@ -117,12 +126,16 @@ export const ProductsScreen: React.FC = () => {
           name: formName,
           categoryId: formCategoryId,
           lastPriceInCents: priceCents,
+          lastPriceCurrencyCode: priceCents !== editingProduct.lastPriceInCents
+            ? currency
+            : editingProduct.lastPriceCurrencyCode,
         });
       } else {
         await createProduct(services, {
           name: formName,
           categoryId: formCategoryId,
           initialPriceInCents: priceCents,
+          initialPriceCurrencyCode: currency,
         });
       }
       setIsAddModalOpen(false);
@@ -176,7 +189,7 @@ export const ProductsScreen: React.FC = () => {
         activeOpacity={0.7}
       >
         <View style={styles.productInfo}>
-          <Text style={styles.productName}>{item.name}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productName}>{item.name}</Text>
           <View style={styles.badgeRow}>
             <AppBadge label={categoryName} variant="neutral" />
             {formattedDate && (
@@ -189,7 +202,7 @@ export const ProductsScreen: React.FC = () => {
 
         <View style={styles.productPriceCol}>
           {item.lastPriceInCents != null ? (
-            <MoneyText cents={item.lastPriceInCents} variant="spent" style={styles.priceText} />
+            <MoneyText cents={item.lastPriceInCents} variant="spent" currency={item.lastPriceCurrencyCode ?? undefined} style={styles.priceText} />
           ) : (
             <Text style={styles.noPriceText}>-</Text>
           )}
@@ -329,9 +342,11 @@ export const ProductsScreen: React.FC = () => {
         </TouchableOpacity>
 
         <AppCurrencyInput
-          label={t('lastPriceLabel', { ns: 'products' }) + ' (R$)'}
+          label={t('lastPriceLabel', { ns: 'products' })}
           valueInCents={formPriceInCents ?? 0}
           onChangeCents={setFormPriceInCents}
+          currency={currency}
+          locale={i18n.language}
         />
 
         <View style={styles.modalActions}>
@@ -439,9 +454,9 @@ export const ProductsScreen: React.FC = () => {
                 <Text style={styles.historyDate}>
                   {LocalDate.parse(occ.purchaseDate).formatDisplay(i18n.language)} ({occ.purchaseTime})
                 </Text>
-                <Text style={styles.historyQty}>Qtd: {occ.quantity}</Text>
+                <Text style={styles.historyQty}>{t('labels.quantity', { ns: 'common' })}: {occ.quantity}</Text>
               </View>
-              <MoneyText cents={occ.unitPriceInCents} variant="spent" />
+              <MoneyText cents={occ.unitPriceInCents} variant="spent" currency={occ.currencyCode} />
             </View>
           ))
         )}

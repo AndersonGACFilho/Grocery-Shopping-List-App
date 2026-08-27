@@ -1,4 +1,4 @@
-# Offline Grocery Shopping, Budget & Billing Cycle Manager
+# Yur Market — Offline Grocery Shopping, Budget & Billing Cycle Manager
 
 [![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![React Native](https://img.shields.io/badge/React%20Native-0.75.5-61DAFB?logo=react&logoColor=20232a)](https://reactnative.dev/)
@@ -34,7 +34,8 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Decimal Quantities**: Full support for weighted and fractional items (e.g., `1.5 kg`, `0.25 kg`).
 - **Product Catalog & Price Tracking**: Suggests latest paid price upon item selection and preserves price history across shopping trips.
 - **Cycle Retention Policy**: Retains the active cycle and 6 previous cycles (up to 7 cycles total) while keeping product catalog prices intact indefinitely.
-- **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with a Category Summary sheet (subtotals and cycle budget breakdown) and an itemized Details sheet (UUID, dates, times, quantities, prices).
+- **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with localized monetary values, a Currency column, category subtotals, and itemized details. Different currencies are never silently summed.
+- **Locale and Currency**: Detects the device locale/currency on first run, supports manual override in Ajustes, and preserves each purchase's historical currency.
 - **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment.
 - **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
 - **Accessible Interface Scale**: Settings offers 100%, 115%, and 130% interface scales, persisted locally and applied consistently to screens, dialogs, and navigation.
@@ -47,7 +48,7 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Language**: TypeScript in Strict Mode (`strict: true`, `noImplicitAny: true`, `strictNullChecks: true`)
 - **Architecture**: Feature-Based Clean Architecture & SOLID Principles
 - **State Management**: Zustand (reactive presentation stores)
-- **Persistence**: Relational SQLite architecture with ACID transactions and versioned migrations; AsyncStorage for presentation-only preferences such as interface scale
+- **Persistence**: Relational SQLite architecture with ACID transactions and versioned migrations; AsyncStorage for presentation preferences such as interface scale, language, and currency
 - **Spreadsheet**: SheetJS (`xlsx`) for offline multi-sheet Excel generation
 - **Internationalization**: `i18next` + `react-i18next`
 - **Testing**: Jest, `ts-jest`, and React Native Testing Library
@@ -106,6 +107,7 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 | [ADR 013](docs/adr/013-navigation.md)              | Strongly-Typed React Navigation               |
 | [ADR 014](docs/adr/014-testing-strategy.md)        | Testing Strategy & Test-Driven Development    |
 | [ADR 015](docs/adr/015-xlsx-export.md)             | Two-Sheet Billing Cycle Excel Workbook Export |
+| [ADR 016](docs/adr/016-locale-currency-strategy.md) | Locale and Currency Strategy |
 
 ---
 

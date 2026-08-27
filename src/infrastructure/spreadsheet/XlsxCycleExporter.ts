@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { CycleSummary } from '../../core/domain/entities';
-import { formatMoneyBRL } from '../../core/money/Money';
+import { CurrencyCode, formatMoney } from '../../core/money/Money';
 
 export interface XlsxExportResult {
   readonly filename: string;
@@ -26,41 +26,56 @@ export class XlsxCycleExporter {
         summaryRows.push({
           Category: cat.categoryName,
           Product: prod.productName,
+          Currency: prod.currencyCode ?? 'BRL',
           'Total Quantity': prod.totalQuantity,
-          'Total Spent': formatMoneyBRL(prod.totalSpentInCents, locale),
+          'Total Spent': formatMoney(prod.totalSpentInCents, locale, prod.currencyCode ?? 'BRL'),
         });
       }
       // Category Subtotal row
       summaryRows.push({
         Category: cat.categoryName,
         Product: `[Subtotal ${cat.categoryName}]`,
+        Currency: cat.currencyCode ?? 'BRL',
         'Total Quantity': '',
-        'Total Spent': formatMoneyBRL(cat.totalSpentInCents, locale),
+        'Total Spent': formatMoney(cat.totalSpentInCents, locale, cat.currencyCode ?? 'BRL'),
       });
     }
 
     // Spacing
-    summaryRows.push({ Category: '', Product: '', 'Total Quantity': '', 'Total Spent': '' });
+    summaryRows.push({ Category: '', Product: '', Currency: '', 'Total Quantity': '', 'Total Spent': '' });
 
     // Summary Totals
     summaryRows.push({
       Category: 'CYCLE TOTAL',
       Product: '',
+      Currency: summary.cycle.currencyCode ?? 'BRL',
       'Total Quantity': '',
-      'Total Spent': formatMoneyBRL(summary.totalSpentInCents, locale),
+      'Total Spent': formatMoney(summary.totalSpentInCents, locale, summary.cycle.currencyCode ?? 'BRL'),
     });
     summaryRows.push({
       Category: 'CYCLE BUDGET',
       Product: '',
+      Currency: summary.cycle.currencyCode ?? 'BRL',
       'Total Quantity': '',
-      'Total Spent': formatMoneyBRL(summary.cycle.budgetInCents, locale),
+      'Total Spent': formatMoney(summary.cycle.budgetInCents, locale, summary.cycle.currencyCode ?? 'BRL'),
     });
     summaryRows.push({
       Category: summary.isExceeded ? 'BUDGET EXCEEDED' : 'REMAINING',
       Product: '',
+      Currency: summary.cycle.currencyCode ?? 'BRL',
       'Total Quantity': '',
-      'Total Spent': formatMoneyBRL(summary.remainingBudgetInCents, locale),
+      'Total Spent': formatMoney(summary.remainingBudgetInCents, locale, summary.cycle.currencyCode ?? 'BRL'),
     });
+    for (const total of summary.currencyTotals ?? []) {
+      if (total.currencyCode === (summary.cycle.currencyCode ?? 'BRL')) continue;
+      summaryRows.push({
+        Category: 'TOTAL (NO FX CONVERSION)',
+        Product: '',
+        Currency: total.currencyCode,
+        'Total Quantity': '',
+        'Total Spent': formatMoney(total.totalSpentInCents, locale, total.currencyCode),
+      });
+    }
 
     const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
     XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary');
@@ -75,10 +90,11 @@ export class XlsxCycleExporter {
             Category: cat.categoryName,
             Product: prod.productName,
             Quantity: occ.quantity,
-            'Unit Price': formatMoneyBRL(occ.unitPriceInCents, locale),
+            Currency: occ.currencyCode ?? 'BRL',
+            'Unit Price': formatMoney(occ.unitPriceInCents, locale, (occ.currencyCode ?? 'BRL') as CurrencyCode),
             'Purchase Date': occ.purchaseDate,
             'Purchase Time': occ.purchaseTime,
-            'Item Total': formatMoneyBRL(occ.itemTotalInCents, locale),
+            'Item Total': formatMoney(occ.itemTotalInCents, locale, (occ.currencyCode ?? 'BRL') as CurrencyCode),
             'Purchase UUID': occ.purchaseId,
           });
         }

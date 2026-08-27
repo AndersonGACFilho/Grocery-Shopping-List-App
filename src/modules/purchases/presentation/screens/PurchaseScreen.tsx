@@ -23,22 +23,25 @@ import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
+import { AppNumericKeypad } from '../../../../shared/components/AppNumericKeypad';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { Product } from '../../../../core/domain/entities';
+import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
 }
 
 export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSuccess }) => {
-  const { t } = useTranslation(['purchase', 'common', 'wallet']);
+  const { t, i18n } = useTranslation(['purchase', 'common']);
   const services = useAppServices();
   const navigation = useNavigation();
   const { height: viewportHeight } = useWindowDimensions();
   const { scale: uiScale } = useUiScale();
+  const { currency } = useCurrency();
 
   const {
     items,
@@ -58,8 +61,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
+  const [quantityEditor, setQuantityEditor] = useState<{ productId: string; value: number } | null>(null);
   const [keepScrollSpace, setKeepScrollSpace] = useState(false);
-  const [editingValues, setEditingValues] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -133,6 +137,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   }, [services, loadProducts, loadCategories, loadWallet]);
 
   useEffect(() => {
+    if (expandedProductId && !items.has(expandedProductId)) setExpandedProductId(null);
+  }, [expandedProductId, items]);
+
+  useEffect(() => {
     const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTopRef.current = event.endCoordinates.screenY;
       if (pendingScrollTargetRef.current) {
@@ -148,7 +156,6 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       restoreScrollOffsetRef.current = scrollOffsetRef.current;
       setKeepScrollSpace(true);
       setFocusedField(null);
-      setEditingValues({});
       pendingScrollTargetRef.current = null;
       scheduleScrollRestore();
     });
@@ -174,8 +181,6 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     currentPurchaseTotalInCents,
     projectedCycleTotalInCents,
     projectedRemainingBudgetInCents,
-    isProjectedExceeded,
-    projectedExceededAmountInCents,
   } = getProjectedMetrics(cycleBudget, alreadySpent);
 
   // Group products by Category into SectionList format
@@ -200,15 +205,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     field: string,
     sectionIndex: number,
     itemIndex: number,
-    initialValue?: string
   ) => {
     setFocusedField(field);
     focusedFieldRef.current = field;
-    if (initialValue !== undefined) {
-      setEditingValues((current) =>
-        current[field] === undefined ? { ...current, [field]: initialValue } : current
-      );
-    }
     const target = { sectionIndex, itemIndex };
     pendingScrollTargetRef.current = target;
     scheduleFieldCentering(field);
@@ -217,21 +216,20 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const finishNumericEdit = (field: string) => {
     restoreScrollOffsetRef.current = scrollOffsetRef.current;
     setKeepScrollSpace(true);
-    setFocusedField(null);
-    focusedFieldRef.current = null;
+    if (focusedFieldRef.current === field) {
+      setFocusedField(null);
+      focusedFieldRef.current = null;
+    }
     pendingScrollTargetRef.current = null;
-    setEditingValues((current) => {
-      const { [field]: _, ...remaining } = current;
-      return remaining;
-    });
     scheduleScrollRestore();
   };
 
   const handleFinalize = async () => {
     try {
-      await finalize(services);
+      await finalize(services, currency);
       setIsConfirmModalOpen(false);
       await loadWallet(services);
+      await loadProducts(services);
       setFeedback({
         title: t('successTitle', { ns: 'purchase' }),
         message: t('successMessage', { ns: 'purchase' }),
@@ -252,75 +250,84 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const renderProductRow = (item: Product, sectionIndex: number, itemIndex: number) => {
     const draftItem = items.get(item.id);
     const isSelected = !!draftItem;
-    const quantityField = `${item.id}:quantity`;
     const priceField = `${item.id}:price`;
+    const isExpanded = expandedProductId === item.id;
+
+    const handleProductPress = () => {
+      setExpandedProductId((current) => current === item.id ? null : item.id);
+    };
+
+    const handleCheckboxPress = () => {
+      toggleProduct(item);
+      if (isSelected && isExpanded) setExpandedProductId(null);
+    };
 
     return (
       <View style={[styles.itemCard, isSelected && styles.itemCardSelected]}>
-        <TouchableOpacity
-          style={styles.itemHeader}
-          onPress={() => toggleProduct(item)}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+        <View style={styles.itemHeader}>
+          <TouchableOpacity
+            style={[styles.checkbox, isSelected && styles.checkboxSelected]}
+            onPress={handleCheckboxPress}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isSelected }}
+            accessibilityLabel={`${isSelected ? 'Remover' : 'Adicionar'} ${item.name} ao carrinho`}
+          >
             {isSelected && <Text style={styles.checkmark}>✓</Text>}
-          </View>
-          <View style={styles.itemHeaderInfo}>
-            <Text style={[styles.productName, isSelected && styles.productNameSelected]}>
-              {item.name}
-            </Text>
-            {item.lastPriceInCents != null && (
-              <Text style={styles.lastPriceHint}>
-                {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
-                {(item.lastPriceInCents / 100).toFixed(2)}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.itemContent} onPress={handleProductPress} activeOpacity={0.7}>
+            <View style={styles.itemHeaderInfo}>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.productName, isSelected && styles.productNameSelected]}>
+                {item.name}
               </Text>
+              {item.lastPriceInCents != null && !(isSelected && !isExpanded) && (
+                <Text numberOfLines={1} ellipsizeMode="tail" style={styles.lastPriceHint}>
+                  {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
+                  <MoneyText cents={item.lastPriceInCents} variant="neutral" style={styles.inlineMoney} />
+                </Text>
+              )}
+            </View>
+
+            {draftItem && (
+              <MoneyText
+                cents={draftItem.itemTotalInCents}
+                variant="spent"
+                style={styles.itemTotalText}
+              />
             )}
+          </TouchableOpacity>
+        </View>
+
+        {draftItem && !isExpanded && (
+          <View style={styles.compactItemSummary}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactItemDetails}>
+              {draftItem.quantity} × <MoneyText cents={draftItem.unitPriceInCents} variant="neutral" style={styles.inlineMoney} />
+            </Text>
           </View>
+        )}
 
-          {isSelected && (
-            <MoneyText
-              cents={draftItem.itemTotalInCents}
-              variant="spent"
-              style={styles.itemTotalText}
-            />
-          )}
-        </TouchableOpacity>
-
-        {isSelected && (
+        {draftItem && isExpanded && (
           <View style={styles.itemControls}>
-            {/* Quantity Input (Decimal support) */}
+            {/* Quantity is edited through a calculator-style keypad, avoiding the system keyboard. */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
-              <TextInput
-                ref={(input) => { inputRefs.current[quantityField] = input; }}
-                style={[
-                  styles.numericInput,
-                  focusedField === quantityField && styles.numericInputFocused,
-                ]}
-                value={editingValues[quantityField] ?? String(draftItem.quantity)}
-                onFocus={() =>
-                  focusNumericInput(quantityField, sectionIndex, itemIndex, String(draftItem.quantity))
-                }
-                onBlur={() => finishNumericEdit(quantityField)}
-                onEndEditing={() => finishNumericEdit(quantityField)}
-                onSubmitEditing={() => finishNumericEdit(quantityField)}
-                onChangeText={(val) => {
-                  setEditingValues((current) => ({ ...current, [quantityField]: val }));
-                  const cleaned = val.replace(',', '.');
-                  const parsed = parseFloat(cleaned);
-                  setQuantity(item.id, isNaN(parsed) ? 0 : parsed);
-                }}
-                keyboardType="decimal-pad"
-                placeholder="1"
-              />
+              <TouchableOpacity
+                style={[styles.numericInput, styles.quantitySelector]}
+                onPress={() => setQuantityEditor({ productId: item.id, value: draftItem.quantity })}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('labels.quantity', { ns: 'common' })}: ${draftItem.quantity}`}
+              >
+                <Text style={styles.quantitySelectorText}>{String(draftItem.quantity).replace('.', ',')}</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Unit Price Input */}
             <View style={styles.controlField}>
-              <Text style={styles.controlLabel}>{t('labels.unitPrice', { ns: 'common' })} (R$)</Text>
+              <Text style={styles.controlLabel}>{t('labels.unitPrice', { ns: 'common' })}</Text>
               <AppCurrencyInput
                 ref={(input) => { inputRefs.current[priceField] = input; }}
                 valueInCents={draftItem.unitPriceInCents}
+                currency={currency}
+                locale={i18n.language}
                 onChangeCents={(cents) => setUnitPrice(item.id, cents)}
                 onFocus={() => focusNumericInput(priceField, sectionIndex, itemIndex)}
                 onBlur={() => finishNumericEdit(priceField)}
@@ -390,7 +397,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           }
           renderSectionHeader={({ section: { title } }) => (
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionHeaderText}>{title}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.sectionHeaderText}>{title}</Text>
             </View>
           )}
           contentContainerStyle={[
@@ -407,32 +414,32 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       {/* Hide fixed totals during numeric editing so the keyboard has unobstructed space. */}
       {focusedField === null && <View style={styles.bottomFooter}>
         <View style={styles.projectionRow}>
-          <View>
-            <Text style={styles.footerLabel}>{t('currentPurchase', { ns: 'purchase' })}</Text>
+          <View style={styles.footerTotalColumn}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.footerLabel}>{t('currentPurchase', { ns: 'purchase' })}</Text>
             <MoneyText
               cents={currentPurchaseTotalInCents}
               variant="spent"
               style={styles.footerBigTotal}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              adjustsFontSizeToFit
+              minimumFontScale={0.65}
             />
           </View>
 
           <View style={styles.projectionDetails}>
-            <Text style={styles.projectionText}>
-              {t('alreadySpentInCycle', { ns: 'purchase' })}: {(alreadySpent / 100).toFixed(2)}
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.projectionText}>
+              {t('remainingBalance', { ns: 'purchase' })}
             </Text>
-            <Text style={styles.projectionText}>
-              {t('projectedCycleTotal', { ns: 'purchase' })}: {(projectedCycleTotalInCents / 100).toFixed(2)}
-            </Text>
-            <Text
-              style={[
-                styles.projectionText,
-                isProjectedExceeded ? styles.projectedExceededText : styles.projectedRemainingText,
-              ]}
-            >
-              {isProjectedExceeded
-                ? `${t('exceeded', { ns: 'wallet' })}: ${(projectedExceededAmountInCents / 100).toFixed(2)}`
-                : `${t('projectedRemaining', { ns: 'purchase' })}: ${(projectedRemainingBudgetInCents / 100).toFixed(2)}`}
-            </Text>
+            <MoneyText
+              cents={projectedRemainingBudgetInCents}
+              variant="remaining"
+              style={styles.remainingBalanceValue}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              adjustsFontSizeToFit
+              minimumFontScale={0.65}
+            />
           </View>
         </View>
 
@@ -444,6 +451,16 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           size="lg"
         />
       </View>}
+
+      <AppNumericKeypad
+        visible={quantityEditor !== null}
+        title={t('labels.quantity', { ns: 'common' })}
+        value={quantityEditor?.value ?? 1}
+        onClose={() => setQuantityEditor(null)}
+        onConfirm={(quantity) => {
+          if (quantityEditor) setQuantity(quantityEditor.productId, quantity);
+        }}
+      />
 
       {/* Finalize Confirmation Modal */}
       <AppModal
@@ -534,7 +551,7 @@ const styles = StyleSheet.create({
   itemCard: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
+    padding: theme.spacing.sm,
     marginBottom: theme.spacing.xs + 2,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -544,6 +561,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0FDF4', // Emerald 50
   },
   itemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  itemContent: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -568,6 +591,7 @@ const styles = StyleSheet.create({
   },
   itemHeaderInfo: {
     flex: 1,
+    minWidth: 0,
   },
   productName: {
     ...theme.typography.h3,
@@ -580,9 +604,12 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: theme.colors.textMuted,
     marginTop: 2,
+    flexShrink: 1,
   },
   itemTotalText: {
     ...theme.typography.h3,
+    flexShrink: 1,
+    marginLeft: theme.spacing.sm,
   },
   itemControls: {
     flexDirection: 'row',
@@ -591,6 +618,15 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
+  },
+  compactItemSummary: {
+    marginLeft: 42,
+    marginTop: theme.spacing.xs,
+  },
+  compactItemDetails: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.textSecondary,
+    flexShrink: 1,
   },
   controlField: {
     flex: 1,
@@ -604,18 +640,26 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 6,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm + 2,
     ...theme.typography.bodyBold,
     color: theme.colors.textPrimary,
-    minHeight: 40,
+    minHeight: 48,
   },
   numericInputFocused: {
     backgroundColor: '#ECFDF5',
     borderColor: theme.colors.primary,
     borderWidth: 2,
     color: theme.colors.primaryDark,
+  },
+  quantitySelector: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quantitySelectorText: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.textPrimary,
   },
   currencyInputContainer: {
     marginBottom: 0,
@@ -641,28 +685,41 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: theme.spacing.md,
   },
+  footerTotalColumn: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: theme.spacing.md,
+  },
   footerLabel: {
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
   },
   footerBigTotal: {
-    ...theme.typography.h1,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+    flexShrink: 1,
   },
   projectionDetails: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
   },
   projectionText: {
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
     marginBottom: 2,
+    textAlign: 'right',
+    flexShrink: 1,
   },
-  projectedRemainingText: {
-    color: theme.colors.primaryDark,
-    fontWeight: 'bold',
+  inlineMoney: {
+    fontSize: theme.typography.caption.fontSize,
+    lineHeight: theme.typography.caption.lineHeight,
   },
-  projectedExceededText: {
-    color: theme.colors.danger,
-    fontWeight: 'bold',
+  remainingBalanceValue: {
+    ...theme.typography.h3,
+    textAlign: 'right',
+    flexShrink: 1,
   },
   confirmPrompt: {
     ...theme.typography.body,

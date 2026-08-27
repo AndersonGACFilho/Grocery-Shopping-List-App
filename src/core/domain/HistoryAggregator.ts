@@ -9,7 +9,7 @@ import {
   ProductOccurrence,
 } from './entities';
 import { calculateCycleTotals } from './Calculators';
-import { addMoney } from '../money/Money';
+import { addMoney, CurrencyCode } from '../money/Money';
 
 /**
  * Aggregates all purchases inside a cycle into a structured hierarchy:
@@ -30,7 +30,18 @@ export function aggregateCycleHistory(
   const productMap = new Map<string, Product>(products.map((p) => [p.id, p]));
   const categoryMap = new Map<string, Category>(categories.map((c) => [c.id, c]));
 
-  const totals = calculateCycleTotals(cycle.budgetInCents, purchases);
+  // Cycle budgets are legacy BRL unless an explicit cycle currency is stored.
+  // Never infer the budget currency from an arbitrary purchase in a mixed cycle.
+  const primaryCurrency = (cycle.currencyCode ?? 'BRL') as CurrencyCode;
+  const currencyTotalsMap = new Map<CurrencyCode, number>();
+  for (const purchase of purchases) {
+    const currency = (purchase.currencyCode ?? 'BRL') as CurrencyCode;
+    currencyTotalsMap.set(currency, (currencyTotalsMap.get(currency) ?? 0) + purchase.totalInCents);
+  }
+  const totals = calculateCycleTotals(
+    cycle.budgetInCents,
+    purchases.filter((purchase) => (purchase.currencyCode ?? 'BRL') === primaryCurrency),
+  );
 
   // Group items by categoryId -> productId -> occurrences
   type CategoryGroup = {
@@ -56,33 +67,38 @@ export function aggregateCycleHistory(
       const category = categoryMap.get(categoryId);
       const categoryName = category ? category.name : 'Outros';
 
-      let catGroup = categoryGroups.get(categoryId);
+      const currencyCode = (purchase.currencyCode ?? 'BRL') as CurrencyCode;
+      const categoryKey = `${categoryId}::${currencyCode}`;
+      let catGroup = categoryGroups.get(categoryKey);
       if (!catGroup) {
         catGroup = {
           categoryId,
           categoryName,
           products: new Map(),
         };
-        categoryGroups.set(categoryId, catGroup);
+        categoryGroups.set(categoryKey, catGroup);
       }
 
-      let prodGroup = catGroup.products.get(item.productId);
+      const productKey = `${item.productId}::${currencyCode}`;
+      let prodGroup = catGroup.products.get(productKey);
       if (!prodGroup) {
         prodGroup = {
           productId: item.productId,
           productName,
           occurrences: [],
         };
-        catGroup.products.set(item.productId, prodGroup);
+        catGroup.products.set(productKey, prodGroup);
       }
 
       prodGroup.occurrences.push({
         purchaseId: purchase.id,
+        productId: item.productId,
         purchaseDate: purchase.purchaseDate,
         purchaseTime: purchase.purchaseTime,
         quantity: item.quantity,
         unitPriceInCents: item.unitPriceInCents,
         itemTotalInCents: item.totalInCents,
+        currencyCode: purchase.currencyCode,
       });
     }
   }
@@ -110,6 +126,7 @@ export function aggregateCycleHistory(
         categoryId: catGroup.categoryId,
         totalQuantity: Number(totalQuantity.toFixed(3)),
         totalSpentInCents,
+        currencyCode: sortedOccurrences[0]?.currencyCode,
         occurrences: sortedOccurrences,
       };
     });
@@ -123,6 +140,7 @@ export function aggregateCycleHistory(
       categoryId: catGroup.categoryId,
       categoryName: catGroup.categoryName,
       totalSpentInCents: totalCategorySpent,
+      currencyCode: aggregatedProducts[0]?.currencyCode,
       products: aggregatedProducts,
     };
   });
@@ -139,5 +157,9 @@ export function aggregateCycleHistory(
     exceededAmountInCents: totals.exceededAmountInCents,
     purchaseCount: purchases.length,
     categories: aggregatedCategories,
+    currencyTotals: [...currencyTotalsMap.entries()].map(([currencyCode, totalSpentInCents]) => ({
+      currencyCode,
+      totalSpentInCents,
+    })),
   };
 }

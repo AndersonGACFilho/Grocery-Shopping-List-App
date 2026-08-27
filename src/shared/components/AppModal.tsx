@@ -35,7 +35,8 @@ export const AppModal: React.FC<AppModalProps> = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 16 : 0}
         style={styles.overlay}
       >
         <View
@@ -63,6 +64,8 @@ export const AppModal: React.FC<AppModalProps> = ({
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            nestedScrollEnabled
           >
             {children}
           </ScrollView>

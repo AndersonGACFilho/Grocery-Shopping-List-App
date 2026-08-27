@@ -69,7 +69,8 @@ describe('Application Layer Use Cases (Full Flow Integration)', () => {
 
     const initCategories = new InitializeDefaultCategoriesUseCase(categoryRepo);
     const defaultCategories = await initCategories.execute('pt-BR');
-    expect(defaultCategories.length).toBe(11);
+    expect(defaultCategories.length).toBe(12);
+    expect(defaultCategories[0]?.name).toBe('Sem categoria');
     expect(defaultCategories.map((c) => c.name)).toContain('Mercearia');
 
     const mercearia = defaultCategories.find((c) => c.name === 'Mercearia')!;

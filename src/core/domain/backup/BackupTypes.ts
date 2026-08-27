@@ -1,6 +1,7 @@
 import { Category, Product, PurchaseWithItems } from '../entities';
+import { CurrencyCode, MoneyInCents } from '../../money/Money';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 1;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
 
 export interface BackupMetadata {
   readonly schemaVersion: number;
@@ -27,6 +28,7 @@ export interface ImportPreviewSummary {
     readonly latestDate: string | null;
   };
   readonly totalValueInCents: number;
+  readonly currencyTotals?: ReadonlyArray<{ currencyCode: CurrencyCode; totalValueInCents: MoneyInCents }>;
 }
 
 export interface ImportExecutionResult {

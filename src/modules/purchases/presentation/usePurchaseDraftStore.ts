@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { Product, PurchaseWithItems } from '../../../core/domain/entities';
 import { AppServices } from '../../../app/bootstrap/AppContainer';
 import { calculateItemTotal, calculatePurchaseTotal } from '../../../core/domain/Calculators';
-import { MoneyInCents, subtractMoney } from '../../../core/money/Money';
+import { CurrencyCode, MoneyInCents, subtractMoney } from '../../../core/money/Money';
 
 export interface DraftItemState {
   readonly productId: string;
@@ -35,7 +35,7 @@ interface PurchaseDraftState {
     isProjectedExceeded: boolean;
     projectedExceededAmountInCents: MoneyInCents;
   };
-  finalize: (services: AppServices) => Promise<PurchaseWithItems>;
+  finalize: (services: AppServices, currencyCode?: CurrencyCode) => Promise<PurchaseWithItems>;
 }
 
 export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
@@ -131,7 +131,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
     };
   },
 
-  finalize: async (services: AppServices): Promise<PurchaseWithItems> => {
+  finalize: async (services: AppServices, currencyCode?: CurrencyCode): Promise<PurchaseWithItems> => {
     set({ isFinalizing: true, error: null });
     try {
       const itemsList = Array.from(get().items.values()).map((i) => ({
@@ -143,6 +143,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
       const purchase = await services.finalizePurchaseUseCase.execute({
         purchaseDate: get().purchaseDate ?? undefined,
         items: itemsList,
+        currencyCode,
       });
 
       // Clear draft on successful finalization

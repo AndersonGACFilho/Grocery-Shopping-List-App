@@ -6,6 +6,8 @@ import {
   subtractMoney,
   calculatePercentage,
   formatMoneyBRL,
+  formatMoney,
+  inferCurrencyFromLocale,
   formatCentsInput,
   parseCentsInput,
   parseMoneyInput,
@@ -75,6 +77,7 @@ describe('Money Primitives and Calculations', () => {
 
   describe('formatMoneyBRL', () => {
     it('formats positive values in pt-BR locale', () => {
+      expect(formatMoneyBRL(0, 'pt-BR')).toBe('R$ 0,00');
       expect(formatMoneyBRL(2490, 'pt-BR')).toBe('R$ 24,90');
       expect(formatMoneyBRL(120000, 'pt-BR')).toBe('R$ 1.200,00');
       expect(formatMoneyBRL(51310, 'pt-BR')).toBe('R$ 513,10');
@@ -89,6 +92,22 @@ describe('Money Primitives and Calculations', () => {
     it('formats negative values', () => {
       expect(formatMoneyBRL(-8750, 'pt-BR')).toBe('-R$ 87,50');
       expect(formatMoneyBRL(-8750, 'en')).toBe('-R$ 87.50');
+    });
+  });
+
+  describe('generic currency formatting', () => {
+    it('formats supported currencies through Intl without floating-point domain values', () => {
+      expect(formatMoney(0, 'pt-BR', 'BRL')).toBe('R$ 0,00');
+      expect(formatMoney(123456, 'en-US', 'USD')).toBe('$1,234.56');
+      expect(formatMoney(123456, 'pt-BR', 'USD')).toBe('US$ 1.234,56');
+      expect(formatMoney(123456, 'de-DE', 'EUR')).toBe('1.234,56 €');
+      expect(formatMoney(-8750, 'en-US', 'USD')).toBe('-$87.50');
+    });
+
+    it('infers a safe currency from the device locale', () => {
+      expect(inferCurrencyFromLocale('pt-BR')).toBe('BRL');
+      expect(inferCurrencyFromLocale('en-US')).toBe('USD');
+      expect(inferCurrencyFromLocale('unknown')).toBe('BRL');
     });
   });
 

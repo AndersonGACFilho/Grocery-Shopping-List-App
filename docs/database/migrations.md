@@ -16,6 +16,24 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 - `001_initial_schema`:
   - Creates `wallets`, `billing_cycles`, `categories`, `products`, `purchases`, `purchase_items`.
   - Creates all 6 performance indexes.
+- `002_purchase_currency`: Adds immutable currency to purchases.
+- `003_product_price_currency`: Adds currency to the latest catalog price.
+- `004_wallet_cycle_currency`: Snapshots currency on wallets and cycles.
 
 ## Invariant
 Database schema updates must NEVER drop tables or delete user data. Migrations must be additive, backward-compatible, and covered by automated tests.
+# Migration 002 — Purchase currency
+
+Adds `purchases.currency_code` with default `BRL`. Existing records are
+therefore interpreted safely as Brazilian Real, preserving their original
+semantics.
+
+# Migration 003 — Product last-price currency
+
+Adds `products.last_price_currency_code`, preserving the currency associated
+with the catalog's most recent paid price.
+
+# Migration 004 — Wallet and cycle currency
+
+Adds a currency snapshot to wallets and billing cycles so a later preference
+change cannot relabel historical budgets.

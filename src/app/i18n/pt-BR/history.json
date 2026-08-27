@@ -9,7 +9,7 @@
   "downloadError": "Não foi possível baixar a planilha.",
   "shareError": "Não foi possível encaminhar a planilha.",
   "occurrences": "ocorrências",
-  "totalQty": "Qtd Total",
+  "totalQty": "Total",
   "totalSpent": "Gasto",
   "noHistory": "Nenhum histórico disponível.",
   "cycleSummary": "Resumo do Ciclo",
@@ -22,4 +22,6 @@
   ,"groupByCategory": "Por categoria"
   ,"groupByPurchase": "Por compra"
   ,"purchase": "Compra"
+  ,"deleteItem": "Excluir item"
+  ,"deleteItemConfirm": "Excluir somente este item da compra?"
 }

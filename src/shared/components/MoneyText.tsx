@@ -1,22 +1,36 @@
 import React from 'react';
 import { Text, TextStyle } from 'react-native';
-import { MoneyInCents, formatMoneyBRL } from '../../core/money/Money';
+import { CurrencyCode, DEFAULT_CURRENCY, MoneyInCents, formatMoney } from '../../core/money/Money';
 import { theme } from '../theme/theme';
 import { useTranslation } from 'react-i18next';
+import { useCurrency } from '../../app/providers/CurrencyProvider';
 
 export interface MoneyTextProps {
   readonly cents: MoneyInCents;
   readonly variant?: 'default' | 'spent' | 'remaining' | 'exceeded' | 'neutral';
   readonly style?: TextStyle;
+  readonly currency?: CurrencyCode;
+  readonly locale?: string;
+  readonly numberOfLines?: number;
+  readonly ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
+  readonly adjustsFontSizeToFit?: boolean;
+  readonly minimumFontScale?: number;
 }
 
 export const MoneyText: React.FC<MoneyTextProps> = ({
   cents,
   variant = 'default',
   style,
+  currency,
+  locale,
+  numberOfLines,
+  ellipsizeMode,
+  adjustsFontSizeToFit,
+  minimumFontScale,
 }) => {
   const { i18n } = useTranslation();
-  const formatted = formatMoneyBRL(cents, i18n.language);
+  const configured = useCurrency();
+  const formatted = formatMoney(cents, locale ?? i18n.language ?? configured.locale, currency ?? configured.currency ?? DEFAULT_CURRENCY);
 
   const getColor = (): string => {
     switch (variant) {
@@ -34,7 +48,13 @@ export const MoneyText: React.FC<MoneyTextProps> = ({
   };
 
   return (
-    <Text style={[{ color: getColor(), ...theme.typography.bodyBold }, style]}>
+    <Text
+      style={[{ color: getColor(), ...theme.typography.bodyBold }, style]}
+      numberOfLines={numberOfLines}
+      ellipsizeMode={ellipsizeMode}
+      adjustsFontSizeToFit={adjustsFontSizeToFit}
+      minimumFontScale={minimumFontScale}
+    >
       {formatted}
     </Text>
   );
