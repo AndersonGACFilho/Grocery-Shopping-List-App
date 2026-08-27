@@ -25,6 +25,8 @@ import { CycleSummary } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { XlsxExportResult } from '../../../../infrastructure/spreadsheet/XlsxCycleExporter';
 import { CurrencyCode } from '../../../../core/money/Money';
+import { ExchangeUnavailableReason } from '../../../../core/exchange/ExchangeRate';
+import { presentExchangeStatus } from '../../../exchange/presentation/ExchangeStatusPresenter';
 import {
   downloadSpreadsheet,
   shareSpreadsheet,
@@ -38,6 +40,10 @@ interface PurchaseGroup {
   readonly time: string;
   readonly totalInCents: number;
   readonly currencyCode: CurrencyCode;
+  readonly convertedTotalInMinorUnits?: number | null;
+  readonly cycleCurrency?: CurrencyCode;
+  readonly conversionStatus?: 'not_required' | 'converted' | 'unavailable';
+  readonly conversionUnavailableReason?: ExchangeUnavailableReason | null;
   readonly items: ReadonlyArray<{
     readonly productName: string;
     readonly categoryName: string;
@@ -48,6 +54,24 @@ interface PurchaseGroup {
 }
 
 function groupByPurchase(summary: CycleSummary): ReadonlyArray<PurchaseGroup> {
+  if (summary.purchases) {
+    const products = new Map(summary.categories.flatMap((category) => category.products.map((product) => [product.productId, { name: product.productName, category: category.categoryName }] as const)));
+    return summary.purchases.map((purchase) => ({
+      id: purchase.id,
+      date: purchase.purchaseDate,
+      time: purchase.purchaseTime,
+      totalInCents: purchase.originalTotalInMinorUnits ?? purchase.totalInCents,
+      currencyCode: (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') as CurrencyCode,
+      convertedTotalInMinorUnits: purchase.convertedTotalInMinorUnits,
+      cycleCurrency: purchase.cycleCurrency,
+      conversionStatus: purchase.exchangeConversionStatus,
+      conversionUnavailableReason: purchase.exchangeUnavailableReason,
+      items: purchase.items.map((item) => {
+        const product = products.get(item.productId);
+        return { productName: product?.name ?? 'Produto', categoryName: product?.category ?? 'Outros', quantity: item.quantity, itemTotalInCents: item.totalInCents, currencyCode: (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') as CurrencyCode };
+      }),
+    })).sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
+  }
   const groups = new Map<string, PurchaseGroup>();
 
   summary.categories.forEach((category) => {
@@ -339,6 +363,9 @@ export const HistoryScreen: React.FC = () => {
                       <MoneyText cents={total.totalSpentInCents} variant="spent" currency={total.currencyCode} />
                     </View>
                   ))}
+                {activeSummary.hasPartialConversion && (
+                  <Text style={styles.conversionUnavailable}>{t('conversionPartial', { ns: 'history' })}</Text>
+                )}
               </View>
             </AppCard>
           )}
@@ -455,6 +482,9 @@ export const HistoryScreen: React.FC = () => {
                 </View>
                 <View style={styles.occurrenceActions}>
                   <MoneyText cents={purchase.totalInCents} variant="spent" currency={purchase.currencyCode} />
+                  {purchase.convertedTotalInMinorUnits != null && purchase.cycleCurrency && (
+                    <MoneyText cents={purchase.convertedTotalInMinorUnits} variant="neutral" currency={purchase.cycleCurrency} style={styles.convertedMoney} />
+                  )}
                   <TouchableOpacity
                     onPress={() => setPurchaseToDelete(purchase.id)}
                     accessibilityRole="button"
@@ -465,6 +495,10 @@ export const HistoryScreen: React.FC = () => {
                   </TouchableOpacity>
                 </View>
               </View>
+              {(() => {
+                const messageKey = presentExchangeStatus(purchase.conversionStatus, purchase.conversionUnavailableReason);
+                return messageKey ? <Text style={styles.conversionUnavailable}>{t(messageKey, { ns: 'history' })}</Text> : null;
+              })()}
               {purchase.items.map((item, index) => (
                 <View key={`${purchase.id}-${index}`} style={styles.purchaseItemRow}>
                   <View>
@@ -684,6 +718,8 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginTop: 2,
   },
+  convertedMoney: { ...theme.typography.caption, marginTop: 2 },
+  conversionUnavailable: { ...theme.typography.caption, color: theme.colors.textMuted, paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm },
   purchaseItemRow: {
     minHeight: 52,
     paddingHorizontal: theme.spacing.md,

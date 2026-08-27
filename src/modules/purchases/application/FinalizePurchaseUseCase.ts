@@ -13,6 +13,7 @@ import { generateUuid } from '../../../core/uuid/uuid';
 import { calculateItemTotal, calculatePurchaseTotal } from '../../../core/domain/Calculators';
 import { InvalidQuantityError, ProductNotFoundError } from '../../../core/errors/DomainErrors';
 import { CurrencyCode, DEFAULT_CURRENCY, MoneyInCents } from '../../../core/money/Money';
+import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../exchange/application/ExchangeRateUseCases';
 
 export interface FinalizePurchaseItemDto {
   readonly productId: string;
@@ -35,7 +36,9 @@ export class FinalizePurchaseUseCase {
     private productRepo: ProductRepository,
     private cycleRepo: CycleRepository,
     private walletRepo: WalletRepository,
-    private clock: AppClock
+    private clock: AppClock,
+    private readonly resolveExchangeRate?: ResolveExchangeRateUseCase,
+    private readonly currencyConverter: CurrencyConverter = new CurrencyConverter(),
   ) {}
 
   async execute(dto: FinalizePurchaseDto): Promise<PurchaseWithItems> {
@@ -84,6 +87,7 @@ export class FinalizePurchaseUseCase {
         endDate: endDate.toString(),
         budgetInCents: wallet.defaultBudgetInCents,
         createdAt: now.toISOString(),
+        currencyCode: wallet.currencyCode ?? DEFAULT_CURRENCY,
       };
       await this.cycleRepo.saveCycle(cycle);
     }
@@ -119,7 +123,14 @@ export class FinalizePurchaseUseCase {
       purchaseTime,
       sourceInstanceId: dto.sourceInstanceId ?? null,
       totalInCents,
-      currencyCode: dto.currencyCode ?? DEFAULT_CURRENCY,
+      currencyCode: dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY,
+      originalCurrency: dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY,
+      originalTotalInMinorUnits: totalInCents,
+      cycleCurrency: cycle.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY,
+      convertedTotalInMinorUnits: null,
+      exchangeConversionStatus: (dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) === (cycle.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) ? 'not_required' : 'unavailable',
+      exchangeUnavailableReason: (dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) === (cycle.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) ? null : 'rate_unavailable',
+      exchangeRateSnapshot: null,
       createdAt: now.toISOString(),
       items: purchaseItems,
     };
@@ -145,6 +156,26 @@ export class FinalizePurchaseUseCase {
       }
     });
 
-    return purchase;
+    // Exchange is best-effort and intentionally happens after the original
+    // transaction. A network problem can never prevent the purchase itself.
+    if (!this.resolveExchangeRate) return purchase;
+    const resolution = await this.resolveExchangeRate.execute(
+      purchase.originalCurrency ?? DEFAULT_CURRENCY,
+      purchase.cycleCurrency ?? DEFAULT_CURRENCY,
+    );
+    const conversion = this.currencyConverter.convert(
+      { minorUnits: purchase.originalTotalInMinorUnits ?? purchase.totalInCents, currency: purchase.originalCurrency ?? DEFAULT_CURRENCY },
+      purchase.cycleCurrency ?? DEFAULT_CURRENCY,
+      resolution,
+    );
+    const finalized: PurchaseWithItems = {
+      ...purchase,
+      convertedTotalInMinorUnits: conversion.converted?.minorUnits ?? null,
+      exchangeConversionStatus: conversion.status,
+      exchangeUnavailableReason: conversion.unavailableReason,
+      exchangeRateSnapshot: conversion.snapshot,
+    };
+    await this.purchaseRepo.updateExchangeConversion(finalized.id, finalized).catch(() => undefined);
+    return finalized;
   }
 }

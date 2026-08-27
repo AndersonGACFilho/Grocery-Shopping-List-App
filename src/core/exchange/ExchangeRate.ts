@@ -1,0 +1,43 @@
+import { CurrencyCode, DecimalString, Money } from '../money/Money';
+
+export type ExchangeConversionStatus = 'not_required' | 'converted' | 'unavailable';
+export type ExchangeUnavailableReason =
+  | 'offline'
+  | 'provider_unavailable'
+  | 'unsupported_pair'
+  | 'rate_unavailable'
+  | 'invalid_response'
+  | 'unknown';
+
+export interface ExchangeRateSnapshot {
+  readonly sourceCurrency: CurrencyCode;
+  readonly targetCurrency: CurrencyCode;
+  readonly rate: DecimalString;
+  readonly referenceDate: string;
+  readonly fetchedAt: string;
+  readonly provider: string;
+  readonly source: 'remote' | 'cache';
+}
+
+export interface ExchangeResolution {
+  readonly status: 'resolved' | 'unavailable';
+  readonly snapshot: ExchangeRateSnapshot | null;
+  readonly reason: ExchangeUnavailableReason | null;
+}
+
+export interface ExchangeRateProvider {
+  getRate(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeRateSnapshot>;
+}
+
+export interface ExchangeRateRepository {
+  getLatest(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeRateSnapshot | null>;
+  save(snapshot: ExchangeRateSnapshot): Promise<void>;
+}
+
+export interface ExchangeConversion {
+  readonly original: Money;
+  readonly converted: Money | null;
+  readonly status: ExchangeConversionStatus;
+  readonly unavailableReason: ExchangeUnavailableReason | null;
+  readonly snapshot: ExchangeRateSnapshot | null;
+}

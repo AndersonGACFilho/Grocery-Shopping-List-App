@@ -19,6 +19,10 @@ import { AppClock, SystemClock } from '../../core/date/AppClock';
 import { XlsxCycleExporter } from '../../infrastructure/spreadsheet/XlsxCycleExporter';
 import { JsonBackupExporter } from '../../infrastructure/backup/JsonBackupExporter';
 import { JsonBackupImporter } from '../../infrastructure/backup/JsonBackupImporter';
+import { SqliteExchangeRateRepository } from '../../infrastructure/database/repositories/SqliteExchangeRateRepository';
+import { FrankfurterExchangeRateProvider } from '../../infrastructure/exchange/FrankfurterExchangeRateProvider';
+import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../modules/exchange/application/ExchangeRateUseCases';
+import { ExchangeRateRepository } from '../../core/exchange/ExchangeRate';
 
 // Use Cases
 import { GetWalletSummaryUseCase, UpdateWalletConfigUseCase } from '../../modules/wallet/application/WalletUseCases';
@@ -37,6 +41,8 @@ import {
   GetProductPriceHistoryUseCase,
 } from '../../modules/products/application/ProductUseCases';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
+import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
+import { InitializeCurrencyPreferenceUseCase } from '../../modules/settings/application/InitializeCurrencyPreferenceUseCase';
 import {
   GetCycleHistoryUseCase,
   GetCycleDetailsUseCase,
@@ -60,9 +66,11 @@ export interface AppServices {
   readonly categoryRepo: CategoryRepository;
   readonly productRepo: ProductRepository;
   readonly purchaseRepo: PurchaseRepository;
+  readonly exchangeRateRepo: ExchangeRateRepository;
   // Use Cases
   readonly getWalletSummaryUseCase: GetWalletSummaryUseCase;
   readonly updateWalletConfigUseCase: UpdateWalletConfigUseCase;
+  readonly initializeCurrencyPreferenceUseCase: InitializeCurrencyPreferenceUseCase;
   readonly getCategoriesUseCase: GetCategoriesUseCase;
   readonly createCategoryUseCase: CreateCategoryUseCase;
   readonly updateCategoryUseCase: UpdateCategoryUseCase;
@@ -74,6 +82,8 @@ export interface AppServices {
   readonly deleteProductUseCase: DeleteProductUseCase;
   readonly getProductPriceHistoryUseCase: GetProductPriceHistoryUseCase;
   readonly finalizePurchaseUseCase: FinalizePurchaseUseCase;
+  readonly changePurchaseCurrencyUseCase: ChangePurchaseCurrencyUseCase;
+  readonly resolveExchangeRateUseCase: ResolveExchangeRateUseCase;
   readonly getCycleHistoryUseCase: GetCycleHistoryUseCase;
   readonly getCycleDetailsUseCase: GetCycleDetailsUseCase;
   readonly deletePurchaseUseCase: DeletePurchaseUseCase;
@@ -106,6 +116,8 @@ export async function createAppServices(
   const categoryRepo = new SqliteCategoryRepository(driver);
   const productRepo = new SqliteProductRepository(driver);
   const purchaseRepo = new SqlitePurchaseRepository(driver);
+  const exchangeRateRepo = new SqliteExchangeRateRepository(driver);
+  const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
 
   // Exporters & Importers
   const xlsxExporter = new XlsxCycleExporter();
@@ -122,6 +134,7 @@ export async function createAppServices(
     clock
   );
   const updateWalletConfigUseCase = new UpdateWalletConfigUseCase(walletRepo, cycleRepo, clock);
+  const initializeCurrencyPreferenceUseCase = new InitializeCurrencyPreferenceUseCase(walletRepo, clock);
   const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepo);
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepo);
   const updateCategoryUseCase = new UpdateCategoryUseCase(categoryRepo);
@@ -140,8 +153,11 @@ export async function createAppServices(
     productRepo,
     cycleRepo,
     walletRepo,
-    clock
+    clock,
+    resolveExchangeRateUseCase,
+    new CurrencyConverter(),
   );
+  const changePurchaseCurrencyUseCase = new ChangePurchaseCurrencyUseCase(resolveExchangeRateUseCase, new CurrencyConverter());
 
   const getCycleHistoryUseCase = new GetCycleHistoryUseCase(
     cycleRepo,
@@ -164,7 +180,8 @@ export async function createAppServices(
     categoryRepo,
     productRepo,
     purchaseRepo,
-    clock
+    clock,
+    walletRepo
   );
   const previewImportUseCase = new PreviewImportUseCase(
     jsonImporter,
@@ -193,8 +210,10 @@ export async function createAppServices(
     categoryRepo,
     productRepo,
     purchaseRepo,
+    exchangeRateRepo,
     getWalletSummaryUseCase,
     updateWalletConfigUseCase,
+    initializeCurrencyPreferenceUseCase,
     getCategoriesUseCase,
     createCategoryUseCase,
     updateCategoryUseCase,
@@ -206,6 +225,8 @@ export async function createAppServices(
     deleteProductUseCase,
     getProductPriceHistoryUseCase,
     finalizePurchaseUseCase,
+    changePurchaseCurrencyUseCase,
+    resolveExchangeRateUseCase,
     getCycleHistoryUseCase,
     getCycleDetailsUseCase,
     deletePurchaseUseCase,

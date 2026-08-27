@@ -63,3 +63,19 @@ The database is built on SQLite with ACID transaction support.
 | `quantity` | REAL | NOT NULL | Purchased quantity (decimal supported) |
 | `unit_price_in_cents` | INTEGER | NOT NULL | Unit price paid in cents |
 | `total_in_cents` | INTEGER | NOT NULL | Item total in cents |
+
+### Currency and exchange additions
+
+`wallets.currency_code` is the persisted default currency and
+`billing_cycles.currency_code` is the immutable cycle snapshot. Purchases keep
+their original currency in the existing `currency_code` column plus migration
+005 conversion fields: `cycle_currency_code`, `original_total_in_minor_units`,
+`converted_total_in_minor_units`, status/reason and immutable quote metadata.
+
+### `exchange_rates`
+| Column                               | Type  | Description                           |
+|:-------------------------------------|:------|:--------------------------------------|
+| `source_currency`, `target_currency` | TEXT  | Cached conversion pair                |
+| `rate`                               | TEXT  | Exact decimal rate string             |
+| `reference_date`, `fetched_at`       | TEXT  | Quote provenance and cache freshness  |
+| `provider`                           | TEXT  | Source adapter, currently Frankfurter |

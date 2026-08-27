@@ -24,4 +24,8 @@
   ,"purchase": "Purchase"
   ,"deleteItem": "Delete item"
   ,"deleteItemConfirm": "Delete only this item from the purchase?"
+  ,"conversionUnavailable": "Conversion was unavailable at the time of purchase."
+  ,"conversionUnavailableOffline": "Conversion was unavailable because there was no connection at the time of purchase."
+  ,"conversionUnavailableUnsupportedPair": "No exchange rate was available for this currency pair."
+  ,"conversionPartial": "Converted total is partial: purchases without a rate were not included."
 }

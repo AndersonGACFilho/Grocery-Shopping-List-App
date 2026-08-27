@@ -53,7 +53,7 @@ describe('JsonBackupExporter & Importer (Integration)', () => {
     );
 
     expect(exportResult.filename).toBe('yur-market-backup_2026-08-26.json');
-    expect(exportResult.data.schemaVersion).toBe(2);
+    expect(exportResult.data.schemaVersion).toBe(3);
 
     const importedData = importer.parseAndValidate(exportResult.jsonString);
 

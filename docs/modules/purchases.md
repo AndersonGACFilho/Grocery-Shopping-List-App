@@ -23,7 +23,7 @@ Provides the shopping trip checklist interface, decimal quantity support (e.g. 1
 ## 4. Persistence
 Stored in `purchases` and `purchase_items` tables via `SqlitePurchaseRepository`.
 
-The purchase currency is persisted in `purchases.currency_code`; legacy rows default to BRL.
+The original purchase currency is persisted immutably. When it differs from the cycle currency, Frankfurter is queried only at finalization; a recent local cache may be used offline. Failure to obtain a quote never prevents saving the purchase.
 
 ## 5. Testing
 Covered by unit tests in `tests/unit/Calculators.test.ts` and component tests in `tests/components/PurchaseDraftReactivity.test.ts`.

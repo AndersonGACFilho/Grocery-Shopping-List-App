@@ -34,13 +34,19 @@ export function aggregateCycleHistory(
   // Never infer the budget currency from an arbitrary purchase in a mixed cycle.
   const primaryCurrency = (cycle.currencyCode ?? 'BRL') as CurrencyCode;
   const currencyTotalsMap = new Map<CurrencyCode, number>();
+  const unconvertedTotalsMap = new Map<CurrencyCode, number>();
   for (const purchase of purchases) {
-    const currency = (purchase.currencyCode ?? 'BRL') as CurrencyCode;
-    currencyTotalsMap.set(currency, (currencyTotalsMap.get(currency) ?? 0) + purchase.totalInCents);
+    const currency = (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') as CurrencyCode;
+    const originalTotal = purchase.originalTotalInMinorUnits ?? purchase.totalInCents;
+    currencyTotalsMap.set(currency, (currencyTotalsMap.get(currency) ?? 0) + originalTotal);
+    if (currency !== primaryCurrency && purchase.exchangeConversionStatus === 'unavailable') {
+      unconvertedTotalsMap.set(currency, (unconvertedTotalsMap.get(currency) ?? 0) + originalTotal);
+    }
   }
   const totals = calculateCycleTotals(
     cycle.budgetInCents,
-    purchases.filter((purchase) => (purchase.currencyCode ?? 'BRL') === primaryCurrency),
+    purchases.filter((purchase) => (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') === primaryCurrency || purchase.exchangeConversionStatus === 'converted')
+      .map((purchase) => ({ totalInCents: (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') === primaryCurrency ? (purchase.originalTotalInMinorUnits ?? purchase.totalInCents) : (purchase.convertedTotalInMinorUnits ?? 0) })),
   );
 
   // Group items by categoryId -> productId -> occurrences
@@ -150,6 +156,7 @@ export function aggregateCycleHistory(
 
   return {
     cycle,
+    purchases,
     totalSpentInCents: totals.totalSpentInCents,
     remainingBudgetInCents: totals.remainingBudgetInCents,
     percentageUsed: totals.percentageUsed,
@@ -161,5 +168,7 @@ export function aggregateCycleHistory(
       currencyCode,
       totalSpentInCents,
     })),
+    hasPartialConversion: unconvertedTotalsMap.size > 0,
+    unconvertedTotals: [...unconvertedTotalsMap.entries()].map(([currencyCode, totalInCents]) => ({ currencyCode, totalInCents })),
   };
 }

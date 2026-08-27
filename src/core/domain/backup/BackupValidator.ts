@@ -7,7 +7,7 @@ import {
   UnsupportedBackupVersionError,
 } from '../../errors/DomainErrors';
 import { isValidUuid } from '../../uuid/uuid';
-import { CURRENCY_METADATA, DEFAULT_CURRENCY } from '../../money/Money';
+import { CURRENCY_METADATA, DEFAULT_CURRENCY, isCurrencyCode } from '../../money/Money';
 
 /**
  * Validates parsed JSON backup structure, schema version, and required fields.
@@ -38,6 +38,9 @@ export function validateBackupData(data: unknown): BackupData {
   if (!Array.isArray(obj['purchases'])) {
     throw new InvalidBackupFormatError("Missing or invalid 'purchases' array.");
   }
+  if (obj.defaultCurrency !== undefined && !isCurrencyCode(obj.defaultCurrency)) {
+    throw new InvalidBackupFormatError(`Unsupported default currency '${String(obj.defaultCurrency)}'.`);
+  }
 
   // Validate purchases structure
   for (let i = 0; i < obj['purchases'].length; i++) {
@@ -65,10 +68,22 @@ export function validateBackupData(data: unknown): BackupData {
   // boundary so the rest of the application can rely on an explicit currency.
   const normalized = {
     ...obj,
-    purchases: (obj['purchases'] as Array<Record<string, unknown>>).map((purchase) => ({
-      ...purchase,
-      currencyCode: purchase.currencyCode ?? DEFAULT_CURRENCY,
-    })),
+    purchases: (obj['purchases'] as Array<Record<string, unknown>>).map((purchase) => {
+      const originalCurrency = purchase.originalCurrency ?? purchase.currencyCode ?? DEFAULT_CURRENCY;
+      const cycleCurrency = purchase.cycleCurrency ?? DEFAULT_CURRENCY;
+      const status = purchase.exchangeConversionStatus ?? (originalCurrency === cycleCurrency ? 'not_required' : 'unavailable');
+      return {
+        ...purchase,
+        currencyCode: originalCurrency,
+        originalCurrency,
+        originalTotalInMinorUnits: purchase.originalTotalInMinorUnits ?? purchase.totalInCents,
+        cycleCurrency,
+        convertedTotalInMinorUnits: purchase.convertedTotalInMinorUnits ?? null,
+        exchangeConversionStatus: status,
+        exchangeUnavailableReason: purchase.exchangeUnavailableReason ?? (status === 'unavailable' ? 'rate_unavailable' : null),
+        exchangeRateSnapshot: purchase.exchangeRateSnapshot ?? null,
+      };
+    }),
   };
   return normalized as unknown as BackupData;
 }

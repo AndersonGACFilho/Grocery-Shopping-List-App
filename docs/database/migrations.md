@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 - `002_purchase_currency`: Adds immutable currency to purchases.
 - `003_product_price_currency`: Adds currency to the latest catalog price.
 - `004_wallet_cycle_currency`: Snapshots currency on wallets and cycles.
+- `005_purchase_exchange_snapshots`: Adds immutable conversion fields and the exchange-rate cache. Existing purchases are backfilled as BRL originals and remain valid without a conversion.
 
 ## Invariant
 Database schema updates must NEVER drop tables or delete user data. Migrations

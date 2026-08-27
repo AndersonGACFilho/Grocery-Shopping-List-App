@@ -21,16 +21,18 @@ export class ExportBackupJsonUseCase {
     private categoryRepo: CategoryRepository,
     private productRepo: ProductRepository,
     private purchaseRepo: PurchaseRepository,
-    private clock: AppClock
+    private clock: AppClock,
+    private walletRepo?: WalletRepository,
   ) {}
 
   async execute(sourceInstanceId: string = 'app-instance'): Promise<JsonExportResult> {
     const categories = await this.categoryRepo.getAllCategories();
     const products = await this.productRepo.getAllProducts();
     const purchases = await this.purchaseRepo.getAllPurchases();
+    const wallet = await this.walletRepo?.getWallet();
     const today = this.clock.today();
 
-    return this.exporter.exportBackup(categories, products, purchases, sourceInstanceId, today);
+    return this.exporter.exportBackup(categories, products, purchases, sourceInstanceId, today, wallet?.currencyCode);
   }
 }
 

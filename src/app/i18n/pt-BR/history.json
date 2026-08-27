@@ -24,4 +24,8 @@
   ,"purchase": "Compra"
   ,"deleteItem": "Excluir item"
   ,"deleteItemConfirm": "Excluir somente este item da compra?"
+  ,"conversionUnavailable": "Conversão indisponível no momento da compra."
+  ,"conversionUnavailableOffline": "Conversão indisponível: sem conexão no momento da compra."
+  ,"conversionUnavailableUnsupportedPair": "Não havia cotação disponível para este par de moedas."
+  ,"conversionPartial": "Total convertido parcial: compras sem cotação não foram incluídas."
 }

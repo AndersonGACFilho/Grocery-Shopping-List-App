@@ -16,5 +16,7 @@
   "noSearchResults": "No products found.",
   "emptyCart": "No items selected for this purchase.",
   "successTitle": "Purchase completed",
-  "successMessage": "Purchase finalized successfully!"
+  "successMessage": "Purchase finalized successfully!",
+  "purchaseCurrency": "Purchase currency",
+  "currencyChangeUnavailable": "No recent exchange rate is available to change this purchase currency."
 }

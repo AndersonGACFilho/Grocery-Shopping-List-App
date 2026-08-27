@@ -1,25 +1,37 @@
 /**
- * Represents monetary values as an integer count of cents.
- * For example, R$ 24,90 is represented strictly as 2490.
- *
- * This prevents floating-point inaccuracies during arithmetic.
+ * Money is always persisted and calculated as an integer number of the
+ * currency's ISO 4217 minor units. The legacy `MoneyInCents` name remains as
+ * a source-compatible alias while SQLite keeps its existing column names.
  */
-export type MoneyInCents = number;
+export type MoneyInMinorUnits = number;
+/** @deprecated Use MoneyInMinorUnits. */
+export type MoneyInCents = MoneyInMinorUnits;
 
-/** ISO 4217 currencies supported by the application. */
 export type CurrencyCode = 'BRL' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'CAD' | 'AUD';
-
 export const DEFAULT_CURRENCY: CurrencyCode = 'BRL';
 
-export const CURRENCY_METADATA: Record<CurrencyCode, { name: string; symbol: string }> = {
-  BRL: { name: 'Real brasileiro', symbol: 'R$' },
-  USD: { name: 'Dólar americano', symbol: '$' },
-  EUR: { name: 'Euro', symbol: '€' },
-  GBP: { name: 'Libra esterlina', symbol: '£' },
-  JPY: { name: 'Iene japonês', symbol: '¥' },
-  CAD: { name: 'Dólar canadense', symbol: 'CA$' },
-  AUD: { name: 'Dólar australiano', symbol: 'A$' },
+export interface CurrencyMetadata {
+  readonly name: string;
+  readonly symbol: string;
+  readonly fractionDigits: 0 | 2;
+}
+
+export const CURRENCY_METADATA: Record<CurrencyCode, CurrencyMetadata> = {
+  BRL: { name: 'Real brasileiro', symbol: 'R$', fractionDigits: 2 },
+  USD: { name: 'Dólar americano', symbol: '$', fractionDigits: 2 },
+  EUR: { name: 'Euro', symbol: '€', fractionDigits: 2 },
+  GBP: { name: 'Libra esterlina', symbol: '£', fractionDigits: 2 },
+  JPY: { name: 'Iene japonês', symbol: '¥', fractionDigits: 0 },
+  CAD: { name: 'Dólar canadense', symbol: 'CA$', fractionDigits: 2 },
+  AUD: { name: 'Dólar australiano', symbol: 'A$', fractionDigits: 2 },
 };
+
+export interface Money {
+  readonly minorUnits: MoneyInMinorUnits;
+  readonly currency: CurrencyCode;
+}
+
+export type DecimalString = string;
 
 const REGION_CURRENCY: Record<string, CurrencyCode> = {
   BR: 'BRL', US: 'USD', GB: 'GBP', JP: 'JPY', CA: 'CAD', AU: 'AUD',
@@ -31,138 +43,115 @@ export function inferCurrencyFromLocale(locale?: string | null): CurrencyCode {
   return (region && REGION_CURRENCY[region]) || DEFAULT_CURRENCY;
 }
 
-/** Formats integer minor units using the requested locale and ISO currency. */
+export function getCurrencyMetadata(currency: CurrencyCode): CurrencyMetadata {
+  return CURRENCY_METADATA[currency];
+}
+
+export function isCurrencyCode(value: unknown): value is CurrencyCode {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(CURRENCY_METADATA, value);
+}
+
+function divisor(currency: CurrencyCode): number {
+  return 10 ** getCurrencyMetadata(currency).fractionDigits;
+}
+
+/** Single presentation entry point. Screens never own separators or symbols. */
 export function formatMoney(
-  cents: MoneyInCents,
+  minorUnits: MoneyInMinorUnits,
   locale: string = 'pt-BR',
   currency: CurrencyCode = DEFAULT_CURRENCY,
 ): string {
-  const safeCents = Number.isFinite(cents) ? cents : 0;
+  const safe = Number.isSafeInteger(minorUnits) ? minorUnits : 0;
   try {
     return new Intl.NumberFormat(locale || 'pt-BR', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(safeCents / 100).replace(/\u00a0/g, ' ');
+      style: 'currency', currency,
+      minimumFractionDigits: getCurrencyMetadata(currency).fractionDigits,
+      maximumFractionDigits: getCurrencyMetadata(currency).fractionDigits,
+    }).format(safe / divisor(currency)).replace(/\u00a0/g, ' ');
   } catch {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency', currency: DEFAULT_CURRENCY, minimumFractionDigits: 2, maximumFractionDigits: 2,
-    }).format(safeCents / 100).replace(/\u00a0/g, ' ');
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: DEFAULT_CURRENCY }).format(safe / divisor(DEFAULT_CURRENCY)).replace(/\u00a0/g, ' ');
   }
 }
 
-/**
- * Validates whether a value is a valid non-negative integer representation of cents.
- */
-export function isValidMoneyInCents(cents: unknown): cents is MoneyInCents {
-  return typeof cents === 'number' && Number.isInteger(cents) && cents >= 0;
+/** @deprecated Compatibility wrapper for BRL-only callers. */
+export function formatMoneyBRL(minorUnits: MoneyInMinorUnits, locale: string = 'pt-BR'): string {
+  return formatMoney(minorUnits, locale === 'en' ? 'en-US' : locale, 'BRL').replace(/-?R\$(?=\d)/, (symbol) => `${symbol} `);
 }
 
-/**
- * Converts a decimal value (e.g. 24.9) into integer cents (2490).
- */
-export function toMoneyInCents(amount: number): MoneyInCents {
-  if (isNaN(amount) || amount < 0) {
-    return 0;
-  }
-  return Math.round(amount * 100);
+export function isValidMoneyInMinorUnits(value: unknown): value is MoneyInMinorUnits {
+  return typeof value === 'number' && Number.isSafeInteger(value);
 }
+/** @deprecated Use isValidMoneyInMinorUnits. */
+export const isValidMoneyInCents = isValidMoneyInMinorUnits;
 
-/**
- * Converts integer cents (e.g. 2490) into decimal number (24.90).
- */
-export function fromMoneyInCents(cents: MoneyInCents): number {
-  return cents / 100;
+export function addMoney(...amounts: MoneyInMinorUnits[]): MoneyInMinorUnits {
+  return amounts.reduce((total, amount) => total + amount, 0);
 }
-
-/**
- * Multiplies a unit price in cents by a potentially decimal quantity (e.g. 1.5 kg * 790 cents = 1185 cents).
- * Result is rounded deterministically to the nearest integer cent.
- */
-export function multiplyMoney(unitPriceInCents: MoneyInCents, quantity: number): MoneyInCents {
-  if (quantity <= 0 || unitPriceInCents <= 0) {
-    return 0;
-  }
-  return Math.round(unitPriceInCents * quantity);
-}
-
-/**
- * Adds multiple monetary amounts together.
- */
-export function addMoney(...amounts: MoneyInCents[]): MoneyInCents {
-  return amounts.reduce((acc, curr) => acc + curr, 0);
-}
-
-/**
- * Subtracts subtrahend from minuend. Can return negative if budget is exceeded.
- */
-export function subtractMoney(minuend: MoneyInCents, subtrahend: MoneyInCents): MoneyInCents {
+export function subtractMoney(minuend: MoneyInMinorUnits, subtrahend: MoneyInMinorUnits): MoneyInMinorUnits {
   return minuend - subtrahend;
 }
-
-/**
- * Calculates percentage used with safe division by zero protection.
- * Returns 0 if total is 0 or negative.
- */
-export function calculatePercentage(part: MoneyInCents, total: MoneyInCents): number {
-  if (total <= 0) {
-    return 0;
-  }
-  return Number(((part / total) * 100).toFixed(2));
+export function multiplyMoney(unitPrice: MoneyInMinorUnits, quantity: number): MoneyInMinorUnits {
+  if (quantity <= 0 || unitPrice <= 0) return 0;
+  return Math.round(unitPrice * quantity);
+}
+export function calculatePercentage(part: MoneyInMinorUnits, total: MoneyInMinorUnits): number {
+  if (total <= 0) return 0;
+  return Math.round((part / total) * 10000) / 100;
 }
 
-/**
- * Formats integer cents into Brazilian Real currency string.
- * Example: 2490 -> "R$ 24,90"
- *
- * @param cents Monetary value in cents
- * @param locale Optional locale ('pt-BR' or 'en'). Default is 'pt-BR'
- */
-export function formatMoneyBRL(cents: MoneyInCents, locale: string = 'pt-BR'): string {
-  const formatted = formatMoney(cents, locale === 'en' ? 'en-US' : locale, 'BRL');
-  return formatted.replace(/-?R\$(?=\d)/, (symbol) => symbol.replace('R$', 'R$ '));
-}
-
-/**
- * Parses user input string (e.g. "24,90", "24.90", "R$ 1.200,00", "1200") into integer cents.
- */
-export function parseMoneyInput(input: string): MoneyInCents {
-  if (!input || typeof input !== 'string') {
-    return 0;
-  }
-  let clean = input.trim().replace(/^R\$\s?/, '').trim();
-  if (!clean) return 0;
-
-  if (clean.includes(',') && clean.includes('.')) {
-    // e.g. "1.200,00" or "1,200.00"
-    if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
-      // Brazilian: 1.200,50
-      clean = clean.replace(/\./g, '').replace(',', '.');
-    } else {
-      // US: 1,200.50
-      clean = clean.replace(/,/g, '');
-    }
-  } else if (clean.includes(',')) {
-    // "24,90"
-    clean = clean.replace(',', '.');
-  }
-
-  const parsed = parseFloat(clean);
-  if (isNaN(parsed) || parsed < 0) {
-    return 0;
-  }
-  return Math.round(parsed * 100);
-}
-
-/** Formats cents for the calculator-style inputs used throughout the app. */
-export function formatCentsInput(cents: MoneyInCents): string {
-  const safeCents = Math.max(0, Math.trunc(cents));
-  return `${Math.floor(safeCents / 100)},${String(safeCents % 100).padStart(2, '0')}`;
-}
-
-/** Extracts digits from calculator-style input, where each digit fills the cent value from right to left. */
-export function parseCentsInput(input: string): MoneyInCents {
+/** Calculator-style input: every digit fills the minor-unit amount from right to left. */
+export function parseCurrencyInput(input: string): MoneyInMinorUnits {
   const digits = input.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  return Number(digits) || 0;
+  const result = Number(digits) || 0;
+  return Number.isSafeInteger(result) ? result : 0;
+}
+/** @deprecated Use parseCurrencyInput. */
+export const parseCentsInput = parseCurrencyInput;
+
+/** Accepts pasted locale currency text at the UI boundary; output is always minor units. */
+export function parseMoneyInput(input: string, currency: CurrencyCode = DEFAULT_CURRENCY): MoneyInMinorUnits {
+  if (!input.trim()) return 0;
+  const clean = input.replace(/[^\d.,-]/g, '').replace('-', '');
+  if (!clean) return 0;
+  const fractionDigits = getCurrencyMetadata(currency).fractionDigits;
+  if (fractionDigits === 0) return Number(clean.replace(/\D/g, '')) || 0;
+  let normalized = clean;
+  if (clean.includes(',') && clean.includes('.')) {
+    normalized = clean.lastIndexOf(',') > clean.lastIndexOf('.') ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+  } else if (clean.includes(',')) normalized = clean.replace(',', '.');
+  const decimal = Number(normalized);
+  if (!Number.isFinite(decimal) || decimal < 0) return 0;
+  // Bare digits mean whole currency units; formatted fractions remain exact.
+  return Math.round(decimal * divisor(currency));
+}
+/** @deprecated Use parseMoneyInput. */
+export function toMoneyInCents(amount: number): MoneyInMinorUnits {
+  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : 0;
+}
+/** @deprecated Presentation-only convenience retained for legacy consumers. */
+export function fromMoneyInCents(cents: MoneyInMinorUnits): number { return cents / 100; }
+export function formatCentsInput(cents: MoneyInMinorUnits): string {
+  const safe = Math.max(0, Math.trunc(cents));
+  return `${Math.floor(safe / 100)},${String(safe % 100).padStart(2, '0')}`;
+}
+
+function parseRate(rate: DecimalString): { coefficient: bigint; scale: bigint } | null {
+  if (!/^\d+(?:\.\d+)?$/.test(rate)) return null;
+  const [whole, fraction = ''] = rate.split('.');
+  if (!whole) return null;
+  const coefficient = BigInt(`${whole}${fraction}`);
+  return coefficient > 0n ? { coefficient, scale: 10n ** BigInt(fraction.length) } : null;
+}
+
+/** Converts exact minor units using a decimal-string rate and half-up rounding. */
+export function convertMoney(source: Money, targetCurrency: CurrencyCode, rate: DecimalString): Money {
+  if (source.currency === targetCurrency) return { ...source };
+  const parsed = parseRate(rate);
+  if (!parsed || !Number.isSafeInteger(source.minorUnits)) throw new Error('Invalid exchange rate or money value.');
+  const numerator = BigInt(source.minorUnits) * parsed.coefficient * BigInt(divisor(targetCurrency));
+  const denominator = BigInt(divisor(source.currency)) * parsed.scale;
+  const rounded = (numerator + denominator / 2n) / denominator;
+  const minorUnits = Number(rounded);
+  if (!Number.isSafeInteger(minorUnits)) throw new Error('Converted amount exceeds safe integer range.');
+  return { minorUnits, currency: targetCurrency };
 }

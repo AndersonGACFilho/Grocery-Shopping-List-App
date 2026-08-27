@@ -113,6 +113,35 @@ export const migrations: Migration[] = [
       await driver.execute(`ALTER TABLE billing_cycles ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'BRL'`);
     },
   },
+  {
+    version: 5,
+    name: '005_purchase_exchange_snapshots',
+    async up(driver: DatabaseDriver): Promise<void> {
+      // Existing currency_code is the original currency on legacy purchases.
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN cycle_currency_code TEXT NOT NULL DEFAULT 'BRL'`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN original_total_in_minor_units INTEGER`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN converted_total_in_minor_units INTEGER`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_conversion_status TEXT NOT NULL DEFAULT 'not_required'`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_unavailable_reason TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_source_currency TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_target_currency TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_reference_date TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_fetched_at TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_provider TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN exchange_rate_source TEXT`);
+      await driver.execute(`UPDATE purchases SET original_total_in_minor_units = total_in_cents WHERE original_total_in_minor_units IS NULL`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS exchange_rates (
+        source_currency TEXT NOT NULL,
+        target_currency TEXT NOT NULL,
+        rate TEXT NOT NULL,
+        reference_date TEXT NOT NULL,
+        fetched_at TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        PRIMARY KEY (source_currency, target_currency)
+      )`);
+    },
+  },
 ];
 
 /**

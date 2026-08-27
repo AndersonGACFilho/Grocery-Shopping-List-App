@@ -16,5 +16,7 @@
   "noSearchResults": "Nenhum produto encontrado.",
   "emptyCart": "Nenhum produto selecionado para compra.",
   "successTitle": "Compra concluída",
-  "successMessage": "Compra finalizada com sucesso!"
+  "successMessage": "Compra finalizada com sucesso!",
+  "purchaseCurrency": "Moeda da compra",
+  "currencyChangeUnavailable": "Não há uma cotação recente disponível para alterar a moeda desta compra."
 }

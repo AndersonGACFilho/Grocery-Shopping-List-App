@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { Product, PurchaseWithItems } from '../../../core/domain/entities';
 import { AppServices } from '../../../app/bootstrap/AppContainer';
 import { calculateItemTotal, calculatePurchaseTotal } from '../../../core/domain/Calculators';
-import { CurrencyCode, MoneyInCents, subtractMoney } from '../../../core/money/Money';
+import { CurrencyCode, DEFAULT_CURRENCY, MoneyInCents, subtractMoney } from '../../../core/money/Money';
 
 export interface DraftItemState {
   readonly productId: string;
@@ -18,11 +18,13 @@ interface PurchaseDraftState {
   purchaseDate: string | null; // null means today
   isFinalizing: boolean;
   error: string | null;
+  currentCurrency: CurrencyCode;
 
   toggleProduct: (product: Product) => void;
   setQuantity: (productId: string, quantity: number) => void;
   setUnitPrice: (productId: string, unitPriceInCents: MoneyInCents) => void;
   setPurchaseDate: (date: string | null) => void;
+  setCurrentCurrency: (currency: CurrencyCode) => void;
   clearDraft: () => void;
   getCurrentPurchaseTotal: () => MoneyInCents;
   getProjectedMetrics: (
@@ -43,13 +45,15 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
   purchaseDate: null,
   isFinalizing: false,
   error: null,
+  currentCurrency: DEFAULT_CURRENCY,
 
   toggleProduct: (product: Product) => {
     const currentMap = new Map(get().items);
     if (currentMap.has(product.id)) {
       currentMap.delete(product.id);
     } else {
-      const initialPrice = product.lastPriceInCents ?? 0;
+      // A price from another currency is not silently relabelled as the active one.
+      const initialPrice = product.lastPriceCurrencyCode && product.lastPriceCurrencyCode !== get().currentCurrency ? 0 : product.lastPriceInCents ?? 0;
       const initialQty = 1;
       const total = calculateItemTotal(initialQty, initialPrice);
       currentMap.set(product.id, {
@@ -97,6 +101,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
   },
 
   setPurchaseDate: (date: string | null) => set({ purchaseDate: date }),
+  setCurrentCurrency: (currency: CurrencyCode) => set({ currentCurrency: currency }),
 
   clearDraft: () => set({ items: new Map(), purchaseDate: null, error: null }),
 

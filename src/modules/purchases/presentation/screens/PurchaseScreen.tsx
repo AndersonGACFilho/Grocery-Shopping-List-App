@@ -30,6 +30,7 @@ import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { Product } from '../../../../core/domain/entities';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
+import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
@@ -41,7 +42,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const navigation = useNavigation();
   const { height: viewportHeight } = useWindowDimensions();
   const { scale: uiScale } = useUiScale();
-  const { currency } = useCurrency();
+  const { currency: defaultCurrency } = useCurrency();
 
   const {
     items,
@@ -52,6 +53,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     getProjectedMetrics,
     finalize,
     isFinalizing,
+    currentCurrency,
+    setCurrentCurrency,
   } = usePurchaseDraftStore();
 
   const { products, loadProducts } = useProductsStore();
@@ -64,6 +67,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
   const [quantityEditor, setQuantityEditor] = useState<{ productId: string; value: number } | null>(null);
   const [keepScrollSpace, setKeepScrollSpace] = useState(false);
+  const [isCurrencyPickerOpen, setIsCurrencyPickerOpen] = useState(false);
+  const [referencePrices, setReferencePrices] = useState<ReadonlyMap<string, number>>(new Map());
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -137,6 +142,33 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   }, [services, loadProducts, loadCategories, loadWallet]);
 
   useEffect(() => {
+    if (items.size === 0) setCurrentCurrency(defaultCurrency);
+  }, [defaultCurrency, items.size, setCurrentCurrency]);
+
+  useEffect(() => {
+    let active = true;
+    const resolveReferences = async () => {
+      const converted = new Map<string, number>();
+      for (const product of products) {
+        if (product.lastPriceInCents == null) continue;
+        const source = product.lastPriceCurrencyCode ?? currentCurrency;
+        if (source === currentCurrency) {
+          converted.set(product.id, product.lastPriceInCents);
+          continue;
+        }
+        const result = await services.changePurchaseCurrencyUseCase.execute(
+          [{ productId: product.id, unitPriceInCents: product.lastPriceInCents }], source, currentCurrency,
+        );
+        const value = result?.get(product.id);
+        if (value != null) converted.set(product.id, value);
+      }
+      if (active) setReferencePrices(converted);
+    };
+    void resolveReferences();
+    return () => { active = false; };
+  }, [products, currentCurrency, services]);
+
+  useEffect(() => {
     if (expandedProductId && !items.has(expandedProductId)) setExpandedProductId(null);
   }, [expandedProductId, items]);
 
@@ -176,12 +208,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
 
   const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;
   const alreadySpent = summary?.totalSpentInCents ?? 0;
+  const cycleCurrency = currentCycle?.currencyCode ?? defaultCurrency;
 
   const {
     currentPurchaseTotalInCents,
     projectedCycleTotalInCents,
     projectedRemainingBudgetInCents,
-  } = getProjectedMetrics(cycleBudget, alreadySpent);
+  } = getProjectedMetrics(cycleBudget, currentCurrency === cycleCurrency ? alreadySpent : 0);
 
   // Group products by Category into SectionList format
   const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
@@ -226,7 +259,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
 
   const handleFinalize = async () => {
     try {
-      await finalize(services, currency);
+      await finalize(services, currentCurrency);
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);
@@ -247,11 +280,31 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     }
   };
 
+  const handlePickCurrency = async (next: CurrencyCode) => {
+    if (next === currentCurrency) {
+      setIsCurrencyPickerOpen(false);
+      return;
+    }
+    const converted = await services.changePurchaseCurrencyUseCase.execute(
+      Array.from(items.values()).map((item) => ({ productId: item.productId, unitPriceInCents: item.unitPriceInCents })),
+      currentCurrency,
+      next,
+    );
+    if (!converted) {
+      setFeedback({ title: t('feedback.errorTitle', { ns: 'common' }), message: t('currencyChangeUnavailable', { ns: 'purchase' }), variant: 'error' });
+      return;
+    }
+    converted.forEach((price, productId) => setUnitPrice(productId, price));
+    setCurrentCurrency(next);
+    setIsCurrencyPickerOpen(false);
+  };
+
   const renderProductRow = (item: Product, sectionIndex: number, itemIndex: number) => {
     const draftItem = items.get(item.id);
     const isSelected = !!draftItem;
     const priceField = `${item.id}:price`;
     const isExpanded = expandedProductId === item.id;
+    const referencePrice = referencePrices.get(item.id);
 
     const handleProductPress = () => {
       setExpandedProductId((current) => current === item.id ? null : item.id);
@@ -279,10 +332,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.productName, isSelected && styles.productNameSelected]}>
                 {item.name}
               </Text>
-              {item.lastPriceInCents != null && !(isSelected && !isExpanded) && (
+              {referencePrice != null && !(isSelected && !isExpanded) && (
                 <Text numberOfLines={1} ellipsizeMode="tail" style={styles.lastPriceHint}>
                   {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
-                  <MoneyText cents={item.lastPriceInCents} variant="neutral" style={styles.inlineMoney} />
+                  <MoneyText cents={referencePrice} currency={currentCurrency} variant="neutral" style={styles.inlineMoney} />
                 </Text>
               )}
             </View>
@@ -290,6 +343,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             {draftItem && (
               <MoneyText
                 cents={draftItem.itemTotalInCents}
+                currency={currentCurrency}
                 variant="spent"
                 style={styles.itemTotalText}
               />
@@ -300,7 +354,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         {draftItem && !isExpanded && (
           <View style={styles.compactItemSummary}>
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactItemDetails}>
-              {draftItem.quantity} × <MoneyText cents={draftItem.unitPriceInCents} variant="neutral" style={styles.inlineMoney} />
+              {draftItem.quantity} × <MoneyText cents={draftItem.unitPriceInCents} currency={currentCurrency} variant="neutral" style={styles.inlineMoney} />
             </Text>
           </View>
         )}
@@ -326,7 +380,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <AppCurrencyInput
                 ref={(input) => { inputRefs.current[priceField] = input; }}
                 valueInCents={draftItem.unitPriceInCents}
-                currency={currency}
+                currency={currentCurrency}
                 locale={i18n.language}
                 onChangeCents={(cents) => setUnitPrice(item.id, cents)}
                 onFocus={() => focusNumericInput(priceField, sectionIndex, itemIndex)}
@@ -353,6 +407,11 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           ) : undefined
         }
       />
+
+      <TouchableOpacity style={styles.currencyPicker} onPress={() => setIsCurrencyPickerOpen(true)} accessibilityRole="button">
+        <Text style={styles.currencyPickerLabel}>{t('purchaseCurrency', { ns: 'purchase' })}</Text>
+        <Text style={styles.currencyPickerValue}>{`${currentCurrency} — ${CURRENCY_METADATA[currentCurrency].symbol}`}</Text>
+      </TouchableOpacity>
 
       {products.length > 0 && (
         <View style={styles.searchContainer}>
@@ -418,6 +477,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.footerLabel}>{t('currentPurchase', { ns: 'purchase' })}</Text>
             <MoneyText
               cents={currentPurchaseTotalInCents}
+              currency={currentCurrency}
               variant="spent"
               style={styles.footerBigTotal}
               numberOfLines={1}
@@ -433,6 +493,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             </Text>
             <MoneyText
               cents={projectedRemainingBudgetInCents}
+              currency={cycleCurrency}
               variant="remaining"
               style={styles.remainingBalanceValue}
               numberOfLines={1}
@@ -476,11 +537,11 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           </View>
           <View style={styles.confirmRow}>
             <Text style={styles.confirmLabel}>{t('currentPurchase', { ns: 'purchase' })}:</Text>
-            <MoneyText cents={currentPurchaseTotalInCents} variant="spent" />
+            <MoneyText cents={currentPurchaseTotalInCents} currency={currentCurrency} variant="spent" />
           </View>
           <View style={styles.confirmRow}>
             <Text style={styles.confirmLabel}>{t('projectedCycleTotal', { ns: 'purchase' })}:</Text>
-            <MoneyText cents={projectedCycleTotalInCents} variant="default" />
+            <MoneyText cents={projectedCycleTotalInCents} currency={cycleCurrency} variant="default" />
           </View>
         </View>
 
@@ -507,6 +568,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         closeLabel={t('actions.close', { ns: 'common' })}
         onClose={() => setFeedback(null)}
       />
+      <AppModal visible={isCurrencyPickerOpen} title={t('purchaseCurrency', { ns: 'purchase' })} onClose={() => setIsCurrencyPickerOpen(false)}>
+        {(Object.keys(CURRENCY_METADATA) as CurrencyCode[]).map((code) => (
+          <TouchableOpacity key={code} style={styles.currencyOption} onPress={() => { void handlePickCurrency(code); }}>
+            <Text style={styles.currencyOptionText}>{`${CURRENCY_METADATA[code].name} — ${code} — ${CURRENCY_METADATA[code].symbol}`}</Text>
+          </TouchableOpacity>
+        ))}
+      </AppModal>
     </View>
   );
 };
@@ -516,6 +584,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  currencyPicker: {
+    marginHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  currencyPickerLabel: { ...theme.typography.caption, color: theme.colors.textSecondary },
+  currencyPickerValue: { ...theme.typography.captionMedium, color: theme.colors.primaryDark },
+  currencyOption: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: theme.colors.borderLight },
+  currencyOptionText: { ...theme.typography.body, color: theme.colors.textPrimary },
   clearBtn: {
     padding: theme.spacing.xs,
   },

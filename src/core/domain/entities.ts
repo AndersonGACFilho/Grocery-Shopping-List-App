@@ -1,4 +1,5 @@
 import { CurrencyCode, MoneyInCents } from '../money/Money';
+import { ExchangeConversionStatus, ExchangeRateSnapshot, ExchangeUnavailableReason } from '../exchange/ExchangeRate';
 
 export interface Wallet {
   readonly id: string;
@@ -48,6 +49,15 @@ export interface Purchase {
   readonly totalInCents: MoneyInCents;
   /** Currency captured at finalization; absent on legacy backups means BRL. */
   readonly currencyCode?: CurrencyCode;
+  /** Immutable original purchase currency; `currencyCode` is retained for legacy data. */
+  readonly originalCurrency?: CurrencyCode;
+  readonly originalTotalInMinorUnits?: MoneyInCents;
+  /** Immutable cycle currency captured at finalization. */
+  readonly cycleCurrency?: CurrencyCode;
+  readonly convertedTotalInMinorUnits?: MoneyInCents | null;
+  readonly exchangeConversionStatus?: ExchangeConversionStatus;
+  readonly exchangeUnavailableReason?: ExchangeUnavailableReason | null;
+  readonly exchangeRateSnapshot?: ExchangeRateSnapshot | null;
   readonly createdAt: string;
 }
 
@@ -95,6 +105,7 @@ export interface AggregatedCategorySummary {
 
 export interface CycleSummary {
   readonly cycle: BillingCycle;
+  readonly purchases?: ReadonlyArray<PurchaseWithItems>;
   readonly totalSpentInCents: MoneyInCents;
   readonly remainingBudgetInCents: MoneyInCents; // can be negative when exceeded
   readonly percentageUsed: number;
@@ -106,5 +117,10 @@ export interface CycleSummary {
   readonly currencyTotals?: ReadonlyArray<{
     readonly currencyCode: CurrencyCode;
     readonly totalSpentInCents: MoneyInCents;
+  }>;
+  readonly hasPartialConversion?: boolean;
+  readonly unconvertedTotals?: ReadonlyArray<{
+    readonly currencyCode: CurrencyCode;
+    readonly totalInCents: MoneyInCents;
   }>;
 }

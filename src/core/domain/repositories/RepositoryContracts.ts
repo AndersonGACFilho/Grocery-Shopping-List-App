@@ -7,6 +7,7 @@ import {
   ProductOccurrence,
 } from '../entities';
 import { CurrencyCode } from '../../money/Money';
+import { ExchangeRateRepository } from '../../exchange/ExchangeRate';
 
 export interface WalletRepository {
   getWallet(): Promise<Wallet | null>;
@@ -47,4 +48,7 @@ export interface PurchaseRepository {
   deletePurchase(id: string): Promise<void>;
   deletePurchaseItem(purchaseId: string, productId: string): Promise<void>;
   getProductPriceHistory(productId: string): Promise<ProductOccurrence[]>;
+  updateExchangeConversion(purchaseId: string, purchase: PurchaseWithItems): Promise<void>;
 }
+
+export type { ExchangeRateRepository };

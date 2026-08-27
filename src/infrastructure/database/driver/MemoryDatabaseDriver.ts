@@ -92,6 +92,19 @@ export class MemoryDatabaseDriver implements DatabaseDriver {
       const table = this.tables.get(tableName);
       if (!table) return;
 
+      // Migration backfill: copy an existing column into a newly added column.
+      const copyMatch = /^([a-zA-Z0-9_]+)\s*=\s*([a-zA-Z0-9_]+)$/i.exec(setClause);
+      const nullWhereMatch = /^([a-zA-Z0-9_]+)\s+IS\s+NULL$/i.exec(whereClause ?? '');
+      if (copyMatch && nullWhereMatch) {
+        const destination = copyMatch[1]!.toLowerCase();
+        const source = copyMatch[2]!.toLowerCase();
+        const nullable = nullWhereMatch[1]!.toLowerCase();
+        for (const [id, row] of table.entries()) {
+          if (row[nullable] == null) table.set(id, { ...row, [destination]: row[source] });
+        }
+        return;
+      }
+
       const setAssignments = setClause.split(',').map((s) => s.trim());
 
       for (const [id, row] of Array.from(table.entries())) {

@@ -14,7 +14,32 @@ import {
   ProductOccurrence,
 } from '../../../core/domain/entities';
 import { CurrencyCode } from '../../../core/money/Money';
+import { ExchangeConversionStatus, ExchangeRateSnapshot, ExchangeUnavailableReason } from '../../../core/exchange/ExchangeRate';
 import { DatabaseDriver } from '../driver/DatabaseDriver';
+
+type PurchaseRow = {
+  id: string; cycle_id: string; purchase_date: string; purchase_time: string;
+  source_instance_id?: string | null; total_in_cents: number; currency_code?: string | null; created_at: string;
+  cycle_currency_code?: string | null; original_total_in_minor_units?: number | null;
+  converted_total_in_minor_units?: number | null; exchange_conversion_status?: string | null;
+  exchange_unavailable_reason?: string | null; exchange_rate?: string | null;
+  exchange_rate_source_currency?: string | null; exchange_rate_target_currency?: string | null;
+  exchange_rate_reference_date?: string | null; exchange_rate_fetched_at?: string | null;
+  exchange_rate_provider?: string | null; exchange_rate_source?: string | null;
+};
+
+function exchangeSnapshotFromRow(row: PurchaseRow): ExchangeRateSnapshot | null {
+  if (!row.exchange_rate || !row.exchange_rate_source_currency || !row.exchange_rate_target_currency || !row.exchange_rate_reference_date || !row.exchange_rate_fetched_at || !row.exchange_rate_provider) return null;
+  return {
+    sourceCurrency: row.exchange_rate_source_currency as CurrencyCode,
+    targetCurrency: row.exchange_rate_target_currency as CurrencyCode,
+    rate: row.exchange_rate,
+    referenceDate: row.exchange_rate_reference_date,
+    fetchedAt: row.exchange_rate_fetched_at,
+    provider: row.exchange_rate_provider,
+    source: row.exchange_rate_source === 'cache' ? 'cache' : 'remote',
+  };
+}
 
 // ==================== Wallet Repository ====================
 export class SqliteWalletRepository implements WalletRepository {
@@ -290,16 +315,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
   constructor(private driver: DatabaseDriver) {}
 
   async getPurchasesByCycleId(cycleId: string): Promise<PurchaseWithItems[]> {
-    const purchaseRows = await this.driver.query<{
-      id: string;
-      cycle_id: string;
-      purchase_date: string;
-      purchase_time: string;
-      source_instance_id?: string | null;
-      total_in_cents: number;
-      currency_code?: string | null;
-      created_at: string;
-    }>('SELECT * FROM purchases WHERE cycle_id = ? ORDER BY purchase_date DESC, purchase_time DESC', [cycleId]);
+    const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases WHERE cycle_id = ? ORDER BY purchase_date DESC, purchase_time DESC', [cycleId]);
 
     const result: PurchaseWithItems[] = [];
 
@@ -321,6 +337,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         sourceInstanceId: p.source_instance_id ?? null,
         totalInCents: p.total_in_cents,
         currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
+        originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
+        originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
+        cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
+        convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
+        exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
+        exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
+        exchangeRateSnapshot: exchangeSnapshotFromRow(p),
         createdAt: p.created_at,
         items: itemRows.map((i) => ({
           id: i.id,
@@ -337,16 +360,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
   }
 
   async getAllPurchases(): Promise<PurchaseWithItems[]> {
-    const purchaseRows = await this.driver.query<{
-      id: string;
-      cycle_id: string;
-      purchase_date: string;
-      purchase_time: string;
-      source_instance_id?: string | null;
-      total_in_cents: number;
-      currency_code?: string | null;
-      created_at: string;
-    }>('SELECT * FROM purchases ORDER BY purchase_date DESC, purchase_time DESC');
+    const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases ORDER BY purchase_date DESC, purchase_time DESC');
 
     const result: PurchaseWithItems[] = [];
 
@@ -368,6 +382,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         sourceInstanceId: p.source_instance_id ?? null,
         totalInCents: p.total_in_cents,
         currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
+        originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
+        originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
+        cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
+        convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
+        exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
+        exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
+        exchangeRateSnapshot: exchangeSnapshotFromRow(p),
         createdAt: p.created_at,
         items: itemRows.map((i) => ({
           id: i.id,
@@ -384,16 +405,7 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
   }
 
   async getPurchaseById(id: string): Promise<PurchaseWithItems | null> {
-    const purchaseRows = await this.driver.query<{
-      id: string;
-      cycle_id: string;
-      purchase_date: string;
-      purchase_time: string;
-      source_instance_id?: string | null;
-      total_in_cents: number;
-      currency_code?: string | null;
-      created_at: string;
-    }>('SELECT * FROM purchases WHERE id = ?', [id]);
+    const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases WHERE id = ?', [id]);
 
     if (purchaseRows.length === 0 || !purchaseRows[0]) return null;
     const p = purchaseRows[0];
@@ -415,6 +427,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       sourceInstanceId: p.source_instance_id ?? null,
       totalInCents: p.total_in_cents,
       currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
+      originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
+      originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
+      cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
+      convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
+      exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
+      exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
+      exchangeRateSnapshot: exchangeSnapshotFromRow(p),
       createdAt: p.created_at,
       items: itemRows.map((i) => ({
         id: i.id,
@@ -433,9 +452,10 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
   }
 
   async savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void> {
+    const snapshot = purchase.exchangeRateSnapshot;
     await this.driver.execute(
-      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, currency_code, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, currency_code, cycle_currency_code, original_total_in_minor_units, converted_total_in_minor_units, exchange_conversion_status, exchange_unavailable_reason, exchange_rate, exchange_rate_source_currency, exchange_rate_target_currency, exchange_rate_reference_date, exchange_rate_fetched_at, exchange_rate_provider, exchange_rate_source, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         purchase.id,
         purchase.cycleId,
@@ -443,7 +463,19 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         purchase.purchaseTime,
         purchase.sourceInstanceId ?? null,
         purchase.totalInCents,
-        purchase.currencyCode ?? 'BRL',
+        purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL',
+        purchase.cycleCurrency ?? 'BRL',
+        purchase.originalTotalInMinorUnits ?? purchase.totalInCents,
+        purchase.convertedTotalInMinorUnits ?? null,
+        purchase.exchangeConversionStatus ?? 'not_required',
+        purchase.exchangeUnavailableReason ?? null,
+        snapshot?.rate ?? null,
+        snapshot?.sourceCurrency ?? null,
+        snapshot?.targetCurrency ?? null,
+        snapshot?.referenceDate ?? null,
+        snapshot?.fetchedAt ?? null,
+        snapshot?.provider ?? null,
+        snapshot?.source ?? null,
         purchase.createdAt,
       ]
     );
@@ -541,5 +573,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
       if (cmp !== 0) return cmp;
       return b.purchaseTime.localeCompare(a.purchaseTime);
     });
+  }
+
+  async updateExchangeConversion(purchaseId: string, purchase: PurchaseWithItems): Promise<void> {
+    const snapshot = purchase.exchangeRateSnapshot;
+    await this.driver.execute(
+      `UPDATE purchases SET cycle_currency_code = ?, original_total_in_minor_units = ?, converted_total_in_minor_units = ?, exchange_conversion_status = ?, exchange_unavailable_reason = ?, exchange_rate = ?, exchange_rate_source_currency = ?, exchange_rate_target_currency = ?, exchange_rate_reference_date = ?, exchange_rate_fetched_at = ?, exchange_rate_provider = ?, exchange_rate_source = ? WHERE id = ?`,
+      [purchase.cycleCurrency ?? 'BRL', purchase.originalTotalInMinorUnits ?? purchase.totalInCents, purchase.convertedTotalInMinorUnits ?? null, purchase.exchangeConversionStatus ?? 'not_required', purchase.exchangeUnavailableReason ?? null, snapshot?.rate ?? null, snapshot?.sourceCurrency ?? null, snapshot?.targetCurrency ?? null, snapshot?.referenceDate ?? null, snapshot?.fetchedAt ?? null, snapshot?.provider ?? null, snapshot?.source ?? null, purchaseId],
+    );
   }
 }

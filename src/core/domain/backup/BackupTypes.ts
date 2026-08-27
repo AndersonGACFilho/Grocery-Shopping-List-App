@@ -1,7 +1,7 @@
 import { Category, Product, PurchaseWithItems } from '../entities';
 import { CurrencyCode, MoneyInCents } from '../../money/Money';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 3;
 
 export interface BackupMetadata {
   readonly schemaVersion: number;
@@ -11,6 +11,7 @@ export interface BackupMetadata {
 }
 
 export interface BackupData extends BackupMetadata {
+  readonly defaultCurrency?: CurrencyCode;
   readonly categories: ReadonlyArray<Category>;
   readonly products: ReadonlyArray<Product>;
   readonly purchases: ReadonlyArray<PurchaseWithItems>;

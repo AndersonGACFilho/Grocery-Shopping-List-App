@@ -96,6 +96,18 @@ export class XlsxCycleExporter {
             'Purchase Time': occ.purchaseTime,
             'Item Total': formatMoney(occ.itemTotalInCents, locale, (occ.currencyCode ?? 'BRL') as CurrencyCode),
             'Purchase UUID': occ.purchaseId,
+            'Original Currency': occ.currencyCode ?? 'BRL',
+            'Converted Value': (() => {
+              const purchase = summary.purchases?.find((entry) => entry.id === occ.purchaseId);
+              return purchase?.convertedTotalInMinorUnits != null
+                ? formatMoney(purchase.convertedTotalInMinorUnits, locale, purchase.cycleCurrency ?? summary.cycle.currencyCode ?? 'BRL')
+                : '';
+            })(),
+            'Cycle Currency': summary.purchases?.find((entry) => entry.id === occ.purchaseId)?.cycleCurrency ?? summary.cycle.currencyCode ?? 'BRL',
+            'Exchange Rate': summary.purchases?.find((entry) => entry.id === occ.purchaseId)?.exchangeRateSnapshot?.rate ?? '',
+            'Exchange Provider': summary.purchases?.find((entry) => entry.id === occ.purchaseId)?.exchangeRateSnapshot?.provider ?? '',
+            'Exchange Reference Date': summary.purchases?.find((entry) => entry.id === occ.purchaseId)?.exchangeRateSnapshot?.referenceDate ?? '',
+            'Conversion Status': summary.purchases?.find((entry) => entry.id === occ.purchaseId)?.exchangeConversionStatus ?? 'not_required',
           });
         }
       }
