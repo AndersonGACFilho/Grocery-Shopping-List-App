@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, Text } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View, Text } from 'react-native';
 import { AppServices, createAppServices } from '../bootstrap/AppContainer';
 import { theme } from '../../shared/theme/theme';
 import i18n from '../i18n/i18n';
 
 const AppServicesContext = createContext<AppServices | null>(null);
+const MINIMUM_SPLASH_DURATION_MS = 900;
 
 export interface AppServicesProviderProps {
   readonly children: React.ReactNode;
@@ -26,8 +27,12 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
     }
 
     let mounted = true;
-    createAppServices()
-      .then(async (srv) => {
+    const minimumSplashDuration = new Promise<void>((resolve) => {
+      setTimeout(resolve, MINIMUM_SPLASH_DURATION_MS);
+    });
+
+    Promise.all([createAppServices(), minimumSplashDuration])
+      .then(async ([srv]) => {
         if (!mounted) return;
         // Initialize default categories on first boot
         await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
@@ -47,7 +52,20 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
   if (isInitializing || !services) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Image
+          source={require('../../assets/app-icon.png')}
+          style={styles.loadingIcon}
+          resizeMode="contain"
+          accessibilityRole="image"
+          accessibilityLabel="Yur Market"
+        />
+        <Text style={styles.appName}>Yur Market</Text>
+        <ActivityIndicator
+          size="large"
+          color={theme.colors.primary}
+          style={styles.loadingIndicator}
+          accessibilityLabel="Carregando aplicativo"
+        />
         <Text style={styles.loadingText}>Iniciando aplicativo offline...</Text>
       </View>
     );
@@ -75,6 +93,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: theme.spacing.lg,
+  },
+  loadingIcon: {
+    width: 168,
+    height: 168,
+    marginBottom: theme.spacing.md,
+  },
+  loadingIndicator: {
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  appName: {
+    color: theme.colors.textPrimary,
+    ...theme.typography.h2,
   },
   loadingText: {
     marginTop: theme.spacing.md,

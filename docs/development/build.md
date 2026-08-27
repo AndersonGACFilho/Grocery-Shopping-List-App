@@ -6,7 +6,7 @@ npx react-native run-android
 ```
 
 ## 2. Generating Release APK
-To build a standalone release APK for direct installation on Android devices:
+Use the release variant for a standalone APK. It embeds the JavaScript bundle and does not require Metro:
 
 ```bash
 # Navigate to android folder
@@ -46,9 +46,9 @@ Generated APKs and Gradle output are intentionally ignored by Git.
 The compiled APK runs completely offline without requiring internet access, remote backend connections, or cloud authentication.
 
 ## 5. Continuous Integration (GitHub Actions)
-The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It first completes the `lint` job, then installs dependencies, runs Jest, installs the Android SDK/NDK versions used by the project, builds `assembleDebug`, and uploads `app-debug.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
+The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It first completes the `lint` job, then installs dependencies, runs Jest, installs the Android SDK/NDK versions used by the project, builds `assembleRelease`, and uploads `app-release.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
 
-The workflow generates a debug APK so no signing key is stored in GitHub. A store-ready release APK requires a protected Android keystore and GitHub Actions secrets.
+The workflow generates a temporary debug keystore on the runner when needed, so no signing key is stored in GitHub. For Play Store distribution, replace it with a protected release keystore and GitHub Actions secrets.
 
 For Metro connection errors, missing devices, or port 8081 conflicts, see [Android / ADB Troubleshooting](android-adb-troubleshooting.md).
 
