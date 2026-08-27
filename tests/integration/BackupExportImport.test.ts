@@ -52,7 +52,7 @@ describe('JsonBackupExporter & Importer (Integration)', () => {
       LocalDate.of(2026, 8, 26)
     );
 
-    expect(exportResult.filename).toBe('grocery-backup_2026-08-26.json');
+    expect(exportResult.filename).toBe('yur-market-backup_2026-08-26.json');
     expect(exportResult.data.schemaVersion).toBe(2);
 
     const importedData = importer.parseAndValidate(exportResult.jsonString);
@@ -62,6 +62,9 @@ describe('JsonBackupExporter & Importer (Integration)', () => {
     expect(importedData.purchases[0]?.id).toBe('550e8400-e29b-41d4-a716-446655440000');
     expect(importedData.purchases[0]?.items[0]?.quantity).toBe(1);
     expect(importedData.purchases[0]?.items[0]?.unitPriceInCents).toBe(990);
+    // Purchase items are the immutable product price history.
+    expect(importedData.purchases[0]?.items[0]?.productId).toBe('prod-1');
+    expect(importedData.products[0]?.lastPriceInCents).toBe(990);
   });
 
   it('normalizes schema v1 purchases without currency to BRL', () => {

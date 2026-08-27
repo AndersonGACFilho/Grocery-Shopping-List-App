@@ -1,5 +1,5 @@
 import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
-import { MemoryDatabaseDriver } from '../../infrastructure/database/driver/MemoryDatabaseDriver';
+import { PersistentSqliteDriver } from '../../infrastructure/database/driver/PersistentSqliteDriver';
 import { runMigrations } from '../../infrastructure/database/migrations/migrations';
 import {
   SqliteWalletRepository,
@@ -92,7 +92,9 @@ export async function createAppServices(
   customDriver?: DatabaseDriver,
   customClock?: AppClock
 ): Promise<AppServices> {
-  const driver = customDriver ?? new MemoryDatabaseDriver();
+  // Tests provide MemoryDatabaseDriver explicitly. The installed mobile app uses
+  // the app-private SQLite file, which Android retains during in-place updates.
+  const driver = customDriver ?? await PersistentSqliteDriver.open();
   const clock = customClock ?? new SystemClock();
 
   // Run migrations

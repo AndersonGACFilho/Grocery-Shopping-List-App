@@ -9,7 +9,7 @@
 ## 2. Quickstart Setup
 ```bash
 # 1. Clone or open the repository
-cd ShoppingListApp
+cd YurMarket
 
 # 2. Install dependencies with exact compatibility
 npm install --legacy-peer-deps

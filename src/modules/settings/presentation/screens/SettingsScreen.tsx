@@ -259,7 +259,7 @@ export const SettingsScreen: React.FC = () => {
         <AppCard>
           <Text style={styles.sectionTitle}>{t('backupSection', { ns: 'settings' })}</Text>
           <Text style={styles.sectionSubtitle}>
-            Transfira dados entre dispositivos sem internet ou crie cópias de segurança locais.
+            {t('backupHint', { ns: 'settings' })}
           </Text>
 
           <View style={styles.backupActionsRow}>

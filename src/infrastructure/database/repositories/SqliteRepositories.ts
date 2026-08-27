@@ -483,13 +483,25 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         'DELETE FROM purchase_items WHERE purchase_id = ? AND product_id = ?',
         [purchaseId, productId]
       );
-      const remaining = await transaction.query<{ id: string }>(
-        'SELECT id FROM purchase_items WHERE purchase_id = ?',
+      const remaining = await transaction.query<{ id: string; total_in_cents: number }>(
+        'SELECT id, total_in_cents FROM purchase_items WHERE purchase_id = ?',
         [purchaseId]
       );
       if (remaining.length === 0) {
         await transaction.execute('DELETE FROM purchases WHERE id = ?', [purchaseId]);
+        return;
       }
+
+      // The purchase total is denormalized for fast history queries; keep it
+      // consistent with its remaining items before committing the deletion.
+      const updatedTotalInCents = remaining.reduce(
+        (total, item) => total + item.total_in_cents,
+        0,
+      );
+      await transaction.execute(
+        'UPDATE purchases SET total_in_cents = ? WHERE id = ?',
+        [updatedTotalInCents, purchaseId],
+      );
     });
   }
 

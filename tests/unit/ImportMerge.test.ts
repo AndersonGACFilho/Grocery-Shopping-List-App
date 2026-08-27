@@ -121,6 +121,10 @@ describe('Import & Backup Merge (Domain Services)', () => {
       // Purchase date 18/08 with localCycleStartDay 10 belongs to cycle 2026-08-10 -> 2026-09-09
       expect(plan.purchasesToInsert.length).toBe(1);
       expect(plan.purchasesToInsert[0]!.cycleId).toBe('cycle_2026-08-10_2026-09-09');
+      expect(plan.purchasesToInsert[0]!.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ productId: 'prod-foreign-1', unitPriceInCents: 1200 }),
+        expect.objectContaining({ productId: 'prod-foreign-2', unitPriceInCents: 2500 }),
+      ]));
       expect(plan.affectedCycleIds).toEqual(['cycle_2026-08-10_2026-09-09']);
 
       // Preview calculations

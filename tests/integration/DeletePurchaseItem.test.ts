@@ -20,7 +20,9 @@ describe('DeletePurchaseItemUseCase', () => {
     const useCase = new DeletePurchaseItemUseCase(repository);
 
     await useCase.execute('purchase-1', 'product-1');
-    expect((await repository.getPurchaseById('purchase-1'))?.items).toHaveLength(1);
+    const purchaseAfterPartialDeletion = await repository.getPurchaseById('purchase-1');
+    expect(purchaseAfterPartialDeletion?.items).toHaveLength(1);
+    expect(purchaseAfterPartialDeletion?.totalInCents).toBe(200);
 
     await useCase.execute('purchase-1', 'product-2');
     expect(await repository.getPurchaseById('purchase-1')).toBeNull();

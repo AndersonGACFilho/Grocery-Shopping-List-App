@@ -1,0 +1,98 @@
+# Android updates without data loss
+
+Yur Market stores application data in the app-private SQLite file
+`yur_market.db`. Android retains app-private files when a new APK is installed
+over an existing Yur Market installation with the same `applicationId`
+(`com.yurmarket`). Do not uninstall the app before updating.
+
+## Release identity and versioning
+
+- `applicationId` and Android namespace are permanent: `com.yurmarket`.
+- Android release `versionCode` is currently **2** and must increase for every
+  distributed update.
+- `versionName` is currently `1.1.0` and follows semantic versioning.
+
+## Permanent release signing key
+
+Every distributable APK must use the same release key. The private keystore is
+never committed. Local configuration lives in the ignored file
+`android/keystore.properties` and the keystore is also ignored.
+
+```properties
+storeFile=release.keystore
+storePassword=***
+keyAlias=***
+keyPassword=***
+```
+
+GitHub Actions reconstructs `android/release.keystore` only from these secrets:
+
+- `RELEASE_KEYSTORE_BASE64` — Base64 encoding of the permanent keystore;
+- `RELEASE_STORE_PASSWORD`;
+- `RELEASE_KEY_ALIAS`;
+- `RELEASE_KEY_PASSWORD`.
+
+The release build fails when any signing value is missing. It never creates a
+replacement key and never falls back to debug signing.
+
+To prepare the keystore secret without exposing it in a shell history:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('android/release.keystore'))
+```
+
+Store the resulting value only in the GitHub secret, not in a repository file.
+
+## SQLite migration policy
+
+`schema_migrations` records every successful migration. All pending migrations
+run sequentially, one transaction per migration; a failed migration is rolled
+back and the database is not reset or deleted.
+
+Current schema version: **4**.
+
+1. `001_initial_schema` — wallets, cycles, categories, products, purchases and items.
+2. `002_purchase_currency` — adds `purchases.currency_code`, defaulting legacy records to BRL.
+3. `003_product_price_currency` — adds the product price currency.
+4. `004_wallet_cycle_currency` — adds currency snapshots to wallets and cycles.
+
+All migrations are additive. No production path drops a table, deletes the
+database, or recreates user data. `MoneyInCents` fields remain integer cents.
+The JSON backup feature remains available as an additional precaution, but an
+ordinary APK update does not require exporting or importing data.
+
+## One-time recovery from legacy memory-only builds
+
+Builds released before version `1.1.0` created an in-memory driver at startup;
+they did not persist data to SQLite. No APK can recover state that was only in
+the old process memory after Android stops that process. If a legacy build is
+still open and has important data, export its JSON backup **before** installing
+Yur Market, then import it once in the new app.
+
+## Migration from the former Shopping List package
+
+The former package identifier was `com.shoppinglistapp`. Android treats
+`com.yurmarket` as a distinct application, so it cannot access the former
+package's private SQLite database directly. Before installing Yur Market for
+the first time, use the old app's **Export products & history** action. Then
+install Yur Market and use **Import products & history**. The JSON includes
+the product catalog, categories, every purchase item, and therefore each
+product's complete price history.
+
+## Device verification procedure
+
+1. Install the prior APK and create products, categories, a wallet budget and
+   purchases.
+2. Build the newer APK with the same permanent signing key.
+3. Install it without uninstalling:
+
+   ```powershell
+   adb install -r android/app/build/outputs/apk/release/app-release.apk
+   ```
+
+4. Open Yur Market and verify the same products, categories, cycles, purchase
+   history, monetary values, language, currency and interface scale are still
+   present.
+
+If `adb install -r` reports a signature mismatch, stop: the APK was not built
+with the same release key and must not be distributed as an update.

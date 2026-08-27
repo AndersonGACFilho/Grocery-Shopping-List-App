@@ -1,4 +1,4 @@
-package com.shoppinglistapp
+package com.yurmarket
 
 import android.app.Application
 import com.facebook.react.PackageList

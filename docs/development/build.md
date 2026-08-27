@@ -48,7 +48,11 @@ The compiled APK runs completely offline without requiring internet access, remo
 ## 5. Continuous Integration (GitHub Actions)
 The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It first completes the `lint` job, then installs dependencies, runs Jest, installs the Android SDK/NDK versions used by the project, builds `assembleRelease`, and uploads `app-release.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
 
-The workflow generates a temporary debug keystore on the runner when needed, so no signing key is stored in GitHub. For Play Store distribution, replace it with a protected release keystore and GitHub Actions secrets.
+The workflow requires the permanent protected release keystore configured in
+the repository secrets. It never generates a temporary signing key and refuses
+to build a distributable release APK when the secrets are absent. See
+[Android updates without data loss](android-updates.md) for the secret names,
+versioning policy and the `adb install -r` verification procedure.
 
 For Metro connection errors, missing devices, or port 8081 conflicts, see [Android / ADB Troubleshooting](android-adb-troubleshooting.md).
 

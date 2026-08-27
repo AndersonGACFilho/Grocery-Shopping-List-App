@@ -41,6 +41,23 @@ export class MemoryDatabaseDriver implements DatabaseDriver {
       return;
     }
 
+    // Handle additive schema migrations used by the production SQLite driver.
+    const alterTableMatch = /^ALTER TABLE ([a-zA-Z0-9_]+) ADD COLUMN ([a-zA-Z0-9_]+)(?: .+)?$/i.exec(trimmed);
+    if (alterTableMatch) {
+      const tableName = alterTableMatch[1]!.toLowerCase();
+      const columnName = alterTableMatch[2]!.toLowerCase();
+      const defaultMatch = /\bDEFAULT\s+'([^']*)'/i.exec(trimmed);
+      const table = this.tables.get(tableName);
+      if (!table) return;
+
+      for (const [id, row] of table.entries()) {
+        if (!(columnName in row)) {
+          table.set(id, { ...row, [columnName]: defaultMatch?.[1] ?? null });
+        }
+      }
+      return;
+    }
+
     // Handle INSERT OR REPLACE / INSERT INTO
     const insertMatch = /^INSERT (?:OR REPLACE INTO|INTO) ([a-zA-Z0-9_]+) \(([^)]+)\) VALUES \(([^)]+)\)/i.exec(
       trimmed

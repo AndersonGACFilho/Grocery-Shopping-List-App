@@ -118,7 +118,8 @@ export class ExecuteImportUseCase {
           await this.productRepo.updateLastPrice(
             updatedProd.id,
             updatedProd.lastPriceInCents,
-            updatedProd.lastPurchaseDate
+            updatedProd.lastPurchaseDate,
+            updatedProd.lastPriceCurrencyCode ?? undefined
           );
         }
       }

@@ -59,7 +59,7 @@ The phone's React Native developer setting must use the same host and port, for 
 ```powershell
 & $adb -s <SERIAL> reverse --remove-all
 & $adb -s <SERIAL> reverse tcp:8081 tcp:8081
-& $adb -s <SERIAL> shell am force-stop com.shoppinglistapp
+& $adb -s <SERIAL> shell am force-stop com.yurmarket
 ```
 
 Then start Metro and reload the app again. `adb reverse` is required again after changing cables, restarting ADB, or rebooting the phone.

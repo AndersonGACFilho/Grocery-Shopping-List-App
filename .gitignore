@@ -286,6 +286,7 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+android/keystore.properties
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json

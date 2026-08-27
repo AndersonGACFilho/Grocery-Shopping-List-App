@@ -1,5 +1,9 @@
 # Backup Format & Merge Strategy
 
+Each export contains the product catalog, categories, and every purchase item.
+Purchase items are the immutable price history for each product, so importing the
+same JSON restores both products and their complete price history.
+
 ## 1. JSON Backup Specification
 The backup file uses standard JSON with mandatory version tracking:
 

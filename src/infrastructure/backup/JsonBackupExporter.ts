@@ -27,7 +27,7 @@ export class JsonBackupExporter {
     };
 
     const jsonString = JSON.stringify(data, null, 2);
-    const filename = `grocery-backup_${today.toString()}.json`;
+    const filename = `yur-market-backup_${today.toString()}.json`;
 
     return {
       filename,

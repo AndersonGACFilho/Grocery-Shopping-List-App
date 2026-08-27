@@ -2,4 +2,4 @@ import 'react-native-gesture-handler';
 import { AppRegistry } from 'react-native';
 import App from './App';
 
-AppRegistry.registerComponent('ShoppingListApp', () => App);
+AppRegistry.registerComponent('YurMarket', () => App);

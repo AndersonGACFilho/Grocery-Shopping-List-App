@@ -50,25 +50,23 @@ jobs:
         run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
       - name: Install JavaScript dependencies
         run: npm ci
-      - name: Ensure debug keystore
-        working-directory: android/app
+      - name: Restore permanent release keystore
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          test -n "$RELEASE_KEYSTORE_BASE64" || (echo "Missing RELEASE_KEYSTORE_BASE64 secret" && exit 1)
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
+          test -s android/release.keystore || (echo "Release keystore is empty" && exit 1)
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       - name: Run tests
         run: npm test -- --runInBand
       - name: Build standalone release APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+        env:
+          RELEASE_STORE_FILE: release.keystore
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

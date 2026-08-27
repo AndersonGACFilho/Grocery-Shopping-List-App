@@ -23,7 +23,7 @@ import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
-import { AppNumericKeypad } from '../../../../shared/components/AppNumericKeypad';
+import { AppQuantityPicker } from '../../../../shared/components/AppQuantityPicker';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
@@ -307,7 +307,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
 
         {draftItem && isExpanded && (
           <View style={styles.itemControls}>
-            {/* Quantity is edited through a calculator-style keypad, avoiding the system keyboard. */}
+            {/* Quantity is edited with a native wheel, avoiding the system keyboard. */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
               <TouchableOpacity
@@ -452,9 +452,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         />
       </View>}
 
-      <AppNumericKeypad
+      <AppQuantityPicker
         visible={quantityEditor !== null}
-        title={t('labels.quantity', { ns: 'common' })}
         value={quantityEditor?.value ?? 1}
         onClose={() => setQuantityEditor(null)}
         onConfirm={(quantity) => {

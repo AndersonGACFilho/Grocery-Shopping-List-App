@@ -10,7 +10,8 @@ interface UiScaleContextValue {
   readonly setScale: (scale: UiScale) => Promise<void>;
 }
 
-const STORAGE_KEY = '@shopping-list/ui-scale';
+const STORAGE_KEY = '@yur-market/ui-scale';
+const LEGACY_STORAGE_KEY = '@shopping-list/ui-scale';
 const UiScaleContext = createContext<UiScaleContextValue | null>(null);
 
 export const UiScaleProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
@@ -18,10 +19,16 @@ export const UiScaleProvider: React.FC<React.PropsWithChildren> = ({ children })
   const { width, height } = useWindowDimensions();
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((savedScale) => {
+    AsyncStorage.multiGet([STORAGE_KEY, LEGACY_STORAGE_KEY]).then((entries) => {
+      const currentScale = entries.find(([key]) => key === STORAGE_KEY)?.[1] ?? null;
+      const legacyScale = entries.find(([key]) => key === LEGACY_STORAGE_KEY)?.[1] ?? null;
+      const savedScale = currentScale ?? legacyScale;
       const parsedScale = Number(savedScale);
       if (UI_SCALE_OPTIONS.includes(parsedScale as UiScale)) {
         setCurrentScale(parsedScale as UiScale);
+        if (currentScale === null) {
+          void AsyncStorage.setItem(STORAGE_KEY, String(parsedScale));
+        }
       }
     }).catch(() => undefined);
   }, []);

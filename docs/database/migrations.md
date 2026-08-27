@@ -21,7 +21,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 - `004_wallet_cycle_currency`: Snapshots currency on wallets and cycles.
 
 ## Invariant
-Database schema updates must NEVER drop tables or delete user data. Migrations must be additive, backward-compatible, and covered by automated tests.
+Database schema updates must NEVER drop tables or delete user data. Migrations
+run sequentially inside transactions, must be additive and backward-compatible,
+and are covered by v1/v2/v3-to-current upgrade tests. A migration failure is
+propagated to the application; it is never recovered by deleting the database.
 # Migration 002 — Purchase currency
 
 Adds `purchases.currency_code` with default `BRL`. Existing records are
