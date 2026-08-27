@@ -28,9 +28,11 @@ import { MoneyText } from '../../../../shared/components/MoneyText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
-import { Product } from '../../../../core/domain/entities';
+import { PlannedPurchaseItem } from '../../../../core/domain/entities';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
+import { PurchaseCatalogItem, RecentPurchaseProduct } from '../../application/PurchasePlanningUseCases';
+import { matchesPurchaseCatalogSearch } from '../../application/PurchaseCatalogSearch';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
@@ -65,16 +67,18 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
-  const [quantityEditor, setQuantityEditor] = useState<{ productId: string; value: number } | null>(null);
+  const [quantityEditor, setQuantityEditor] = useState<{ item: PurchaseCatalogItem; value: number } | null>(null);
   const [keepScrollSpace, setKeepScrollSpace] = useState(false);
   const [isCurrencyPickerOpen, setIsCurrencyPickerOpen] = useState(false);
   const [referencePrices, setReferencePrices] = useState<ReadonlyMap<string, number>>(new Map());
+  const [plannedItems, setPlannedItems] = useState<ReadonlyArray<PlannedPurchaseItem>>([]);
+  const [recentProducts, setRecentProducts] = useState<ReadonlyArray<RecentPurchaseProduct>>([]);
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
     variant: 'success' | 'error';
   } | null>(null);
-  const sectionListRef = React.useRef<SectionList<Product>>(null);
+  const sectionListRef = React.useRef<SectionList<PurchaseCatalogItem>>(null);
   const listViewportRef = React.useRef<View>(null);
   const inputRefs = React.useRef<Record<string, TextInput | null>>({});
   const listViewportHeightRef = React.useRef(0);
@@ -168,6 +172,17 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     return () => { active = false; };
   }, [products, currentCurrency, services]);
 
+  const loadPurchaseSections = async () => {
+    const [plans, recent] = await Promise.all([
+      services.getPlannedPurchaseItemsUseCase.execute(),
+      services.getRecentlyPurchasedProductsUseCase.execute(),
+    ]);
+    setPlannedItems(plans);
+    setRecentProducts(recent);
+  };
+
+  useEffect(() => { void loadPurchaseSections(); }, [services, products]);
+
   useEffect(() => {
     if (expandedProductId && !items.has(expandedProductId)) setExpandedProductId(null);
   }, [expandedProductId, items]);
@@ -216,22 +231,22 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     projectedRemainingBudgetInCents,
   } = getProjectedMetrics(cycleBudget, currentCurrency === cycleCurrency ? alreadySpent : 0);
 
-  // Group products by Category into SectionList format
   const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
-  const sections = categories
-    .map((cat) => {
-      const catProducts = products.filter(
-        (product) =>
-          product.categoryId === cat.id &&
-          product.name.toLocaleLowerCase().includes(normalizedSearchQuery)
-      ).sort((a, b) => Number(items.has(b.id)) - Number(items.has(a.id)));
-      return {
-        title: cat.name,
-        data: catProducts,
-      };
-    })
-    .filter((s) => s.data.length > 0)
-    .sort((a, b) => Number(items.has(b.data[0]?.id ?? '')) - Number(items.has(a.data[0]?.id ?? '')))
+  const categoryNameById = new Map(categories.map((category) => [category.id, category.name]));
+  const purchaseSections = services.buildPurchaseProductSectionsUseCase.execute({
+    products,
+    selectedProductIds: new Set(items.keys()),
+    plannedItems,
+    recentProducts,
+  });
+  const sections = ([
+    ['selected', t('selectedSection', { ns: 'purchase' }), purchaseSections.selected],
+    ['planned', t('plannedSection', { ns: 'purchase' }), purchaseSections.planned],
+    ['recent', t('recentSection', { ns: 'purchase' }), purchaseSections.recent],
+    ['others', t('otherProductsSection', { ns: 'purchase' }), purchaseSections.others],
+  ] as const)
+    .map(([kind, title, data]) => ({ kind, title, data: data.filter(({ product }) => matchesPurchaseCatalogSearch(product.name, categoryNameById.get(product.categoryId), normalizedSearchQuery)) }))
+    .filter((section) => section.data.length > 0)
     .map((section, sectionIndex) => ({ ...section, sectionIndex }));
 
   const focusNumericInput = (
@@ -299,20 +314,44 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     setIsCurrencyPickerOpen(false);
   };
 
-  const renderProductRow = (item: Product, sectionIndex: number, itemIndex: number) => {
+  const savePlan = async (item: PurchaseCatalogItem, values: { quantity: number; unitPriceInCents: number }, edited: 'quantity' | 'price') => {
+    const existing = item.planned;
+    const plan: Omit<PlannedPurchaseItem, 'updatedAt'> = {
+      productId: item.product.id,
+      quantity: values.quantity,
+      unitPriceInCents: values.unitPriceInCents,
+      currencyCode: currentCurrency,
+      quantityWasExplicitlyEdited: (existing?.quantityWasExplicitlyEdited ?? false) || edited === 'quantity',
+      priceWasExplicitlyEdited: (existing?.priceWasExplicitlyEdited ?? false) || edited === 'price',
+    };
+    await services.savePlannedPurchaseItemUseCase.execute(plan);
+    setPlannedItems((current) => [...current.filter((entry) => entry.productId !== plan.productId), { ...plan, updatedAt: new Date().toISOString() }]);
+  };
+
+  const renderProductRow = (catalogItem: PurchaseCatalogItem, sectionIndex: number, itemIndex: number) => {
+    const item = catalogItem.product;
     const draftItem = items.get(item.id);
     const isSelected = !!draftItem;
     const priceField = `${item.id}:price`;
     const isExpanded = expandedProductId === item.id;
-    const referencePrice = referencePrices.get(item.id);
+    const referencePrice = catalogItem.planned?.unitPriceInCents ?? referencePrices.get(item.id) ?? catalogItem.recent?.suggestedUnitPriceInCents ?? 0;
+    const editableQuantity = draftItem?.quantity ?? catalogItem.planned?.quantity ?? 1;
+    const editablePrice = draftItem?.unitPriceInCents ?? referencePrice;
 
     const handleProductPress = () => {
       setExpandedProductId((current) => current === item.id ? null : item.id);
     };
 
     const handleCheckboxPress = () => {
-      toggleProduct(item);
+      const planCurrency = catalogItem.planned?.currencyCode;
+      if (!isSelected && planCurrency && planCurrency !== currentCurrency && items.size === 0) setCurrentCurrency(planCurrency);
+      toggleProduct(item, !isSelected ? { quantity: editableQuantity, unitPriceInCents: editablePrice } : undefined);
       if (isSelected && isExpanded) setExpandedProductId(null);
+    };
+
+    const handlePriceChange = (unitPriceInCents: number) => {
+      if (draftItem) setUnitPrice(item.id, unitPriceInCents);
+      else void savePlan(catalogItem, { quantity: editableQuantity, unitPriceInCents }, 'price');
     };
 
     return (
@@ -332,6 +371,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.productName, isSelected && styles.productNameSelected]}>
                 {item.name}
               </Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productCategory}>
+                {categoryNameById.get(item.categoryId) ?? ''}
+              </Text>
               {referencePrice != null && !(isSelected && !isExpanded) && (
                 <Text numberOfLines={1} ellipsizeMode="tail" style={styles.lastPriceHint}>
                   {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
@@ -340,10 +382,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               )}
             </View>
 
-            {draftItem && (
+            {(draftItem || catalogItem.planned) && (
               <MoneyText
-                cents={draftItem.itemTotalInCents}
-                currency={currentCurrency}
+                cents={draftItem?.itemTotalInCents ?? Math.round(editableQuantity * editablePrice)}
+                currency={draftItem ? currentCurrency : catalogItem.planned?.currencyCode ?? currentCurrency}
                 variant="spent"
                 style={styles.itemTotalText}
               />
@@ -351,26 +393,41 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           </TouchableOpacity>
         </View>
 
-        {draftItem && !isExpanded && (
+        {(draftItem || catalogItem.planned) && !isExpanded && (
           <View style={styles.compactItemSummary}>
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactItemDetails}>
-              {draftItem.quantity} × <MoneyText cents={draftItem.unitPriceInCents} currency={currentCurrency} variant="neutral" style={styles.inlineMoney} />
+              {editableQuantity} × <MoneyText cents={editablePrice} currency={draftItem ? currentCurrency : catalogItem.planned?.currencyCode ?? currentCurrency} variant="neutral" style={styles.inlineMoney} />
             </Text>
           </View>
         )}
 
-        {draftItem && isExpanded && (
+        {catalogItem.planned && !isSelected && (
+          <TouchableOpacity
+            style={styles.clearPlanningButton}
+            onPress={() => {
+              void services.removePlannedPurchaseItemUseCase.execute(item.id).then(() => {
+                setPlannedItems((current) => current.filter((entry) => entry.productId !== item.id));
+              });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('clearPlanning', { ns: 'purchase' })}
+          >
+            <Text style={styles.clearPlanningText}>{t('clearPlanning', { ns: 'purchase' })}</Text>
+          </TouchableOpacity>
+        )}
+
+        {isExpanded && (
           <View style={styles.itemControls}>
             {/* Quantity is edited with a native wheel, avoiding the system keyboard. */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
               <TouchableOpacity
                 style={[styles.numericInput, styles.quantitySelector]}
-                onPress={() => setQuantityEditor({ productId: item.id, value: draftItem.quantity })}
+                onPress={() => setQuantityEditor({ item: catalogItem, value: editableQuantity })}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('labels.quantity', { ns: 'common' })}: ${draftItem.quantity}`}
+                accessibilityLabel={`${t('labels.quantity', { ns: 'common' })}: ${editableQuantity}`}
               >
-                <Text style={styles.quantitySelectorText}>{String(draftItem.quantity).replace('.', ',')}</Text>
+                <Text style={styles.quantitySelectorText}>{String(editableQuantity).replace('.', ',')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -379,10 +436,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text style={styles.controlLabel}>{t('labels.unitPrice', { ns: 'common' })}</Text>
               <AppCurrencyInput
                 ref={(input) => { inputRefs.current[priceField] = input; }}
-                valueInCents={draftItem.unitPriceInCents}
+                valueInCents={editablePrice}
                 currency={currentCurrency}
                 locale={i18n.language}
-                onChangeCents={(cents) => setUnitPrice(item.id, cents)}
+                onChangeCents={handlePriceChange}
                 onFocus={() => focusNumericInput(priceField, sectionIndex, itemIndex)}
                 onBlur={() => finishNumericEdit(priceField)}
                 containerStyle={styles.currencyInputContainer}
@@ -450,7 +507,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             }}
             scrollEventThrottle={16}
             sections={sections}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.product.id}
           renderItem={({ item, index, section }) =>
             renderProductRow(item, section.sectionIndex, index)
           }
@@ -518,7 +575,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         value={quantityEditor?.value ?? 1}
         onClose={() => setQuantityEditor(null)}
         onConfirm={(quantity) => {
-          if (quantityEditor) setQuantity(quantityEditor.productId, quantity);
+          if (!quantityEditor) return;
+          const selected = items.get(quantityEditor.item.product.id);
+          if (selected) setQuantity(selected.productId, quantity);
+          else void savePlan(quantityEditor.item, { quantity, unitPriceInCents: quantityEditor.item.planned?.unitPriceInCents ?? referencePrices.get(quantityEditor.item.product.id) ?? 0 }, 'quantity');
         }}
       />
 
@@ -681,6 +741,11 @@ const styles = StyleSheet.create({
   productNameSelected: {
     color: theme.colors.primaryDark,
   },
+  productCategory: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: 1,
+  },
   lastPriceHint: {
     ...theme.typography.caption,
     color: theme.colors.textMuted,
@@ -709,6 +774,8 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     flexShrink: 1,
   },
+  clearPlanningButton: { alignSelf: 'flex-start', marginLeft: 42, marginTop: theme.spacing.xs, paddingVertical: theme.spacing.xs },
+  clearPlanningText: { ...theme.typography.captionMedium, color: theme.colors.textSecondary },
   controlField: {
     flex: 1,
   },

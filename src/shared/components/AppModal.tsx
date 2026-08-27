@@ -8,6 +8,8 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  StyleProp,
+  ViewStyle,
 } from 'react-native';
 import { theme } from '../theme/theme';
 import { useUiScale } from '../../app/providers/UiScaleProvider';
@@ -17,6 +19,10 @@ export interface AppModalProps {
   readonly title: string;
   readonly onClose: () => void;
   readonly children: React.ReactNode;
+  /** Optional layout override for a focused modal without scaling its content. */
+  readonly bodyContentStyle?: StyleProp<ViewStyle>;
+  /** Optional container layout override for focused compact modal flows. */
+  readonly contentContainerStyle?: StyleProp<ViewStyle>;
 }
 
 export const AppModal: React.FC<AppModalProps> = ({
@@ -24,6 +30,8 @@ export const AppModal: React.FC<AppModalProps> = ({
   title,
   onClose,
   children,
+  bodyContentStyle,
+  contentContainerStyle,
 }) => {
   const { scale } = useUiScale();
 
@@ -47,6 +55,7 @@ export const AppModal: React.FC<AppModalProps> = ({
               maxHeight: `${85 / scale}%`,
               transform: [{ scale }],
             },
+            contentContainerStyle,
           ]}
         >
           <View style={styles.header}>
@@ -62,7 +71,7 @@ export const AppModal: React.FC<AppModalProps> = ({
           </View>
           <ScrollView
             style={styles.body}
-            contentContainerStyle={styles.bodyContent}
+            contentContainerStyle={[styles.bodyContent, bodyContentStyle]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             nestedScrollEnabled

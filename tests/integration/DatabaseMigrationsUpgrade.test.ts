@@ -68,10 +68,11 @@ describe('incremental SQLite schema upgrades', () => {
     const [item] = await driver.query<Record<string, unknown>>('SELECT * FROM purchase_items WHERE id = ?', [LEGACY_IDS.item]);
     const applied = await driver.query<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version ASC');
 
-    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(wallet).toMatchObject({ id: LEGACY_IDS.wallet, default_budget_in_cents: 120000, currency_code: 'BRL' });
     expect(cycle).toMatchObject({ id: LEGACY_IDS.cycle, budget_in_cents: 120000, currency_code: 'BRL' });
     expect(product).toMatchObject({ id: LEGACY_IDS.product, last_price_in_cents: 2490 });
+    expect(await driver.query('SELECT * FROM planned_purchase_items')).toEqual([]);
     expect(purchase).toMatchObject({ id: LEGACY_IDS.purchase, total_in_cents: 5000, currency_code: 'BRL' });
     expect(item).toMatchObject({ id: LEGACY_IDS.item, quantity: 2, unit_price_in_cents: 2500, total_in_cents: 5000 });
   });
@@ -82,6 +83,6 @@ describe('incremental SQLite schema upgrades', () => {
     await runMigrations(driver);
 
     const applied = await driver.query<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version ASC');
-    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

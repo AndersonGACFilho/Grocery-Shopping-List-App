@@ -3,6 +3,7 @@ import {
   ProductRepository,
   CycleRepository,
   WalletRepository,
+  PlannedPurchaseRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { DatabaseDriver } from '../../../infrastructure/database/driver/DatabaseDriver';
 import { PurchaseWithItems, PurchaseItem } from '../../../core/domain/entities';
@@ -39,6 +40,7 @@ export class FinalizePurchaseUseCase {
     private clock: AppClock,
     private readonly resolveExchangeRate?: ResolveExchangeRateUseCase,
     private readonly currencyConverter: CurrencyConverter = new CurrencyConverter(),
+    private readonly plannedPurchaseRepository?: PlannedPurchaseRepository,
   ) {}
 
   async execute(dto: FinalizePurchaseDto): Promise<PurchaseWithItems> {
@@ -153,6 +155,9 @@ export class FinalizePurchaseUseCase {
             );
           }
         }
+      }
+      if (this.plannedPurchaseRepository) {
+        await this.plannedPurchaseRepository.deleteByProductIds(purchase.items.map((item) => item.productId));
       }
     });
 

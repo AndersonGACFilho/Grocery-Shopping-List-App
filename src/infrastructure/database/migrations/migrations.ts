@@ -142,6 +142,22 @@ export const migrations: Migration[] = [
       )`);
     },
   },
+  {
+    version: 6,
+    name: '006_planned_purchase_items',
+    async up(driver: DatabaseDriver): Promise<void> {
+      await driver.execute(`CREATE TABLE IF NOT EXISTS planned_purchase_items (
+        product_id TEXT PRIMARY KEY,
+        quantity REAL NOT NULL,
+        unit_price_in_cents INTEGER,
+        currency_code TEXT,
+        quantity_explicitly_edited INTEGER NOT NULL,
+        price_explicitly_edited INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
+      )`);
+    },
+  },
 ];
 
 /**

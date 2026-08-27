@@ -18,5 +18,10 @@
   "successTitle": "Compra concluída",
   "successMessage": "Compra finalizada com sucesso!",
   "purchaseCurrency": "Moeda da compra",
-  "currencyChangeUnavailable": "Não há uma cotação recente disponível para alterar a moeda desta compra."
+  "currencyChangeUnavailable": "Não há uma cotação recente disponível para alterar a moeda desta compra.",
+  "selectedSection": "Selecionados",
+  "plannedSection": "Planejados",
+  "recentSection": "Comprados recentemente",
+  "otherProductsSection": "Demais produtos",
+  "clearPlanning": "Limpar planejamento"
 }

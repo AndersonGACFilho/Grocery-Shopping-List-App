@@ -20,7 +20,7 @@ interface PurchaseDraftState {
   error: string | null;
   currentCurrency: CurrencyCode;
 
-  toggleProduct: (product: Product) => void;
+  toggleProduct: (product: Product, initialValues?: { readonly quantity: number; readonly unitPriceInCents: MoneyInCents }) => void;
   setQuantity: (productId: string, quantity: number) => void;
   setUnitPrice: (productId: string, unitPriceInCents: MoneyInCents) => void;
   setPurchaseDate: (date: string | null) => void;
@@ -47,14 +47,14 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => ({
   error: null,
   currentCurrency: DEFAULT_CURRENCY,
 
-  toggleProduct: (product: Product) => {
+  toggleProduct: (product: Product, initialValues) => {
     const currentMap = new Map(get().items);
     if (currentMap.has(product.id)) {
       currentMap.delete(product.id);
     } else {
       // A price from another currency is not silently relabelled as the active one.
-      const initialPrice = product.lastPriceCurrencyCode && product.lastPriceCurrencyCode !== get().currentCurrency ? 0 : product.lastPriceInCents ?? 0;
-      const initialQty = 1;
+      const initialPrice = initialValues?.unitPriceInCents ?? (product.lastPriceCurrencyCode && product.lastPriceCurrencyCode !== get().currentCurrency ? 0 : product.lastPriceInCents ?? 0);
+      const initialQty = initialValues?.quantity ?? 1;
       const total = calculateItemTotal(initialQty, initialPrice);
       currentMap.set(product.id, {
         productId: product.id,

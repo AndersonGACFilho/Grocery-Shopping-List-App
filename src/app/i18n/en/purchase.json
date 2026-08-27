@@ -18,5 +18,10 @@
   "successTitle": "Purchase completed",
   "successMessage": "Purchase finalized successfully!",
   "purchaseCurrency": "Purchase currency",
-  "currencyChangeUnavailable": "No recent exchange rate is available to change this purchase currency."
+  "currencyChangeUnavailable": "No recent exchange rate is available to change this purchase currency.",
+  "selectedSection": "Selected",
+  "plannedSection": "Planned",
+  "recentSection": "Recently purchased",
+  "otherProductsSection": "Other products",
+  "clearPlanning": "Clear planning"
 }

@@ -14,12 +14,14 @@ import {
   CategoryRepository,
   ProductRepository,
   PurchaseRepository,
+  PlannedPurchaseRepository,
 } from '../../core/domain/repositories/RepositoryContracts';
 import { AppClock, SystemClock } from '../../core/date/AppClock';
 import { XlsxCycleExporter } from '../../infrastructure/spreadsheet/XlsxCycleExporter';
 import { JsonBackupExporter } from '../../infrastructure/backup/JsonBackupExporter';
 import { JsonBackupImporter } from '../../infrastructure/backup/JsonBackupImporter';
 import { SqliteExchangeRateRepository } from '../../infrastructure/database/repositories/SqliteExchangeRateRepository';
+import { SqlitePlannedPurchaseRepository } from '../../infrastructure/database/repositories/SqlitePlannedPurchaseRepository';
 import { FrankfurterExchangeRateProvider } from '../../infrastructure/exchange/FrankfurterExchangeRateProvider';
 import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../modules/exchange/application/ExchangeRateUseCases';
 import { ExchangeRateRepository } from '../../core/exchange/ExchangeRate';
@@ -41,6 +43,7 @@ import {
   GetProductPriceHistoryUseCase,
 } from '../../modules/products/application/ProductUseCases';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
+import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
 import { InitializeCurrencyPreferenceUseCase } from '../../modules/settings/application/InitializeCurrencyPreferenceUseCase';
 import {
@@ -66,6 +69,7 @@ export interface AppServices {
   readonly categoryRepo: CategoryRepository;
   readonly productRepo: ProductRepository;
   readonly purchaseRepo: PurchaseRepository;
+  readonly plannedPurchaseRepo: PlannedPurchaseRepository;
   readonly exchangeRateRepo: ExchangeRateRepository;
   // Use Cases
   readonly getWalletSummaryUseCase: GetWalletSummaryUseCase;
@@ -82,6 +86,11 @@ export interface AppServices {
   readonly deleteProductUseCase: DeleteProductUseCase;
   readonly getProductPriceHistoryUseCase: GetProductPriceHistoryUseCase;
   readonly finalizePurchaseUseCase: FinalizePurchaseUseCase;
+  readonly getPlannedPurchaseItemsUseCase: GetPlannedPurchaseItemsUseCase;
+  readonly savePlannedPurchaseItemUseCase: SavePlannedPurchaseItemUseCase;
+  readonly removePlannedPurchaseItemUseCase: RemovePlannedPurchaseItemUseCase;
+  readonly getRecentlyPurchasedProductsUseCase: GetRecentlyPurchasedProductsUseCase;
+  readonly buildPurchaseProductSectionsUseCase: BuildPurchaseProductSectionsUseCase;
   readonly changePurchaseCurrencyUseCase: ChangePurchaseCurrencyUseCase;
   readonly resolveExchangeRateUseCase: ResolveExchangeRateUseCase;
   readonly getCycleHistoryUseCase: GetCycleHistoryUseCase;
@@ -116,6 +125,7 @@ export async function createAppServices(
   const categoryRepo = new SqliteCategoryRepository(driver);
   const productRepo = new SqliteProductRepository(driver);
   const purchaseRepo = new SqlitePurchaseRepository(driver);
+  const plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
   const exchangeRateRepo = new SqliteExchangeRateRepository(driver);
   const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
 
@@ -156,7 +166,13 @@ export async function createAppServices(
     clock,
     resolveExchangeRateUseCase,
     new CurrencyConverter(),
+    plannedPurchaseRepo,
   );
+  const getPlannedPurchaseItemsUseCase = new GetPlannedPurchaseItemsUseCase(plannedPurchaseRepo);
+  const savePlannedPurchaseItemUseCase = new SavePlannedPurchaseItemUseCase(plannedPurchaseRepo, () => clock.now());
+  const removePlannedPurchaseItemUseCase = new RemovePlannedPurchaseItemUseCase(plannedPurchaseRepo);
+  const getRecentlyPurchasedProductsUseCase = new GetRecentlyPurchasedProductsUseCase(purchaseRepo);
+  const buildPurchaseProductSectionsUseCase = new BuildPurchaseProductSectionsUseCase();
   const changePurchaseCurrencyUseCase = new ChangePurchaseCurrencyUseCase(resolveExchangeRateUseCase, new CurrencyConverter());
 
   const getCycleHistoryUseCase = new GetCycleHistoryUseCase(
@@ -210,6 +226,7 @@ export async function createAppServices(
     categoryRepo,
     productRepo,
     purchaseRepo,
+    plannedPurchaseRepo,
     exchangeRateRepo,
     getWalletSummaryUseCase,
     updateWalletConfigUseCase,
@@ -225,6 +242,11 @@ export async function createAppServices(
     deleteProductUseCase,
     getProductPriceHistoryUseCase,
     finalizePurchaseUseCase,
+    getPlannedPurchaseItemsUseCase,
+    savePlannedPurchaseItemUseCase,
+    removePlannedPurchaseItemUseCase,
+    getRecentlyPurchasedProductsUseCase,
+    buildPurchaseProductSectionsUseCase,
     changePurchaseCurrencyUseCase,
     resolveExchangeRateUseCase,
     getCycleHistoryUseCase,

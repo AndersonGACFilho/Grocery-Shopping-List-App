@@ -40,6 +40,20 @@ export interface Product {
   readonly updatedAt: string;
 }
 
+/**
+ * A persisted, explicit shopping intention. It is deliberately separate from
+ * Product (catalogue) and PurchaseItem (immutable history).
+ */
+export interface PlannedPurchaseItem {
+  readonly productId: string;
+  readonly quantity: number;
+  readonly unitPriceInCents: MoneyInCents | null;
+  readonly currencyCode: CurrencyCode | null;
+  readonly quantityWasExplicitlyEdited: boolean;
+  readonly priceWasExplicitlyEdited: boolean;
+  readonly updatedAt: string;
+}
+
 export interface Purchase {
   readonly id: string; // UUID
   readonly cycleId: string;

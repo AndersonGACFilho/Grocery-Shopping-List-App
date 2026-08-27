@@ -41,3 +41,9 @@ with the catalog's most recent paid price.
 
 Adds a currency snapshot to wallets and billing cycles so a later preference
 change cannot relabel historical budgets.
+# 006 - Planned purchase items
+
+Creates `planned_purchase_items` without altering or recreating existing tables.
+Each row records explicit quantity/price edits before an item is selected. The
+table is intentionally separate from `products` (catalogue) and `purchase_items`
+(immutable history), and starts empty for every upgrade.

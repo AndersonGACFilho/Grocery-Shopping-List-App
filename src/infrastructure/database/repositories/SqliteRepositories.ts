@@ -11,6 +11,7 @@ import {
   Category,
   Product,
   PurchaseWithItems,
+  PurchaseItem,
   ProductOccurrence,
 } from '../../../core/domain/entities';
 import { CurrencyCode } from '../../../core/money/Money';
@@ -361,20 +362,17 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
 
   async getAllPurchases(): Promise<PurchaseWithItems[]> {
     const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases ORDER BY purchase_date DESC, purchase_time DESC');
-
-    const result: PurchaseWithItems[] = [];
-
-    for (const p of purchaseRows) {
-      const itemRows = await this.driver.query<{
-        id: string;
-        purchase_id: string;
-        product_id: string;
-        quantity: number;
-        unit_price_in_cents: number;
-        total_in_cents: number;
-      }>('SELECT * FROM purchase_items WHERE purchase_id = ?', [p.id]);
-
-      result.push({
+    const itemRows = await this.driver.query<{
+      id: string; purchase_id: string; product_id: string; quantity: number;
+      unit_price_in_cents: number; total_in_cents: number;
+    }>('SELECT * FROM purchase_items');
+    const itemsByPurchaseId = new Map<string, PurchaseItem[]>();
+    for (const item of itemRows) {
+      const items = itemsByPurchaseId.get(item.purchase_id) ?? [];
+      items.push({ id: item.id, purchaseId: item.purchase_id, productId: item.product_id, quantity: item.quantity, unitPriceInCents: item.unit_price_in_cents, totalInCents: item.total_in_cents });
+      itemsByPurchaseId.set(item.purchase_id, items);
+    }
+    return purchaseRows.map((p) => ({
         id: p.id,
         cycleId: p.cycle_id,
         purchaseDate: p.purchase_date,
@@ -390,18 +388,8 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
         exchangeRateSnapshot: exchangeSnapshotFromRow(p),
         createdAt: p.created_at,
-        items: itemRows.map((i) => ({
-          id: i.id,
-          purchaseId: i.purchase_id,
-          productId: i.product_id,
-          quantity: i.quantity,
-          unitPriceInCents: i.unit_price_in_cents,
-          totalInCents: i.total_in_cents,
-        })),
-      });
-    }
-
-    return result;
+        items: itemsByPurchaseId.get(p.id) ?? [],
+      }));
   }
 
   async getPurchaseById(id: string): Promise<PurchaseWithItems | null> {

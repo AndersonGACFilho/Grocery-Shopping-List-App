@@ -5,6 +5,7 @@ import {
   Product,
   PurchaseWithItems,
   ProductOccurrence,
+  PlannedPurchaseItem,
 } from '../entities';
 import { CurrencyCode } from '../../money/Money';
 import { ExchangeRateRepository } from '../../exchange/ExchangeRate';
@@ -36,6 +37,15 @@ export interface ProductRepository {
   saveProducts(products: ReadonlyArray<Product>): Promise<void>;
   deleteProduct(id: string): Promise<void>;
   updateLastPrice(productId: string, lastPriceInCents: number, lastPurchaseDate: string, currencyCode?: CurrencyCode): Promise<void>;
+}
+
+/** Persistence boundary for a user's unfinished purchase intentions. */
+export interface PlannedPurchaseRepository {
+  getAll(): Promise<PlannedPurchaseItem[]>;
+  getByProductId(productId: string): Promise<PlannedPurchaseItem | null>;
+  save(item: PlannedPurchaseItem): Promise<void>;
+  deleteByProductId(productId: string): Promise<void>;
+  deleteByProductIds(productIds: ReadonlyArray<string>): Promise<void>;
 }
 
 export interface PurchaseRepository {

@@ -317,6 +317,8 @@ export const ProductsScreen: React.FC = () => {
         visible={isAddModalOpen}
         title={editingProduct ? t('editProduct', { ns: 'products' }) : t('addProduct', { ns: 'products' })}
         onClose={() => setIsAddModalOpen(false)}
+        bodyContentStyle={styles.productModalBody}
+        contentContainerStyle={styles.productModalContainer}
       >
         <AppInput
           label={t('labels.name', { ns: 'common' })}
@@ -567,6 +569,14 @@ const styles = StyleSheet.create({
     ...theme.typography.captionMedium,
     color: theme.colors.textPrimary,
     marginBottom: theme.spacing.xs,
+  },
+  productModalBody: {
+    padding: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
+  productModalContainer: {
+    width: '90%',
+    maxHeight: '68%',
   },
   categorySelector: {
     minHeight: 48,
