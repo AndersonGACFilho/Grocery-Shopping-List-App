@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, TextStyle, ViewStyle } from 'react-native';
+import { Text, View, StyleSheet, TextStyle, ViewStyle } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme/theme';
 import { AppLanguageSelector } from './AppLanguageSelector';
@@ -12,6 +12,7 @@ export interface AppHeaderProps {
   readonly rightAction?: React.ReactNode;
   readonly showLanguageSelector?: boolean;
   readonly safeAreaEdges?: Edge[];
+  readonly titleOverflow?: boolean;
   readonly titleStyle?: TextStyle;
   readonly subtitleStyle?: TextStyle;
   readonly style?: ViewStyle;
@@ -24,6 +25,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   rightAction,
   showLanguageSelector = false,
   safeAreaEdges = ['top'],
+  titleOverflow = true,
   titleStyle,
   subtitleStyle,
   style,
@@ -33,7 +35,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <View style={[styles.header, style]}>
         {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
         <View style={styles.titleContainer}>
-          <OverflowText style={[styles.title, titleStyle]}>{title}</OverflowText>
+          {titleOverflow ? (
+            <OverflowText style={[styles.title, titleStyle]}>{title}</OverflowText>
+          ) : (
+            <Text style={[styles.title, titleStyle]}>{title}</Text>
+          )}
           {subtitle && <OverflowText style={[styles.subtitle, subtitleStyle]}>{subtitle}</OverflowText>}
         </View>
         {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}

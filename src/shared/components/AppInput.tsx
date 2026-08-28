@@ -5,6 +5,7 @@ import {
   TextInput,
   StyleSheet,
   TextInputProps,
+  TextStyle,
   ViewStyle,
 } from 'react-native';
 import { theme } from '../theme/theme';
@@ -13,6 +14,7 @@ export interface AppInputProps extends TextInputProps {
   readonly label?: string;
   readonly error?: string | null;
   readonly helperText?: string;
+  readonly helperTextStyle?: TextStyle;
   readonly containerStyle?: ViewStyle;
 }
 
@@ -20,6 +22,7 @@ export const AppInput: React.FC<AppInputProps> = ({
   label,
   error,
   helperText,
+  helperTextStyle,
   containerStyle,
   style,
   ...rest
@@ -35,7 +38,7 @@ export const AppInput: React.FC<AppInputProps> = ({
       {error ? (
         <Text style={styles.errorText}>{error}</Text>
       ) : helperText ? (
-        <Text style={styles.helperText}>{helperText}</Text>
+        <Text style={[styles.helperText, helperTextStyle]}>{helperText}</Text>
       ) : null}
     </View>
   );

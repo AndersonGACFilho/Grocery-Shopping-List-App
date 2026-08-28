@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 import { CurrencyCode, DEFAULT_CURRENCY, formatMoney, MoneyInCents, parseCentsInput } from '../../core/money/Money';
 import { theme } from '../theme/theme';
 
@@ -12,6 +12,8 @@ export interface AppCurrencyInputProps {
   readonly containerStyle?: ViewStyle;
   readonly currency?: CurrencyCode;
   readonly locale?: string;
+  readonly error?: string | null;
+  readonly inputStyle?: StyleProp<TextStyle>;
 }
 
 /** A reusable calculator-style BRL input: 2795 becomes 27,95 without entering punctuation. */
@@ -24,6 +26,8 @@ export const AppCurrencyInput = React.forwardRef<TextInput, AppCurrencyInputProp
   containerStyle,
   currency = DEFAULT_CURRENCY,
   locale = 'pt-BR',
+  error,
+  inputStyle,
 }, ref) => {
   const [isFocused, setIsFocused] = useState(false);
   const [rawCents, setRawCents] = useState(String(valueInCents));
@@ -59,8 +63,9 @@ export const AppCurrencyInput = React.forwardRef<TextInput, AppCurrencyInputProp
         keyboardType="number-pad"
         placeholder="0,00"
         placeholderTextColor={theme.colors.textMuted}
-        style={[styles.input, isFocused && styles.inputFocused]}
+        style={[styles.input, isFocused && styles.inputFocused, error && styles.inputError, inputStyle]}
       />
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 });
@@ -90,5 +95,11 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
     borderWidth: 2,
     color: theme.colors.primaryDark,
+  },
+  inputError: { borderColor: theme.colors.danger },
+  errorText: {
+    ...theme.typography.caption,
+    color: theme.colors.danger,
+    marginTop: theme.spacing.xs,
   },
 });
