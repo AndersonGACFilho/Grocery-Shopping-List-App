@@ -21,6 +21,8 @@ import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal
 import { AppBadge } from '../../../../shared/components/AppBadge';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
+import { OverflowText } from '../../../../shared/components/OverflowText';
+import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { CycleSummary } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { XlsxExportResult } from '../../../../infrastructure/spreadsheet/XlsxCycleExporter';
@@ -402,9 +404,16 @@ export const HistoryScreen: React.FC = () => {
                 >
                   <View style={styles.categoryTitleRow}>
                     <Text style={styles.expandIcon}>{isCatExpanded ? '▼' : '▶'}</Text>
-                    <Text style={styles.categoryName}>{category.categoryName}</Text>
+                    <OverflowText style={styles.categoryName}>{trimDisplayText(category.categoryName)}</OverflowText>
                   </View>
-                  <MoneyText cents={category.totalSpentInCents} variant="spent" currency={category.currencyCode} />
+                  <MoneyText
+                    cents={category.totalSpentInCents}
+                    variant="spent"
+                    currency={category.currencyCode}
+                    overflow
+                    overflowContainerStyle={styles.categoryTotalContainer}
+                    style={styles.categoryTotalText}
+                  />
                 </TouchableOpacity>
 
                 {/* Expanded Products under Category */}
@@ -424,8 +433,8 @@ export const HistoryScreen: React.FC = () => {
                               <Text style={styles.expandSubIcon}>
                                 {isProdExpanded ? '▾' : '▸'}
                               </Text>
-                              <View>
-                                <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productName}>{product.productName}</Text>
+                              <View style={styles.productTitleText}>
+                                <OverflowText style={styles.productName}>{trimDisplayText(product.productName)}</OverflowText>
                                 <Text style={styles.productQty}>
                                   {t('totalQty', { ns: 'history' })}: {product.totalQuantity} •{' '}
                                   {product.occurrences.length} {t('occurrences', { ns: 'history' })}
@@ -501,8 +510,8 @@ export const HistoryScreen: React.FC = () => {
               })()}
               {purchase.items.map((item, index) => (
                 <View key={`${purchase.id}-${index}`} style={styles.purchaseItemRow}>
-                  <View>
-                    <Text numberOfLines={1} ellipsizeMode="tail" style={styles.purchaseItemName}>{item.productName}</Text>
+                  <View style={styles.purchaseItemText}>
+                    <OverflowText style={styles.purchaseItemName}>{trimDisplayText(item.productName)}</OverflowText>
                     <Text style={styles.purchaseItemDetails}>{item.categoryName} · {item.quantity}×</Text>
                   </View>
                   <MoneyText cents={item.itemTotalInCents} variant="default" currency={item.currencyCode} />
@@ -734,6 +743,11 @@ const styles = StyleSheet.create({
     ...theme.typography.bodyMedium,
     color: theme.colors.textPrimary,
   },
+  purchaseItemText: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: theme.spacing.sm,
+  },
   purchaseItemDetails: {
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
@@ -774,6 +788,8 @@ const styles = StyleSheet.create({
   categoryTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   expandIcon: {
     fontSize: 12,
@@ -783,6 +799,16 @@ const styles = StyleSheet.create({
   categoryName: {
     ...theme.typography.h3,
     color: theme.colors.textPrimary,
+  },
+  categoryTotalContainer: {
+    width: 90,
+    flexShrink: 0,
+    marginLeft: theme.spacing.sm,
+    alignItems: 'flex-end',
+  },
+  categoryTotalText: {
+    ...theme.typography.bodyBold,
+    textAlign: 'right',
   },
   productsList: {
     borderTopWidth: 1,
@@ -804,6 +830,10 @@ const styles = StyleSheet.create({
   productTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  productTitleText: {
+    flex: 1,
+    minWidth: 0,
   },
   expandSubIcon: {
     fontSize: 14,

@@ -7,6 +7,9 @@ Provides billing cycle historical navigation, hierarchical category/product aggr
 - **Cycle-First Historical Navigation**:
   - `Billing Cycle` -> `Category` -> `Aggregated Product` -> `Individual Purchase Occurrences`.
 - **Product Aggregation**: Multiple shopping trips purchasing the same product in the same billing cycle are consolidated into `totalQuantity` and `totalSpentInCents` without generating artificial average unit prices.
+- Category subtotal values use a fixed-width overflow marquee in the history
+  description so large formatted totals remain readable without overflowing the
+  category header.
 - **Currency safety**: Original values remain visible forever. Only purchases with an immutable conversion snapshot participate in the cycle-currency consolidated total; the UI marks that total as partial when a foreign purchase had no quote.
 - **Excel Report Structure**:
   - Filename: `grocery-cycle_{startDate}_{endDate}.xlsx`

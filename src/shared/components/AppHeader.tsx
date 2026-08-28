@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { View, StyleSheet, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../theme/theme';
 import { AppLanguageSelector } from './AppLanguageSelector';
+import { OverflowText } from './OverflowText';
 
 export interface AppHeaderProps {
   readonly title: string;
@@ -26,8 +27,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <View style={[styles.header, style]}>
         {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
         <View style={styles.titleContainer}>
-          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.title}>{title}</Text>
-          {subtitle && <Text numberOfLines={1} ellipsizeMode="tail" style={styles.subtitle}>{subtitle}</Text>}
+          <OverflowText style={styles.title}>{title}</OverflowText>
+          {subtitle && <OverflowText style={styles.subtitle}>{subtitle}</OverflowText>}
         </View>
         {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
         {showLanguageSelector && (

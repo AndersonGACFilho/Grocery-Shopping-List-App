@@ -1,9 +1,10 @@
 import React from 'react';
-import { Text, TextStyle } from 'react-native';
+import { Text, TextStyle, ViewStyle } from 'react-native';
 import { CurrencyCode, DEFAULT_CURRENCY, MoneyInCents, formatMoney } from '../../core/money/Money';
 import { theme } from '../theme/theme';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../app/providers/CurrencyProvider';
+import { OverflowText } from './OverflowText';
 
 export interface MoneyTextProps {
   readonly cents: MoneyInCents;
@@ -15,6 +16,8 @@ export interface MoneyTextProps {
   readonly ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
   readonly adjustsFontSizeToFit?: boolean;
   readonly minimumFontScale?: number;
+  readonly overflow?: boolean;
+  readonly overflowContainerStyle?: ViewStyle;
 }
 
 export const MoneyText: React.FC<MoneyTextProps> = ({
@@ -27,6 +30,8 @@ export const MoneyText: React.FC<MoneyTextProps> = ({
   ellipsizeMode,
   adjustsFontSizeToFit,
   minimumFontScale,
+  overflow = false,
+  overflowContainerStyle,
 }) => {
   const { i18n } = useTranslation();
   const configured = useCurrency();
@@ -47,9 +52,19 @@ export const MoneyText: React.FC<MoneyTextProps> = ({
     }
   };
 
+  const textStyle = [{ color: getColor(), ...theme.typography.bodyBold }, style];
+
+  if (overflow) {
+    return (
+      <OverflowText containerStyle={overflowContainerStyle} style={textStyle}>
+        {formatted}
+      </OverflowText>
+    );
+  }
+
   return (
     <Text
-      style={[{ color: getColor(), ...theme.typography.bodyBold }, style]}
+      style={textStyle}
       numberOfLines={numberOfLines}
       ellipsizeMode={ellipsizeMode}
       adjustsFontSizeToFit={adjustsFontSizeToFit}

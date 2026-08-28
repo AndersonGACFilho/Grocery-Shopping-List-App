@@ -22,6 +22,8 @@ import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { MoneyText } from '../../../../shared/components/MoneyText';
+import { OverflowText } from '../../../../shared/components/OverflowText';
+import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { Product, ProductOccurrence } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
@@ -76,7 +78,7 @@ export const ProductsScreen: React.FC = () => {
     void loadCategories(services);
   }, [loadCategories, loadProducts, services]));
 
-  const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
+  const categoryMap = new Map(categories.map((c) => [c.id, trimDisplayText(c.name)]));
   const selectedCategoryName = categoryMap.get(formCategoryId) ?? '';
   const matchingFormCategories = categories.filter((category) =>
     category.name.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase())
@@ -190,7 +192,7 @@ export const ProductsScreen: React.FC = () => {
         activeOpacity={0.7}
       >
         <View style={styles.productInfo}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productName}>{item.name}</Text>
+              <OverflowText style={styles.productName}>{trimDisplayText(item.name)}</OverflowText>
           <View style={styles.badgeRow}>
             <AppBadge label={categoryName} variant="neutral" />
             {formattedDate && (
@@ -485,6 +487,7 @@ const styles = StyleSheet.create({
   },
   productInfo: {
     flex: 1,
+    minWidth: 0,
     marginRight: theme.spacing.sm,
   },
   productName: {

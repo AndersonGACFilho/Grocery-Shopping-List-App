@@ -53,15 +53,24 @@ tests in `tests/integration/DatabaseMigrationsUpgrade.test.ts`.
 
 Collapsed checklist rows present **Product → Category → Price** on one
 responsive line. The price retains its viewport space while name and category
-may truncate/overflow according to ADR 021. The Other products group is split
-into category sections, so those rows do not repeat their category name. The
-non-collapsible **Others** heading distinguishes these categories from the
-prioritized sections, and each category can be collapsed without changing its
-products or their plans.
-Expanding a row renders complete, multiline product and category values from
-the same domain objects before the quantity and price controls. Expansion is presentation state only: an item may
+may truncate/overflow according to ADR 021. Selected, Planned, Recently
+purchased, and Other products are all split into category sections, so rows do
+not repeat their category name. The four top-level headings remain fixed, and
+each category can be collapsed without changing its products or their plans.
+Selected, Planned, and Recently purchased categories start expanded; Other
+categories start collapsed.
+Product and category labels are trimmed for display, while stored values remain
+unchanged.
+The inline category area reserves approximately 30% of the item row; long
+category names scroll within that fixed area instead of resizing the price or
+product columns.
+Primary section boundaries use a neutral line separator; selected cards retain
+their green state independently.
+Expansion is presentation state only: an item may
 be expanded before it is selected for the checklist, and selecting it is never
-required to inspect or edit its planned details. When a row is opened, the
+required to edit its planned details. The product name and category remain in
+the compact row/header; the expanded area contains only the controls and any
+applicable last-price reference. When a row is opened, the
 checklist scrolls that row into the focused visible area. If an edit converts
 an unselected item into a plan and it moves to the Planned section, the list
 follows that same product after the section is updated.
