@@ -29,4 +29,10 @@
   ,"conversionUnavailableOffline": "Conversão indisponível: sem conexão no momento da compra."
   ,"conversionUnavailableUnsupportedPair": "Não havia cotação disponível para este par de moedas."
   ,"conversionPartial": "Total convertido parcial: compras sem cotação não foram incluídas."
+  ,"appCurrencyCategories": "Categorias na moeda do app"
+  ,"foreignCurrencyCategories": "Categorias em moedas estrangeiras"
+  ,"internationalPurchase": "Compra em moeda estrangeira"
+  ,"quoteDate": "Data de referência da cotação"
+  ,"exchangeRate": "Taxa utilizada"
+  ,"convertedValue": "Valor convertido (estimado)"
 }

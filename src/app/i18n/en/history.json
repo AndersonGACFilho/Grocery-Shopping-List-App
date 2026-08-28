@@ -29,4 +29,10 @@
   ,"conversionUnavailableOffline": "Conversion was unavailable because there was no connection at the time of purchase."
   ,"conversionUnavailableUnsupportedPair": "No exchange rate was available for this currency pair."
   ,"conversionPartial": "Converted total is partial: purchases without a rate were not included."
+  ,"appCurrencyCategories": "Categories in app currency"
+  ,"foreignCurrencyCategories": "Categories in foreign currencies"
+  ,"internationalPurchase": "Foreign-currency purchase"
+  ,"quoteDate": "Quote reference date"
+  ,"exchangeRate": "Rate used"
+  ,"convertedValue": "Converted value (estimated)"
 }

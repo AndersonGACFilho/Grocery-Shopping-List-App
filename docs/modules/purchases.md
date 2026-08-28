@@ -41,7 +41,7 @@ Completed data is stored in `purchases` and `purchase_items` via
 `planned_purchase_items` via `SqlitePlannedPurchaseRepository`, introduced by
 non-destructive migration `006_planned_purchase_items`.
 
-The original purchase currency is persisted immutably. When it differs from the cycle currency, Frankfurter is queried only at finalization; a recent local cache may be used offline. Failure to obtain a quote never prevents saving the purchase.
+The original purchase currency is persisted immutably. When it differs from the cycle currency, Frankfurter is queried at finalization; the local cache is accepted only when it was fetched on the current calendar day. The app refreshes all supported currency pairs at startup and after closing a purchase. Failure to obtain a quote never prevents saving the purchase.
 
 ## 5. Testing
 Covered by unit tests in `tests/unit/Calculators.test.ts`,

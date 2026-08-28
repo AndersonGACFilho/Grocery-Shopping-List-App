@@ -5,9 +5,14 @@ import {
   ExchangeResolution,
   ExchangeUnavailableReason,
 } from '../../../core/exchange/ExchangeRate';
-import { CurrencyCode, Money, convertMoney } from '../../../core/money/Money';
+import { CurrencyCode, Money, SUPPORTED_CURRENCIES, convertMoney } from '../../../core/money/Money';
+import { LocalDate } from '../../../core/date/LocalDate';
 
-const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+function wasFetchedToday(fetchedAt: string, now: Date): boolean {
+  const fetchedDate = new Date(fetchedAt);
+  if (Number.isNaN(fetchedDate.getTime())) return false;
+  return LocalDate.fromDate(fetchedDate).toString() === LocalDate.fromDate(now).toString();
+}
 
 function reasonFromError(error: unknown): ExchangeUnavailableReason {
   if (error instanceof Error) {
@@ -34,7 +39,7 @@ export class ResolveExchangeRateUseCase {
       return { status: 'resolved', snapshot: remote, reason: null };
     } catch (error) {
       const cached = await this.repository.getLatest(sourceCurrency, targetCurrency).catch(() => null);
-      if (cached && this.now().getTime() - new Date(cached.fetchedAt).getTime() <= CACHE_MAX_AGE_MS) {
+      if (cached && wasFetchedToday(cached.fetchedAt, this.now())) {
         return { status: 'resolved', snapshot: { ...cached, source: 'cache' }, reason: null };
       }
       return { status: 'unavailable', snapshot: null, reason: reasonFromError(error) };
@@ -44,10 +49,33 @@ export class ResolveExchangeRateUseCase {
   async resolveFromCache(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeResolution> {
     if (sourceCurrency === targetCurrency) return { status: 'resolved', snapshot: null, reason: null };
     const cached = await this.repository.getLatest(sourceCurrency, targetCurrency).catch(() => null);
-    if (cached && this.now().getTime() - new Date(cached.fetchedAt).getTime() <= CACHE_MAX_AGE_MS) {
+    if (cached && wasFetchedToday(cached.fetchedAt, this.now())) {
       return { status: 'resolved', snapshot: { ...cached, source: 'cache' }, reason: null };
     }
     return { status: 'unavailable', snapshot: null, reason: 'rate_unavailable' };
+  }
+
+  /** Refreshes every directed currency pair without making exchange failures block the app. */
+  async refreshAll(currencies: readonly CurrencyCode[] = SUPPORTED_CURRENCIES): Promise<void> {
+    const sources = currencies.filter((currency, index) => currencies.indexOf(currency) === index);
+    if (this.provider.getRates) {
+      await Promise.all(sources.map(async (sourceCurrency) => {
+        const targets = sources.filter((targetCurrency) => targetCurrency !== sourceCurrency);
+        try {
+          const snapshots = await this.provider.getRates!(sourceCurrency, targets);
+          await Promise.all(snapshots.map((snapshot) => this.repository.save(snapshot)));
+        } catch {
+          // A single unavailable base currency must not prevent the remaining bases from refreshing.
+        }
+      }));
+      return;
+    }
+
+    await Promise.all(sources.flatMap((sourceCurrency) =>
+      sources
+        .filter((targetCurrency) => targetCurrency !== sourceCurrency)
+        .map((targetCurrency) => this.execute(sourceCurrency, targetCurrency)),
+    ));
   }
 }
 

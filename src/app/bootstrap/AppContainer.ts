@@ -46,6 +46,7 @@ import { FinalizePurchaseUseCase } from '../../modules/purchases/application/Fin
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
 import { InitializeCurrencyPreferenceUseCase } from '../../modules/settings/application/InitializeCurrencyPreferenceUseCase';
+import { ClearAllProductDataUseCase } from '../../modules/settings/application/ClearAllProductDataUseCase';
 import {
   GetCycleHistoryUseCase,
   GetCycleDetailsUseCase,
@@ -84,6 +85,7 @@ export interface AppServices {
   readonly createProductUseCase: CreateProductUseCase;
   readonly updateProductUseCase: UpdateProductUseCase;
   readonly deleteProductUseCase: DeleteProductUseCase;
+  readonly clearAllProductDataUseCase: ClearAllProductDataUseCase;
   readonly getProductPriceHistoryUseCase: GetProductPriceHistoryUseCase;
   readonly finalizePurchaseUseCase: FinalizePurchaseUseCase;
   readonly getPlannedPurchaseItemsUseCase: GetPlannedPurchaseItemsUseCase;
@@ -155,6 +157,7 @@ export async function createAppServices(
   const createProductUseCase = new CreateProductUseCase(productRepo, categoryRepo);
   const updateProductUseCase = new UpdateProductUseCase(productRepo, categoryRepo);
   const deleteProductUseCase = new DeleteProductUseCase(productRepo);
+  const clearAllProductDataUseCase = new ClearAllProductDataUseCase(productRepo, purchaseRepo, cycleRepo, plannedPurchaseRepo);
   const getProductPriceHistoryUseCase = new GetProductPriceHistoryUseCase(purchaseRepo, productRepo);
 
   const finalizePurchaseUseCase = new FinalizePurchaseUseCase(
@@ -240,6 +243,7 @@ export async function createAppServices(
     createProductUseCase,
     updateProductUseCase,
     deleteProductUseCase,
+    clearAllProductDataUseCase,
     getProductPriceHistoryUseCase,
     finalizePurchaseUseCase,
     getPlannedPurchaseItemsUseCase,

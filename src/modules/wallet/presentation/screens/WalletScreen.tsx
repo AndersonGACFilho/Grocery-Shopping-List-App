@@ -15,8 +15,10 @@ import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppCard } from '../../../../shared/components/AppCard';
 import { MoneyText } from '../../../../shared/components/MoneyText';
+import { OverflowText } from '../../../../shared/components/OverflowText';
 import { AppBadge } from '../../../../shared/components/AppBadge';
 import { LocalDate } from '../../../../core/date/LocalDate';
+import { formatMoney } from '../../../../core/money/Money';
 
 export interface WalletScreenProps {
   readonly onNavigateToPurchase?: () => void;
@@ -54,6 +56,14 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
   const percentage = summary?.percentageUsed ?? 0;
   const progressClamped = Math.min(100, Math.max(0, percentage));
   const isExceeded = summary?.isExceeded ?? false;
+  const appCurrency = currentCycle?.currencyCode ?? wallet?.currencyCode ?? 'BRL';
+  const orderedCategories = [...(summary?.categories ?? [])].sort((a, b) => {
+    const aIsAppCurrency = a.currencyCode === appCurrency;
+    const bIsAppCurrency = b.currencyCode === appCurrency;
+    if (aIsAppCurrency !== bIsAppCurrency) return aIsAppCurrency ? -1 : 1;
+    if (a.currencyCode !== b.currencyCode) return (a.currencyCode ?? '').localeCompare(b.currencyCode ?? '');
+    return a.categoryName.localeCompare(b.categoryName, i18n.language);
+  });
 
   return (
     <View style={styles.container}>
@@ -107,24 +117,20 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
 
           {/* Financial Breakdown */}
           <View style={styles.metricsGrid}>
-            <View style={styles.metricColumn}>
+            <View style={[styles.metricColumn, styles.metricColumnLeft]}>
               <Text style={styles.metricLabel}>{t('spent', { ns: 'wallet' })}</Text>
-              <MoneyText
-                cents={summary?.totalSpentInCents ?? 0}
-                variant="spent"
-                currency={currentCycle?.currencyCode}
-                style={styles.metricValue}
-              />
+              <OverflowText
+                style={[styles.metricValue, styles.spentValue]}
+              >
+                {formatMoney(summary?.totalSpentInCents ?? 0, i18n.language, currentCycle?.currencyCode ?? 'BRL')}
+              </OverflowText>
             </View>
 
-            <View style={styles.metricColumn}>
+            <View style={[styles.metricColumn, styles.metricColumnRight]}>
               <Text style={styles.metricLabel}>{t('budget', { ns: 'wallet' })}</Text>
-              <MoneyText
-                cents={currentCycle?.budgetInCents ?? 0}
-                variant="default"
-                currency={currentCycle?.currencyCode}
-                style={styles.metricValue}
-              />
+              <OverflowText style={[styles.metricValue, styles.defaultValue]}>
+                {formatMoney(currentCycle?.budgetInCents ?? 0, i18n.language, currentCycle?.currencyCode ?? 'BRL')}
+              </OverflowText>
             </View>
           </View>
 
@@ -135,22 +141,25 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
               isExceeded ? styles.statusBannerExceeded : styles.statusBannerAvailable,
             ]}
           >
-            <Text
-              style={[
-                styles.statusBannerText,
-                isExceeded ? styles.statusTextExceeded : styles.statusTextAvailable,
-              ]}
-            >
-              {isExceeded
-                ? `${t('exceeded', { ns: 'wallet' })}: `
-                : `${t('remaining', { ns: 'wallet' })}: `}
-            </Text>
-            <MoneyText
-              cents={isExceeded ? summary?.exceededAmountInCents ?? 0 : summary?.remainingBudgetInCents ?? 0}
-              variant={isExceeded ? 'exceeded' : 'remaining'}
-              currency={currentCycle?.currencyCode}
-              style={styles.statusValue}
-            />
+            <View style={styles.statusTextContainer}>
+              <Text
+                style={[
+                  styles.statusBannerText,
+                  isExceeded ? styles.statusTextExceeded : styles.statusTextAvailable,
+                ]}
+              >
+                {isExceeded
+                  ? `${t('exceeded', { ns: 'wallet' })}: `
+                  : `${t('remaining', { ns: 'wallet' })}: `}
+              </Text>
+            </View>
+            <OverflowText style={[styles.statusValue, isExceeded ? styles.statusTextExceeded : styles.statusTextAvailable]}>
+              {formatMoney(
+                isExceeded ? summary?.exceededAmountInCents ?? 0 : summary?.remainingBudgetInCents ?? 0,
+                i18n.language,
+                currentCycle?.currencyCode ?? 'BRL',
+              )}
+            </OverflowText>
           </View>
           {(summary?.currencyTotals ?? [])
             .filter((total) => total.currencyCode !== (currentCycle?.currencyCode ?? 'BRL'))
@@ -187,12 +196,24 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
         {summary && summary.categories.length > 0 && (
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>{t('categorySubtotal', { ns: 'history' })}</Text>
-            {summary.categories.map((cat) => (
-              <View key={`${cat.categoryId}-${cat.currencyCode ?? 'BRL'}`} style={styles.categoryRow}>
-                <Text style={styles.categoryName}>{cat.categoryName}</Text>
-                <MoneyText cents={cat.totalSpentInCents} variant="spent" currency={cat.currencyCode} />
-              </View>
-            ))}
+            {orderedCategories.map((cat, index) => {
+              const startsCurrencySection = index === 0 || orderedCategories[index - 1]?.currencyCode !== cat.currencyCode;
+              return (
+                <React.Fragment key={`${cat.categoryId}-${cat.currencyCode ?? 'BRL'}`}>
+                  {startsCurrencySection && (
+                    <Text style={styles.currencySectionTitle}>
+                      {cat.currencyCode === appCurrency
+                        ? t('appCurrencyCategories', { ns: 'history' })
+                        : t('foreignCurrencyCategories', { ns: 'history' })}
+                    </Text>
+                  )}
+                  <View style={styles.categoryRow}>
+                    <Text style={styles.categoryName}>{cat.categoryName}</Text>
+                    <MoneyText cents={cat.totalSpentInCents} variant="spent" currency={cat.currencyCode} />
+                  </View>
+                </React.Fragment>
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -249,7 +270,15 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   metricColumn: {
-    flex: 1,
+    width: '50%',
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  metricColumnLeft: {
+    paddingRight: theme.spacing.sm,
+  },
+  metricColumnRight: {
+    paddingLeft: theme.spacing.sm,
   },
   metricLabel: {
     ...theme.typography.caption,
@@ -258,6 +287,14 @@ const styles = StyleSheet.create({
   },
   metricValue: {
     ...theme.typography.h2,
+    maxWidth: '100%',
+    textAlign: 'right',
+  },
+  spentValue: {
+    color: theme.colors.accent,
+  },
+  defaultValue: {
+    color: theme.colors.textPrimary,
   },
   statusBanner: {
     padding: theme.spacing.md,
@@ -275,6 +312,11 @@ const styles = StyleSheet.create({
   statusBannerText: {
     ...theme.typography.bodyBold,
   },
+  statusTextContainer: {
+    width: '50%',
+    minWidth: 0,
+    flexShrink: 1,
+  },
   statusTextAvailable: {
     color: theme.colors.primaryDark,
   },
@@ -283,6 +325,9 @@ const styles = StyleSheet.create({
   },
   statusValue: {
     ...theme.typography.h3,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   foreignCurrencyRow: {
     flexDirection: 'row',
@@ -349,6 +394,12 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderLight,
+  },
+  currencySectionTitle: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xs,
   },
   categoryName: {
     ...theme.typography.bodyMedium,

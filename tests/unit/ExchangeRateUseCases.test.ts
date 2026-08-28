@@ -1,10 +1,10 @@
 import { ExchangeRateProvider, ExchangeRateRepository, ExchangeRateSnapshot } from '../../src/core/exchange/ExchangeRate';
-import { convertMoney, formatMoney } from '../../src/core/money/Money';
+import { CurrencyCode, convertMoney, formatMoney } from '../../src/core/money/Money';
 import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../src/modules/exchange/application/ExchangeRateUseCases';
 import { presentExchangeStatus } from '../../src/modules/exchange/presentation/ExchangeStatusPresenter';
 
 const snapshot: ExchangeRateSnapshot = {
-  sourceCurrency: 'USD', targetCurrency: 'BRL', rate: '5.2568', referenceDate: '2026-08-27', fetchedAt: '2026-08-27T10:00:00.000Z', provider: 'Fake', source: 'remote',
+  sourceCurrency: 'USD', targetCurrency: 'BRL', rate: '5.2568', referenceDate: '2026-08-28', fetchedAt: '2026-08-28T08:00:00.000Z', provider: 'Fake', source: 'remote',
 };
 
 class FakeRepository implements ExchangeRateRepository {
@@ -18,6 +18,24 @@ class FakeProvider implements ExchangeRateProvider {
   async getRate(): Promise<ExchangeRateSnapshot> {
     if (this.result instanceof Error) throw this.result;
     return this.result;
+  }
+}
+
+class BulkProvider implements ExchangeRateProvider {
+  readonly bases: CurrencyCode[] = [];
+
+  async getRate(): Promise<ExchangeRateSnapshot> {
+    throw new Error('single-rate endpoint should not be used');
+  }
+
+  async getRates(sourceCurrency: CurrencyCode, targetCurrencies: readonly CurrencyCode[]): Promise<ReadonlyArray<ExchangeRateSnapshot>> {
+    this.bases.push(sourceCurrency);
+    return targetCurrencies.map((targetCurrency) => ({
+      ...snapshot,
+      sourceCurrency,
+      targetCurrency,
+      fetchedAt: '2026-08-28T09:00:00.000Z',
+    }));
   }
 }
 
@@ -51,6 +69,35 @@ describe('multi-currency exchange policy', () => {
     expect(result).toMatchObject({ status: 'unavailable', reason: 'offline', snapshot: null });
     const conversion = new CurrencyConverter().convert({ minorUnits: 10000, currency: 'USD' }, 'BRL', result);
     expect(conversion).toMatchObject({ status: 'unavailable', converted: null, unavailableReason: 'offline' });
+  });
+
+  it('does not use a cache fetched on the previous day', async () => {
+    const previousDay = { ...snapshot, fetchedAt: '2026-08-27T23:59:00.000Z' };
+    const result = await new ResolveExchangeRateUseCase(
+      new FakeProvider(new Error('offline')),
+      new FakeRepository(previousDay),
+      now,
+    ).execute('USD', 'BRL');
+
+    expect(result).toMatchObject({ status: 'unavailable', reason: 'offline', snapshot: null });
+  });
+
+  it('refreshes all directed pairs through the bulk provider', async () => {
+    const provider = new BulkProvider();
+    const saved: ExchangeRateSnapshot[] = [];
+    const repository: ExchangeRateRepository = {
+      async getLatest() { return null; },
+      async save(value) { saved.push(value); },
+    };
+
+    await new ResolveExchangeRateUseCase(provider, repository, now).refreshAll(['BRL', 'USD', 'EUR']);
+
+    expect(provider.bases).toHaveLength(3);
+    expect(saved).toHaveLength(6);
+    expect(saved).toEqual(expect.arrayContaining([
+      expect.objectContaining({ sourceCurrency: 'BRL', targetCurrency: 'USD' }),
+      expect.objectContaining({ sourceCurrency: 'USD', targetCurrency: 'EUR' }),
+    ]));
   });
 
   it('does not ask for a rate for identical currencies', async () => {

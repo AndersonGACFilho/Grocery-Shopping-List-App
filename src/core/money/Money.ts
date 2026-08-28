@@ -26,6 +26,8 @@ export const CURRENCY_METADATA: Record<CurrencyCode, CurrencyMetadata> = {
   AUD: { name: 'Dólar australiano', symbol: 'A$', fractionDigits: 2 },
 };
 
+export const SUPPORTED_CURRENCIES: readonly CurrencyCode[] = Object.keys(CURRENCY_METADATA) as CurrencyCode[];
+
 export interface Money {
   readonly minorUnits: MoneyInMinorUnits;
   readonly currency: CurrencyCode;

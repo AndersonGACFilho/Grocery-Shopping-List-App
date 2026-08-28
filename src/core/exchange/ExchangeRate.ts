@@ -27,6 +27,7 @@ export interface ExchangeResolution {
 
 export interface ExchangeRateProvider {
   getRate(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeRateSnapshot>;
+  getRates?(sourceCurrency: CurrencyCode, targetCurrencies: readonly CurrencyCode[]): Promise<ReadonlyArray<ExchangeRateSnapshot>>;
 }
 
 export interface ExchangeRateRepository {

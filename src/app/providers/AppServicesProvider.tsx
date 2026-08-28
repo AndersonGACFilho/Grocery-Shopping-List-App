@@ -38,6 +38,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
         await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
         setServices(srv);
         setIsInitializing(false);
+        void srv.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
       })
       .catch((err) => {
         console.error('Failed to initialize app services', err);

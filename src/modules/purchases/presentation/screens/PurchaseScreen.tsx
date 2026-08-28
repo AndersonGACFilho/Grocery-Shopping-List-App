@@ -26,7 +26,6 @@ import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
 import { AppQuantityPicker } from '../../../../shared/components/AppQuantityPicker';
 import { MoneyText } from '../../../../shared/components/MoneyText';
-import { OverflowText } from '../../../../shared/components/OverflowText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
@@ -352,6 +351,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const handleFinalize = async () => {
     try {
       await finalize(services, currentCurrency);
+      void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);
@@ -462,16 +462,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           </TouchableOpacity>
           <TouchableOpacity style={styles.itemContent} onPress={handleProductPress} activeOpacity={0.7}>
             <View style={styles.itemSummaryRow}>
-              <OverflowText
-                containerStyle={styles.productNameContainer}
-                style={[styles.productName, isSelected && styles.productNameSelected]}
-              >
+              <Text style={[styles.productName, isSelected && styles.productNameSelected]}>
                 {displayName}
-              </OverflowText>
+              </Text>
               {showItemCategory && (
-                <OverflowText containerStyle={styles.productCategoryContainer} style={styles.productCategory}>
+                <Text style={styles.productCategory}>
                   {categoryNameById.get(item.categoryId) ?? ''}
-                </OverflowText>
+                </Text>
               )}
             </View>
             <MoneyText
@@ -608,11 +605,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             <>
               {section.showParentTitle && (
                 <View style={section.parentKind === 'other' ? styles.otherProductsHeader : styles.sectionHeader}>
-                  <OverflowText
-                    style={section.parentKind === 'other' ? styles.otherProductsHeaderText : styles.sectionHeaderText}
-                  >
+                  <Text style={section.parentKind === 'other' ? styles.otherProductsHeaderText : styles.sectionHeaderText}>
                     {section.parentTitle}
-                  </OverflowText>
+                  </Text>
                   {section.parentKind === 'other' && <View style={styles.otherProductsHeaderLine} />}
                 </View>
               )}
@@ -624,9 +619,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
                   accessibilityLabel={section.title}
                   style={styles.collapsibleCategoryHeader}
                 >
-                  <OverflowText containerStyle={styles.categoryTitleContainer} style={styles.categoryHeaderText}>
+                  <Text style={styles.categoryHeaderText}>
                     {section.title}
-                  </OverflowText>
+                  </Text>
                   <View style={styles.collapsibleCategoryMeta}>
                     <Text style={styles.categoryItemCount}>{section.matchingItemCount}</Text>
                     {section.isCollapsed ? (
@@ -638,7 +633,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
                 </TouchableOpacity>
               ) : (
                 <View style={styles.sectionHeader}>
-                  <OverflowText style={styles.sectionHeaderText}>{section.title}</OverflowText>
+                <Text style={styles.sectionHeaderText}>{section.title}</Text>
                 </View>
               )}
             </>
@@ -931,6 +926,8 @@ const styles = StyleSheet.create({
   productName: {
     ...theme.typography.h3,
     color: theme.colors.textPrimary,
+    minWidth: 0,
+    flexShrink: 1,
   },
   productNameSelected: {
     color: theme.colors.primaryDark,
@@ -939,6 +936,7 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
     textAlign: 'left',
+    flexShrink: 1,
   },
   lastPriceHint: {
     ...theme.typography.caption,

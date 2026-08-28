@@ -22,7 +22,6 @@ import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { MoneyText } from '../../../../shared/components/MoneyText';
-import { OverflowText } from '../../../../shared/components/OverflowText';
 import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { Product, ProductOccurrence } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
@@ -192,7 +191,7 @@ export const ProductsScreen: React.FC = () => {
         activeOpacity={0.7}
       >
         <View style={styles.productInfo}>
-              <OverflowText style={styles.productName}>{trimDisplayText(item.name)}</OverflowText>
+              <Text style={styles.productName}>{trimDisplayText(item.name)}</Text>
           <View style={styles.badgeRow}>
             <AppBadge label={categoryName} variant="neutral" />
             {formattedDate && (
@@ -494,6 +493,8 @@ const styles = StyleSheet.create({
     ...theme.typography.h3,
     color: theme.colors.textPrimary,
     marginBottom: theme.spacing.xs,
+    minWidth: 0,
+    flexShrink: 1,
   },
   badgeRow: {
     flexDirection: 'row',

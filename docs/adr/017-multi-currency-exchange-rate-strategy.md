@@ -8,7 +8,7 @@ Accepted
 
 The wallet currency is the persisted `defaultCurrency`; a purchase draft has an independent `currentCurrency`; a billing cycle snapshots `cycleCurrency`; and a finalized purchase stores its immutable `originalCurrency` and original total.
 
-When currencies differ, finalization persists the original purchase first and then resolves a Frankfurter quote. The resolver writes successful remote quotes to SQLite and may use a cache no older than seven days. A missing, stale or failed quote results in an `unavailable` conversion status, never a failed purchase.
+When currencies differ, finalization persists the original purchase first and then resolves a Frankfurter quote. The resolver writes successful remote quotes to SQLite and may use a cache only when it was fetched on the current calendar day. The app also refreshes all supported currency pairs when it starts and after a purchase is closed. A missing, stale or failed quote results in an `unavailable` conversion status, never a failed purchase.
 
 Money is stored as integer ISO minor units. Currency metadata owns fraction precision (JPY has no fractional unit). Exchange rates are decimal strings and conversion uses integer arithmetic with deterministic half-up rounding.
 

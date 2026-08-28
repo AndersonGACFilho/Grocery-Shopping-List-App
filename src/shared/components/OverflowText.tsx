@@ -85,11 +85,17 @@ export const OverflowText: React.FC<OverflowTextProps> = ({
         style={styles.measurementViewport}
         onContentSizeChange={measureContent}
       >
-        <Text style={style} numberOfLines={1}>{children}</Text>
+        <Text style={[style, styles.measurementText]} numberOfLines={1}>{children}</Text>
       </ScrollView>
-      <Animated.View style={[styles.animatedContent, { transform: [{ translateX: offset }] }]}>
+      <Animated.View
+        style={[
+          styles.animatedContent,
+          { width: contentWidth > 0 ? contentWidth : '100%' },
+          { transform: [{ translateX: offset }] },
+        ]}
+      >
         <Text
-          style={style}
+          style={[style, contentWidth > 0 ? { width: contentWidth } : null]}
           numberOfLines={1}
           ellipsizeMode={reduceMotion ? 'tail' : 'clip'}
           accessibilityLabel={accessibilityLabel ?? children}
@@ -112,6 +118,10 @@ const styles = StyleSheet.create({
     opacity: 0,
     width: 1,
     height: 1,
+  },
+  measurementText: {
+    width: undefined,
+    flexShrink: 0,
   },
   animatedContent: {
     alignSelf: 'flex-start',

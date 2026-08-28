@@ -26,8 +26,9 @@ import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { CycleSummary } from '../../../../core/domain/entities';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { XlsxExportResult } from '../../../../infrastructure/spreadsheet/XlsxCycleExporter';
-import { CurrencyCode } from '../../../../core/money/Money';
+import { CurrencyCode, formatMoney } from '../../../../core/money/Money';
 import { ExchangeUnavailableReason } from '../../../../core/exchange/ExchangeRate';
+import { ExchangeRateSnapshot } from '../../../../core/exchange/ExchangeRate';
 import { presentExchangeStatus } from '../../../exchange/presentation/ExchangeStatusPresenter';
 import {
   downloadSpreadsheet,
@@ -46,6 +47,7 @@ interface PurchaseGroup {
   readonly cycleCurrency?: CurrencyCode;
   readonly conversionStatus?: 'not_required' | 'converted' | 'unavailable';
   readonly conversionUnavailableReason?: ExchangeUnavailableReason | null;
+  readonly exchangeRateSnapshot?: ExchangeRateSnapshot | null;
   readonly items: ReadonlyArray<{
     readonly productName: string;
     readonly categoryName: string;
@@ -54,6 +56,51 @@ interface PurchaseGroup {
     readonly currencyCode: CurrencyCode;
   }>;
 }
+
+interface ExchangeDetailsProps {
+  readonly originalCurrency?: CurrencyCode;
+  readonly cycleCurrency?: CurrencyCode;
+  readonly convertedTotalInMinorUnits?: number | null;
+  readonly conversionStatus?: PurchaseGroup['conversionStatus'];
+  readonly conversionUnavailableReason?: ExchangeUnavailableReason | null;
+  readonly exchangeRateSnapshot?: ExchangeRateSnapshot | null;
+  readonly formatDate: (iso?: string) => string;
+  readonly t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+const ExchangeDetails: React.FC<ExchangeDetailsProps> = ({
+  originalCurrency,
+  cycleCurrency,
+  convertedTotalInMinorUnits,
+  conversionStatus,
+  conversionUnavailableReason,
+  exchangeRateSnapshot,
+  formatDate,
+  t,
+}) => {
+  if (!originalCurrency || !cycleCurrency || originalCurrency === cycleCurrency) return null;
+  const rate = exchangeRateSnapshot
+    ? `1 ${exchangeRateSnapshot.sourceCurrency} = ${Number(exchangeRateSnapshot.rate).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${exchangeRateSnapshot.targetCurrency}`
+    : null;
+  const statusKey = presentExchangeStatus(conversionStatus, conversionUnavailableReason);
+
+  return (
+    <View style={styles.exchangeDetails}>
+      <Text style={styles.exchangeTitle}>{t('internationalPurchase')}</Text>
+      {exchangeRateSnapshot && rate && (
+        <>
+          <Text style={styles.exchangeText}>{t('quoteDate')}: {formatDate(exchangeRateSnapshot.referenceDate)} · {t('exchangeRate')}: {rate}</Text>
+        </>
+      )}
+      {convertedTotalInMinorUnits != null && (
+        <Text style={styles.exchangeText}>
+          {t('convertedValue')}: <MoneyText cents={convertedTotalInMinorUnits} currency={cycleCurrency} variant="neutral" />
+        </Text>
+      )}
+      {convertedTotalInMinorUnits == null && statusKey && <Text style={styles.exchangePending}>{t(statusKey)}</Text>}
+    </View>
+  );
+};
 
 function categoryExpansionKey(categoryId: string, currencyCode?: CurrencyCode): string {
   return `${categoryId}-${currencyCode ?? 'BRL'}`;
@@ -76,6 +123,7 @@ function groupByPurchase(summary: CycleSummary): ReadonlyArray<PurchaseGroup> {
       cycleCurrency: purchase.cycleCurrency,
       conversionStatus: purchase.exchangeConversionStatus,
       conversionUnavailableReason: purchase.exchangeUnavailableReason,
+      exchangeRateSnapshot: purchase.exchangeRateSnapshot,
       items: purchase.items.map((item) => {
         const product = products.get(item.productId);
         return { productName: product?.name ?? 'Produto', categoryName: product?.category ?? 'Outros', quantity: item.quantity, itemTotalInCents: item.totalInCents, currencyCode: (purchase.originalCurrency ?? purchase.currencyCode ?? 'BRL') as CurrencyCode };
@@ -150,6 +198,10 @@ export const HistoryScreen: React.FC = () => {
   const purchaseGroups = useMemo(
     () => activeSummary ? groupByPurchase(activeSummary) : [],
     [activeSummary]
+  );
+  const purchasesById = useMemo(
+    () => new Map((activeSummary?.purchases ?? []).map((purchase) => [purchase.id, purchase] as const)),
+    [activeSummary],
   );
 
   const handleExportXlsx = async (cycleSummary: CycleSummary) => {
@@ -340,37 +392,54 @@ export const HistoryScreen: React.FC = () => {
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.summaryRows}>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>{t('spent', { ns: 'wallet' })}</Text>
-                  <MoneyText cents={activeSummary.totalSpentInCents} variant="spent" currency={activeSummary.cycle.currencyCode} />
+                <View style={styles.summaryRows}>
+                  <View style={styles.summaryRow}>
+                  <View style={styles.summaryLabelContainer}>
+                    <Text style={styles.summaryLabel}>{t('spent', { ns: 'wallet' })}</Text>
+                  </View>
+                  <OverflowText containerStyle={styles.summaryValueContainer} style={[styles.summaryValue, styles.summarySpentValue]}>
+                    {formatMoney(activeSummary.totalSpentInCents, i18n.language, activeSummary.cycle.currencyCode)}
+                  </OverflowText>
                 </View>
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>{t('budget', { ns: 'wallet' })}</Text>
-                  <MoneyText cents={activeSummary.cycle.budgetInCents} variant="default" currency={activeSummary.cycle.currencyCode} />
+                  <View style={styles.summaryLabelContainer}>
+                    <Text style={styles.summaryLabel}>{t('budget', { ns: 'wallet' })}</Text>
+                  </View>
+                  <OverflowText containerStyle={styles.summaryValueContainer} style={[styles.summaryValue, styles.summaryDefaultValue]}>
+                    {formatMoney(activeSummary.cycle.budgetInCents, i18n.language, activeSummary.cycle.currencyCode)}
+                  </OverflowText>
                 </View>
                 <View style={[styles.summaryRow, styles.summaryRowLast]}>
-                  <Text style={styles.summaryLabel}>
-                    {activeSummary.isExceeded
-                      ? t('exceeded', { ns: 'wallet' })
-                      : t('remaining', { ns: 'wallet' })}
-                  </Text>
-                  <MoneyText
-                    cents={
+                  <View style={styles.summaryLabelContainer}>
+                    <Text style={styles.summaryLabel}>
+                      {activeSummary.isExceeded
+                        ? t('exceeded', { ns: 'wallet' })
+                        : t('remaining', { ns: 'wallet' })}
+                    </Text>
+                  </View>
+                  <OverflowText
+                    containerStyle={styles.summaryValueContainer}
+                    style={[styles.summaryValue, activeSummary.isExceeded ? styles.summaryExceededValue : styles.summaryRemainingValue]}
+                  >
+                    {formatMoney(
                       activeSummary.isExceeded
                         ? activeSummary.exceededAmountInCents
-                        : activeSummary.remainingBudgetInCents
-                    }
-                    variant={activeSummary.isExceeded ? 'exceeded' : 'remaining'}
-                    currency={activeSummary.cycle.currencyCode}
-                  />
+                        : activeSummary.remainingBudgetInCents,
+                      i18n.language,
+                      activeSummary.cycle.currencyCode,
+                    )}
+                  </OverflowText>
                 </View>
                 {(activeSummary.currencyTotals ?? [])
                   .filter((total) => total.currencyCode !== (activeSummary.cycle.currencyCode ?? 'BRL'))
                   .map((total) => (
                     <View style={styles.summaryRow} key={total.currencyCode}>
-                      <Text style={styles.summaryLabel}>{t('totalSpent', { ns: 'history' })} ({total.currencyCode})</Text>
-                      <MoneyText cents={total.totalSpentInCents} variant="spent" currency={total.currencyCode} />
+                      <View style={styles.summaryLabelContainer}>
+                        <Text style={styles.summaryLabel}>{`${t('totalSpent', { ns: 'history' })} (${total.currencyCode})`}</Text>
+                      </View>
+                      <OverflowText containerStyle={styles.summaryValueContainer} style={[styles.summaryValue, styles.summarySpentValue]}>
+                        {formatMoney(total.totalSpentInCents, i18n.language, total.currencyCode)}
+                      </OverflowText>
                     </View>
                   ))}
                 {activeSummary.hasPartialConversion && (
@@ -399,15 +468,20 @@ export const HistoryScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {aggregation === 'category' ? activeSummary?.categories.map((category) => {
+          {aggregation === 'category' ? activeSummary?.categories.map((category, index, categories) => {
             const categoryKey = categoryExpansionKey(category.categoryId, category.currencyCode);
             const isCatExpanded = expandedCategoryIds.has(categoryKey);
+            const isPrimaryCurrency = category.currencyCode === activeSummary.cycle.currencyCode;
+            const startsCurrencySection = index === 0 || categories[index - 1]?.currencyCode !== category.currencyCode;
 
             return (
-              <AppCard
-                key={categoryKey}
-                style={styles.categoryCard}
-              >
+              <React.Fragment key={categoryKey}>
+                {startsCurrencySection && (
+                  <Text style={styles.currencySectionTitle}>
+                    {isPrimaryCurrency ? t('appCurrencyCategories', { ns: 'history' }) : t('foreignCurrencyCategories', { ns: 'history' })}
+                  </Text>
+                )}
+                <AppCard style={styles.categoryCard}>
                 {/* Category Accordion Header */}
                 <TouchableOpacity
                   style={styles.categoryHeader}
@@ -474,8 +548,23 @@ export const HistoryScreen: React.FC = () => {
                           {/* Expanded Individual Purchase Occurrences */}
                           {isProdExpanded && (
                             <View style={styles.occurrencesContainer}>
-                              {product.occurrences.map((occ, occIdx) => (
-                                <View key={occIdx} style={styles.occurrenceRow}>
+                              {product.occurrences.map((occ, occIdx) => {
+                                const sourcePurchase = purchasesById.get(occ.purchaseId);
+                                return (
+                                <React.Fragment key={occIdx}>
+                                  {sourcePurchase && (
+                                    <ExchangeDetails
+                                      originalCurrency={sourcePurchase.originalCurrency ?? sourcePurchase.currencyCode}
+                                      cycleCurrency={sourcePurchase.cycleCurrency ?? activeSummary?.cycle.currencyCode}
+                                      convertedTotalInMinorUnits={sourcePurchase.convertedTotalInMinorUnits}
+                                      conversionStatus={sourcePurchase.exchangeConversionStatus}
+                                      conversionUnavailableReason={sourcePurchase.exchangeUnavailableReason}
+                                          exchangeRateSnapshot={sourcePurchase.exchangeRateSnapshot}
+                                          formatDate={formatCycleDate}
+                                          t={(key, options) => t(key, { ns: 'history', ...options })}
+                                    />
+                                  )}
+                                <View style={styles.occurrenceRow}>
                                   <View style={styles.occurrenceInfo}>
                                     <Text style={styles.occurrenceDate}>
                                       {LocalDate.parse(occ.purchaseDate).formatDisplay(i18n.language)}{' '}
@@ -497,7 +586,9 @@ export const HistoryScreen: React.FC = () => {
                                     </TouchableOpacity>
                                   </View>
                                 </View>
-                              ))}
+                                </React.Fragment>
+                                );
+                              })}
                             </View>
                           )}
                         </View>
@@ -505,7 +596,8 @@ export const HistoryScreen: React.FC = () => {
                     })}
                   </View>
                 )}
-              </AppCard>
+                </AppCard>
+              </React.Fragment>
             );
           }) : purchaseGroups.map((purchase) => (
             <AppCard key={purchase.id} style={styles.purchaseCard}>
@@ -535,6 +627,16 @@ export const HistoryScreen: React.FC = () => {
                 const messageKey = presentExchangeStatus(purchase.conversionStatus, purchase.conversionUnavailableReason);
                 return messageKey ? <Text style={styles.conversionUnavailable}>{t(messageKey, { ns: 'history' })}</Text> : null;
               })()}
+              <ExchangeDetails
+                originalCurrency={purchase.currencyCode}
+                cycleCurrency={purchase.cycleCurrency ?? activeSummary?.cycle.currencyCode}
+                convertedTotalInMinorUnits={purchase.convertedTotalInMinorUnits}
+                conversionStatus={purchase.conversionStatus}
+                conversionUnavailableReason={purchase.conversionUnavailableReason}
+                exchangeRateSnapshot={purchase.exchangeRateSnapshot}
+                formatDate={formatCycleDate}
+                t={(key, options) => t(key, { ns: 'history', ...options })}
+              />
               {purchase.items.map((item, index) => (
                 <View key={`${purchase.id}-${index}`} style={styles.purchaseItemRow}>
                   <View style={styles.purchaseItemText}>
@@ -801,9 +903,42 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginBottom: 2,
   },
+  summaryLabelContainer: {
+    width: '60%',
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  summaryValue: {
+    textAlign: 'right',
+  },
+  summaryValueContainer: {
+    width: '40%',
+    minWidth: 0,
+    flexShrink: 1,
+    alignItems: 'flex-end',
+  },
+  summarySpentValue: {
+    color: theme.colors.accent,
+  },
+  summaryDefaultValue: {
+    color: theme.colors.textPrimary,
+  },
+  summaryExceededValue: {
+    color: theme.colors.danger,
+  },
+  summaryRemainingValue: {
+    color: theme.colors.primary,
+  },
   categoryCard: {
     padding: 0,
     overflow: 'hidden',
+  },
+  currencySectionTitle: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
+    marginHorizontal: theme.spacing.xs,
   },
   categoryHeader: {
     flexDirection: 'row',
@@ -815,7 +950,9 @@ const styles = StyleSheet.create({
   categoryTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    flexBasis: '60%',
+    flexGrow: 0,
+    flexShrink: 1,
     minWidth: 0,
   },
   expandIcon: {
@@ -828,8 +965,9 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   categoryTotalContainer: {
-    width: 90,
-    flexShrink: 0,
+    flexBasis: '40%',
+    minWidth: 0,
+    flexShrink: 1,
     marginLeft: theme.spacing.sm,
     alignItems: 'flex-end',
   },
@@ -857,7 +995,9 @@ const styles = StyleSheet.create({
   productTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    flexBasis: '60%',
+    flexGrow: 0,
+    flexShrink: 1,
     minWidth: 0,
   },
   productTitleText: {
@@ -874,9 +1014,9 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
   },
   productTotalContainer: {
-    width: 104,
+    flexBasis: '40%',
     minWidth: 0,
-    flexShrink: 0,
+    flexShrink: 1,
     alignItems: 'flex-end',
     marginLeft: theme.spacing.sm,
   },
@@ -908,6 +1048,28 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     marginRight: theme.spacing.sm,
+  },
+  exchangeDetails: {
+    marginTop: theme.spacing.xs,
+    marginBottom: 0,
+    paddingVertical: theme.spacing.xs,
+    paddingHorizontal: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  exchangeTitle: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.primaryDark,
+  },
+  exchangeText: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  exchangePending: {
+    ...theme.typography.caption,
+    color: theme.colors.textMuted,
+    marginTop: 2,
   },
   occurrenceActions: {
     flexDirection: 'row',
