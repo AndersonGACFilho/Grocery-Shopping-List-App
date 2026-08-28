@@ -56,6 +56,7 @@ export interface PurchaseRepository {
   getPurchaseById(id: string): Promise<PurchaseWithItems | null>;
   getExistingPurchaseUuids(): Promise<Set<string>>;
   savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void>;
+  updatePurchaseCycleId(purchaseId: string, cycleId: string): Promise<void>;
   savePurchasesWithItems(purchases: ReadonlyArray<PurchaseWithItems>): Promise<void>;
   deletePurchase(id: string): Promise<void>;
   deletePurchaseItem(purchaseId: string, productId: string): Promise<void>;

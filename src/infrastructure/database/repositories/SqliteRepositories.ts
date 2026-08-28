@@ -499,6 +499,13 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
     }
   }
 
+  async updatePurchaseCycleId(purchaseId: string, cycleId: string): Promise<void> {
+    await this.driver.execute(
+      'UPDATE purchases SET cycle_id = ? WHERE id = ?',
+      [cycleId, purchaseId],
+    );
+  }
+
   async savePurchasesWithItems(purchases: ReadonlyArray<PurchaseWithItems>): Promise<void> {
     for (const p of purchases) {
       await this.savePurchaseWithItems(p);

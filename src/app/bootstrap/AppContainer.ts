@@ -143,7 +143,7 @@ export async function createAppServices(
     categoryRepo,
     clock
   );
-  const updateWalletConfigUseCase = new UpdateWalletConfigUseCase(walletRepo, cycleRepo, clock);
+  const updateWalletConfigUseCase = new UpdateWalletConfigUseCase(walletRepo, cycleRepo, clock, purchaseRepo, driver);
   const initializeCurrencyPreferenceUseCase = new InitializeCurrencyPreferenceUseCase(walletRepo, clock);
   const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepo);
   const createCategoryUseCase = new CreateCategoryUseCase(categoryRepo);

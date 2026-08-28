@@ -14,9 +14,13 @@
 - `tests/unit/Calculators.test.ts`: Item totals, purchase totals, cycle metrics, and exceeded budget logic.
 - `tests/unit/HistoryAggregator.test.ts`: Category grouping, product aggregation, and occurrence listings.
 - `tests/unit/CycleRetentionPolicy.test.ts`: Active cycle + 6 previous cycle window enforcement.
+- `tests/unit/ChangeCycleClosingDayUseCase.test.ts`: Rule-change reassignment,
+  stable purchase IDs, interval reuse/creation, and idempotency.
 - `tests/unit/DuplicatePurchaseDetector.test.ts`: RFC4122 UUID duplicate detection.
 - `tests/unit/ImportMerge.test.ts`: Backup schema version checks and merge plan calculations.
 - `tests/integration/DatabaseRepositories.test.ts`: SQLite repository CRUD, relationships, and transaction rollbacks.
+- `tests/integration/CycleRecalculation.test.ts`: SQLite persistence of cycle
+  reassignment without changing purchase history.
 - `tests/integration/XlsxCycleExporter.test.ts`: Two-sheet Excel workbook structure validation.
 - `tests/integration/BackupExportImport.test.ts`: JSON backup export, parsing, and data integrity.
 - `tests/integration/ApplicationUseCases.test.ts`: Full end-to-end grocery shopping lifecycle.

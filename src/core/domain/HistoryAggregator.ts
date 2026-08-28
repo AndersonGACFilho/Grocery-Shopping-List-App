@@ -151,8 +151,15 @@ export function aggregateCycleHistory(
     };
   });
 
-  // Sort categories alphabetically by categoryName
-  aggregatedCategories.sort((a, b) => a.categoryName.localeCompare(b.categoryName));
+  // Keep the cycle's currency as the primary section; foreign currency
+  // sections remain separate and follow it. This is important when the same
+  // category/product exists in more than one currency.
+  aggregatedCategories.sort((a, b) => {
+    const aIsPrimary = (a.currencyCode ?? primaryCurrency) === primaryCurrency;
+    const bIsPrimary = (b.currencyCode ?? primaryCurrency) === primaryCurrency;
+    if (aIsPrimary !== bIsPrimary) return aIsPrimary ? -1 : 1;
+    return a.categoryName.localeCompare(b.categoryName);
+  });
 
   return {
     cycle,

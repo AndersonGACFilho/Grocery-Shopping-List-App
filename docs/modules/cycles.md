@@ -18,13 +18,19 @@ Encapsulates billing cycle boundary math, month-end clamping rules (handling Feb
   stable; an explicit date edit updates that ID in place and preserves all
   purchase relationships. An overlapping range is rejected without side
   effects. Changing the wallet start day is prospective configuration, not a
-  cycle edit (ADR 008 and ADR 019).
+  cycle edit (ADR 008 and ADR 019). `ChangeCycleClosingDayUseCase` is the
+  rule-change path: it recalculates the active interval, reuses or creates
+  affected intervals, and updates only `cycle_id` for purchases attached to
+  the active/overlapping cycles. Boundaries are inclusive. Day 31 is clamped
+  to the last valid day of each month, including leap-year February. Past
+  finalized cycles outside that window are not rewritten.
 
 ## 3. Public API & Use Cases
 - `resolveBillingCycleDates(purchaseDate, cycleStartDay)`
 - `generateCycleId(startDate, endDate)`
 - `ApplyRetentionPolicyUseCase`
 - `UpdateBillingCycleUseCase`
+- `ChangeCycleClosingDayUseCase`
 
 ## 4. Persistence
 Stored in `billing_cycles` table via `SqliteCycleRepository`.

@@ -104,6 +104,8 @@ export const OverflowText: React.FC<OverflowTextProps> = ({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
+    minWidth: 0,
+    flexShrink: 1,
   },
   measurementViewport: {
     position: 'absolute',

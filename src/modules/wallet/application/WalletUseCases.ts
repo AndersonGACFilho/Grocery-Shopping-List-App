@@ -11,6 +11,7 @@ import { resolveBillingCycleDates, generateCycleId } from '../../../core/domain/
 import { aggregateCycleHistory } from '../../../core/domain/HistoryAggregator';
 import { InvalidBudgetError, InvalidCycleStartDayError } from '../../../core/errors/DomainErrors';
 import { CurrencyCode, MoneyInCents } from '../../../core/money/Money';
+import { ChangeCycleClosingDayUseCase } from '../../cycles/application/ChangeCycleClosingDayUseCase';
 
 export interface WalletDashboardData {
   readonly wallet: Wallet;
@@ -90,7 +91,9 @@ export class UpdateWalletConfigUseCase {
   constructor(
     private walletRepo: WalletRepository,
     private cycleRepo: CycleRepository,
-    private clock: AppClock
+    private clock: AppClock,
+    private purchaseRepo?: PurchaseRepository,
+    private dbDriver?: import('../../../infrastructure/database/driver/DatabaseDriver').DatabaseDriver,
   ) {}
 
   async execute(dto: UpdateWalletConfigDto): Promise<Wallet> {
@@ -118,7 +121,17 @@ export class UpdateWalletConfigUseCase {
       currencyCode: dto.currencyCode ?? existing?.currencyCode ?? 'BRL',
     };
 
-    await this.walletRepo.saveWallet(updatedWallet);
+    if (existing && existing.cycleStartDay !== updatedWallet.cycleStartDay && this.purchaseRepo && this.dbDriver) {
+      await new ChangeCycleClosingDayUseCase(
+        this.walletRepo,
+        this.cycleRepo,
+        this.purchaseRepo,
+        this.dbDriver,
+        this.clock,
+      ).execute(updatedWallet, updatedWallet.cycleStartDay);
+    } else {
+      await this.walletRepo.saveWallet(updatedWallet);
+    }
 
     // If cycleStartDay or budget changed, ensure current cycle reflects prospectively
     const today = this.clock.today();

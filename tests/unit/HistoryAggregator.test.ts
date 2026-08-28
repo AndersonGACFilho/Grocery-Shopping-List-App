@@ -130,4 +130,21 @@ describe('HistoryAggregator (Domain Service)', () => {
     expect(summary.currencyTotals).toEqual([{ currencyCode: 'USD', totalSpentInCents: 1000 }]);
     expect(summary.categories[0]?.currencyCode).toBe('USD');
   });
+
+  it('places the cycle currency before foreign currency category sections', () => {
+    const brlPurchase: PurchaseWithItems = {
+      id: 'brl-1', cycleId: cycle.id, purchaseDate: '2026-08-21', purchaseTime: '12:00:00',
+      totalInCents: 2000, currencyCode: 'BRL', createdAt: '2026-08-21T12:00:00Z',
+      items: [{ id: 'brl-item', purchaseId: 'brl-1', productId: 'prod_rice', quantity: 1, unitPriceInCents: 2000, totalInCents: 2000 }],
+    };
+    const usdPurchase: PurchaseWithItems = {
+      id: 'usd-2', cycleId: cycle.id, purchaseDate: '2026-08-22', purchaseTime: '12:00:00',
+      totalInCents: 1000, currencyCode: 'USD', createdAt: '2026-08-22T12:00:00Z',
+      items: [{ id: 'usd-item-2', purchaseId: 'usd-2', productId: 'prod_rice', quantity: 1, unitPriceInCents: 1000, totalInCents: 1000 }],
+    };
+
+    const summary = aggregateCycleHistory(cycle, [usdPurchase, brlPurchase], products, categories);
+
+    expect(summary.categories.map((category) => category.currencyCode)).toEqual(['BRL', 'USD']);
+  });
 });

@@ -18,11 +18,16 @@ Deciding how historical completed billing cycles and their budget snapshots beha
 
 ## Decision
 Adopt the **Prospective Rule**:
-- Changing `cycleStartDay` updates the wallet configuration and resolves the current/active billing cycle prospectively.
-- Historical completed cycles retain their immutable start date, end date, and budget snapshot.
+- Changing `cycleStartDay` updates the wallet configuration and recalculates the
+  current/adjacent intervals prospectively in one transaction. Existing
+  purchases attached to those intervals are reassigned by purchase date,
+  preserving their IDs and data.
+- Historical completed cycles outside the affected intervals retain their
+  immutable start date, end date, and budget snapshot.
 - This wallet configuration change is distinct from editing an existing cycle;
-  it may resolve a future/current automatic cycle but never rewrites an
-  existing cycle's identity or relationships.
+  it may resolve a future/current automatic cycle and reassign affected
+  purchases by date, but never rewrites finalized cycles outside the affected
+  window.
 
 ## Rationale
 - Prevents silent alteration of historical financial reports and previous spending records.

@@ -383,7 +383,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       next,
     );
     if (!converted) {
-      setFeedback({ title: t('feedback.errorTitle', { ns: 'common' }), message: t('currencyChangeUnavailable', { ns: 'purchase' }), variant: 'error' });
+      // A missing quote must not block the purchase. Do not relabel numeric
+      // prices from the old currency; clear them so the user can enter the
+      // actual prices in the newly selected currency.
+      items.forEach((item) => setUnitPrice(item.productId, 0));
+      setCurrentCurrency(next);
+      setIsCurrencyPickerOpen(false);
       return;
     }
     converted.forEach((price, productId) => setUnitPrice(productId, price));

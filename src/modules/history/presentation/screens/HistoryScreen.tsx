@@ -55,6 +55,14 @@ interface PurchaseGroup {
   }>;
 }
 
+function categoryExpansionKey(categoryId: string, currencyCode?: CurrencyCode): string {
+  return `${categoryId}-${currencyCode ?? 'BRL'}`;
+}
+
+function productExpansionKey(productId: string, currencyCode?: CurrencyCode): string {
+  return `${productId}-${currencyCode ?? 'BRL'}`;
+}
+
 function groupByPurchase(summary: CycleSummary): ReadonlyArray<PurchaseGroup> {
   if (summary.purchases) {
     const products = new Map(summary.categories.flatMap((category) => category.products.map((product) => [product.productId, { name: product.productName, category: category.categoryName }] as const)));
@@ -392,14 +400,18 @@ export const HistoryScreen: React.FC = () => {
           </View>
 
           {aggregation === 'category' ? activeSummary?.categories.map((category) => {
-            const isCatExpanded = expandedCategoryIds.has(category.categoryId);
+            const categoryKey = categoryExpansionKey(category.categoryId, category.currencyCode);
+            const isCatExpanded = expandedCategoryIds.has(categoryKey);
 
             return (
-              <AppCard key={category.categoryId} style={styles.categoryCard}>
+              <AppCard
+                key={categoryKey}
+                style={styles.categoryCard}
+              >
                 {/* Category Accordion Header */}
                 <TouchableOpacity
                   style={styles.categoryHeader}
-                  onPress={() => toggleCategoryExpand(category.categoryId)}
+                  onPress={() => toggleCategoryExpand(categoryKey)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.categoryTitleRow}>
@@ -420,13 +432,17 @@ export const HistoryScreen: React.FC = () => {
                 {isCatExpanded && (
                   <View style={styles.productsList}>
                     {category.products.map((product) => {
-                      const isProdExpanded = expandedProductIds.has(product.productId);
+                      const productKey = productExpansionKey(product.productId, product.currencyCode);
+                      const isProdExpanded = expandedProductIds.has(productKey);
 
                       return (
-                        <View key={product.productId} style={styles.productBlock}>
+                        <View
+                          key={productKey}
+                          style={styles.productBlock}
+                        >
                           <TouchableOpacity
                             style={styles.productHeader}
-                            onPress={() => toggleProductExpand(product.productId)}
+                            onPress={() => toggleProductExpand(productKey)}
                             activeOpacity={0.7}
                           >
                             <View style={styles.productTitleRow}>
@@ -437,11 +453,22 @@ export const HistoryScreen: React.FC = () => {
                                 <OverflowText style={styles.productName}>{trimDisplayText(product.productName)}</OverflowText>
                                 <Text style={styles.productQty}>
                                   {t('totalQty', { ns: 'history' })}: {product.totalQuantity} •{' '}
-                                  {product.occurrences.length} {t('occurrences', { ns: 'history' })}
+                                  {t('occurrences', { ns: 'history', count: product.occurrences.length })}
                                 </Text>
                               </View>
                             </View>
-                            <MoneyText cents={product.totalSpentInCents} variant="default" currency={product.currencyCode} />
+                            <View style={styles.productTotalContainer}>
+                              <MoneyText
+                                cents={product.totalSpentInCents}
+                                variant="default"
+                                currency={product.currencyCode}
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.75}
+                                style={styles.productTotalText}
+                              />
+                            </View>
                           </TouchableOpacity>
 
                           {/* Expanded Individual Purchase Occurrences */}
@@ -449,7 +476,7 @@ export const HistoryScreen: React.FC = () => {
                             <View style={styles.occurrencesContainer}>
                               {product.occurrences.map((occ, occIdx) => (
                                 <View key={occIdx} style={styles.occurrenceRow}>
-                                  <View>
+                                  <View style={styles.occurrenceInfo}>
                                     <Text style={styles.occurrenceDate}>
                                       {LocalDate.parse(occ.purchaseDate).formatDisplay(i18n.language)}{' '}
                                       - {occ.purchaseTime}
@@ -830,6 +857,8 @@ const styles = StyleSheet.create({
   productTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   productTitleText: {
     flex: 1,
@@ -843,6 +872,19 @@ const styles = StyleSheet.create({
   productName: {
     ...theme.typography.bodyBold,
     color: theme.colors.textPrimary,
+  },
+  productTotalContainer: {
+    width: 104,
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: 'flex-end',
+    marginLeft: theme.spacing.sm,
+  },
+  productTotalText: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.textPrimary,
+    maxWidth: '100%',
+    textAlign: 'right',
   },
   productQty: {
     ...theme.typography.caption,
@@ -861,6 +903,11 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.xs + 2,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
+  },
+  occurrenceInfo: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: theme.spacing.sm,
   },
   occurrenceActions: {
     flexDirection: 'row',

@@ -120,4 +120,11 @@ describe('CycleResolver (Domain Service)', () => {
       expect(generateCycleId(start, end)).toBe('cycle_2026-08-10_2026-09-09');
     });
   });
+
+  it('uses the inclusive start/end boundary convention', () => {
+    const cycle = resolveBillingCycleDates(LocalDate.of(2026, 9, 19), 20);
+    expect(cycle.startDate.toString()).toBe('2026-08-20');
+    expect(cycle.endDate.toString()).toBe('2026-09-19');
+    expect(resolveBillingCycleDates(LocalDate.of(2026, 9, 20), 20).startDate.toString()).toBe('2026-09-20');
+  });
 });
