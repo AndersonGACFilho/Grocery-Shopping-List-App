@@ -29,6 +29,7 @@ import { UI_SCALE_OPTIONS, useUiScale } from '../../../../app/providers/UiScaleP
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
 import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
+import { useUsageGuide } from '../../../../app/providers/UsageGuideProvider';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
@@ -36,6 +37,7 @@ export const SettingsScreen: React.FC = () => {
   const { scale, setScale } = useUiScale();
   const { currency, setCurrency } = useCurrency();
   const { wallet, loadWallet, updateConfig } = useWalletStore();
+  const { openGuide } = useUsageGuide();
 
   // Form state
   const [walletName, setWalletName] = useState(wallet?.name || 'Groceries');
@@ -58,6 +60,8 @@ export const SettingsScreen: React.FC = () => {
   const [importPreview, setImportPreview] = useState<ImportPreviewSummary | null>(null);
   const [importResult, setImportResult] = useState<ImportExecutionResult | null>(null);
   const [isExecutingImport, setIsExecutingImport] = useState(false);
+  const [isClearDataModalOpen, setIsClearDataModalOpen] = useState(false);
+  const [isClearingData, setIsClearingData] = useState(false);
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -153,6 +157,20 @@ export const SettingsScreen: React.FC = () => {
       setFeedback({ title: 'Erro na importação', message: err instanceof Error ? err.message : 'Falha ao importar', variant: 'error' });
     } finally {
       setIsExecutingImport(false);
+    }
+  };
+
+  const handleClearAllProductData = async () => {
+    setIsClearingData(true);
+    try {
+      await services.clearAllProductDataUseCase.execute();
+      setIsClearDataModalOpen(false);
+      await loadWallet(services);
+      setFeedback({ title: t('clearDataSuccessTitle', { ns: 'settings' }), message: t('clearDataSuccessMessage', { ns: 'settings' }), variant: 'success' });
+    } catch (err: unknown) {
+      setFeedback({ title: t('feedback.errorTitle', { ns: 'common' }), message: err instanceof Error ? err.message : t('clearDataError', { ns: 'settings' }), variant: 'error' });
+    } finally {
+      setIsClearingData(false);
     }
   };
 
@@ -280,6 +298,24 @@ export const SettingsScreen: React.FC = () => {
               style={styles.backupBtn}
             />
           </View>
+        </AppCard>
+        <AppCard>
+          <Text style={styles.sectionTitle}>{t('usageGuideSection', { ns: 'settings' })}</Text>
+          <Text style={styles.sectionSubtitle}>{t('usageGuideHint', { ns: 'settings' })}</Text>
+          <AppButton
+            title={t('openUsageGuide', { ns: 'settings' })}
+            variant="outline"
+            onPress={openGuide}
+          />
+        </AppCard>
+        <AppCard>
+          <Text style={styles.sectionTitle}>{t('clearDataSection', { ns: 'settings' })}</Text>
+          <Text style={styles.sectionSubtitle}>{t('clearDataHint', { ns: 'settings' })}</Text>
+          <AppButton
+            title={t('clearDataAction', { ns: 'settings' })}
+            variant="danger"
+            onPress={() => setIsClearDataModalOpen(true)}
+          />
         </AppCard>
       </ScrollView>
 
@@ -457,6 +493,28 @@ export const SettingsScreen: React.FC = () => {
           </View>
         )}
       </AppModal>
+      <AppModal
+        visible={isClearDataModalOpen}
+        title={t('clearDataConfirmTitle', { ns: 'settings' })}
+        onClose={() => setIsClearDataModalOpen(false)}
+      >
+        <Text style={styles.modalBodyText}>{t('clearDataConfirmMessage', { ns: 'settings' })}</Text>
+        <View style={styles.modalActions}>
+          <AppButton
+            title={t('actions.cancel', { ns: 'common' })}
+            variant="outline"
+            onPress={() => setIsClearDataModalOpen(false)}
+            style={styles.modalBtn}
+          />
+          <AppButton
+            title={t('clearDataAction', { ns: 'settings' })}
+            variant="danger"
+            onPress={handleClearAllProductData}
+            loading={isClearingData}
+            style={styles.modalBtn}
+          />
+        </View>
+      </AppModal>
       <AppFeedbackModal
         visible={feedback !== null}
         title={feedback?.title ?? ''}
@@ -573,6 +631,11 @@ const styles = StyleSheet.create({
   modalBodyText: {
     ...theme.typography.body,
     color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.sm,
+  },
+  guideStep: {
+    ...theme.typography.captionMedium,
+    color: theme.colors.primaryDark,
     marginBottom: theme.spacing.sm,
   },
   jsonTextArea: {

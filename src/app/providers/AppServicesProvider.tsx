@@ -1,11 +1,14 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Image, StyleSheet, View, Text } from 'react-native';
 import { AppServices, createAppServices } from '../bootstrap/AppContainer';
 import { theme } from '../../shared/theme/theme';
 import i18n from '../i18n/i18n';
+import { InitialWalletSetupScreen } from '../../modules/settings/presentation/screens/InitialWalletSetupScreen';
 
 const AppServicesContext = createContext<AppServices | null>(null);
 const MINIMUM_SPLASH_DURATION_MS = 900;
+const INITIAL_SETUP_KEY = '@yur-market/initial-wallet-setup-complete';
 
 export interface AppServicesProviderProps {
   readonly children: React.ReactNode;
@@ -18,6 +21,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
 }) => {
   const [services, setServices] = useState<AppServices | null>(customServices ?? null);
   const [isInitializing, setIsInitializing] = useState(!customServices);
+  const [showInitialSetup, setShowInitialSetup] = useState(false);
 
   useEffect(() => {
     if (customServices) {
@@ -36,6 +40,8 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
         if (!mounted) return;
         // Initialize default categories on first boot
         await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
+        const initialSetupComplete = await AsyncStorage.getItem(INITIAL_SETUP_KEY);
+        if (mounted) setShowInitialSetup(initialSetupComplete !== 'true');
         setServices(srv);
         setIsInitializing(false);
         void srv.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
@@ -74,7 +80,15 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
 
   return (
     <AppServicesContext.Provider value={services}>
-      {children}
+      {showInitialSetup ? (
+        <InitialWalletSetupScreen
+          services={services}
+          onComplete={() => {
+            void AsyncStorage.setItem(INITIAL_SETUP_KEY, 'true');
+            setShowInitialSetup(false);
+          }}
+        />
+      ) : children}
     </AppServicesContext.Provider>
   );
 };
