@@ -1,8 +1,10 @@
 buildscript {
     ext {
-        minSdkVersion = 23
-        compileSdkVersion = 34
-        targetSdkVersion = 34
+        minSdkVersion = 24
+        compileSdk = 35
+        // Kept for third-party React Native modules that still read this ext property.
+        compileSdkVersion = compileSdk
+        targetSdkVersion = 35
         ndkVersion = "26.1.10909125"
         kotlinVersion = "1.9.24"
     }

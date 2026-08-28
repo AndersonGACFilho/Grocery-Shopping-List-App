@@ -20,6 +20,14 @@ RQCX801S6WY    device
 
 If it says `unauthorized`, unlock the phone and accept the **Allow USB debugging** prompt. If no device appears, enable Developer options and USB debugging, reconnect the cable, and choose **File transfer** on the phone.
 
+Wireless debugging is supported. A paired phone can appear with an mDNS serial similar to this:
+
+```text
+adb-RQCX801S6WY-xxxx._adb-tls-connect._tcp    device
+```
+
+Use that complete serial as `<SERIAL>` in every `adb` command below. The phone and development computer must be on the same Wi-Fi network. A USB cable is not required after pairing.
+
 ## 2. Connect the device to Metro
 
 Start Metro from the project root and keep that terminal open:
@@ -43,6 +51,11 @@ Confirm Metro is running:
 
 The response should be `packager-status:running`. Then reload the app (`R`, `R` in the Metro terminal or Reload in the dev menu).
 
+`adb reverse` works over Wireless debugging too. It makes the phone's
+`localhost:8081` reach Metro on the development computer, so leave the React
+Native debug-server host setting empty (or set it to `localhost:8081`). Do not
+use the computer's LAN IP while this reverse tunnel is active.
+
 ## 3. If port 8081 is already occupied
 
 Stop the old Metro process or use another port consistently:
@@ -62,7 +75,7 @@ The phone's React Native developer setting must use the same host and port, for 
 & $adb -s <SERIAL> shell am force-stop com.yurmarket
 ```
 
-Then start Metro and reload the app again. `adb reverse` is required again after changing cables, restarting ADB, or rebooting the phone.
+Then start Metro and reload the app again. `adb reverse` is required again after changing cables, restarting ADB, reconnecting Wireless debugging, or rebooting the phone.
 
 ## 5. Rebuild versus reload
 

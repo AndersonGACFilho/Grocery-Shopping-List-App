@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Wallet2Icon from 'react-native-bootstrap-icons/icons/wallet2';
 import TagsIcon from 'react-native-bootstrap-icons/icons/tags';
 import Cart3Icon from 'react-native-bootstrap-icons/icons/cart3';
@@ -14,7 +15,7 @@ import { PurchaseScreen } from '../../modules/purchases/presentation/screens/Pur
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
 import { theme } from '../../shared/theme/theme';
-import { rootTabBarStyle } from './tabBarStyle';
+import { createRootTabBarStyle } from './tabBarStyle';
 
 export type RootTabParamList = {
   Wallet: undefined;
@@ -54,6 +55,8 @@ const OutlinedTabIcon: React.FC<{ readonly tab: keyof RootTabParamList; readonly
 
 export const RootNavigator: React.FC = () => {
   const { t } = useTranslation('common');
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const tabBarStyle = createRootTabBarStyle(bottomInset);
 
   return (
     <Tab.Navigator
@@ -62,7 +65,7 @@ export const RootNavigator: React.FC = () => {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarStyle: rootTabBarStyle,
+        tabBarStyle,
         tabBarLabelStyle: styles.tabBarLabel,
       }}
     >

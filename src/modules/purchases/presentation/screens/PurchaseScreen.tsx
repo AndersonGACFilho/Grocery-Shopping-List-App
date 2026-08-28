@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
-import { rootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { createRootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
 import { useUiScale } from '../../../../app/providers/UiScaleProvider';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
@@ -42,6 +43,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const { t, i18n } = useTranslation(['purchase', 'common']);
   const services = useAppServices();
   const navigation = useNavigation();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const { height: viewportHeight } = useWindowDimensions();
   const { scale: uiScale } = useUiScale();
   const { currency: defaultCurrency } = useCurrency();
@@ -216,10 +218,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   useEffect(() => {
     if (focusedField === null) return;
 
-    navigation.setOptions({ tabBarStyle: { ...rootTabBarStyle, display: 'none' } });
+    navigation.setOptions({ tabBarStyle: { ...createRootTabBarStyle(bottomInset), display: 'none' } });
 
-    return () => navigation.setOptions({ tabBarStyle: rootTabBarStyle });
-  }, [focusedField, navigation]);
+    return () => navigation.setOptions({ tabBarStyle: createRootTabBarStyle(bottomInset) });
+  }, [bottomInset, focusedField, navigation]);
 
   const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;
   const alreadySpent = summary?.totalSpentInCents ?? 0;
