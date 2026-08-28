@@ -20,6 +20,9 @@ Deciding how historical completed billing cycles and their budget snapshots beha
 Adopt the **Prospective Rule**:
 - Changing `cycleStartDay` updates the wallet configuration and resolves the current/active billing cycle prospectively.
 - Historical completed cycles retain their immutable start date, end date, and budget snapshot.
+- This wallet configuration change is distinct from editing an existing cycle;
+  it may resolve a future/current automatic cycle but never rewrites an
+  existing cycle's identity or relationships.
 
 ## Rationale
 - Prevents silent alteration of historical financial reports and previous spending records.

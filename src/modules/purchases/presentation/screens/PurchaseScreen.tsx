@@ -26,6 +26,7 @@ import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
 import { AppQuantityPicker } from '../../../../shared/components/AppQuantityPicker';
 import { MoneyText } from '../../../../shared/components/MoneyText';
+import { OverflowText } from '../../../../shared/components/OverflowText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
@@ -75,6 +76,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [referencePrices, setReferencePrices] = useState<ReadonlyMap<string, number>>(new Map());
   const [plannedItems, setPlannedItems] = useState<ReadonlyArray<PlannedPurchaseItem>>([]);
   const [recentProducts, setRecentProducts] = useState<ReadonlyArray<RecentPurchaseProduct>>([]);
+  const [collapsedOtherCategoryIds, setCollapsedOtherCategoryIds] = useState<ReadonlySet<string>>(new Set());
   const [feedback, setFeedback] = useState<{
     title: string;
     message: string;
@@ -90,6 +92,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const uiScaleRef = React.useRef(uiScale);
   const restoreScrollOffsetRef = React.useRef<number | null>(null);
   const centeringTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPlannedProductScrollRef = React.useRef<string | null>(null);
 
   useEffect(() => {
     uiScaleRef.current = uiScale;
@@ -186,10 +189,6 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   useEffect(() => { void loadPurchaseSections(); }, [services, products]);
 
   useEffect(() => {
-    if (expandedProductId && !items.has(expandedProductId)) setExpandedProductId(null);
-  }, [expandedProductId, items]);
-
-  useEffect(() => {
     const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
       keyboardTopRef.current = event.endCoordinates.screenY;
       if (pendingScrollTargetRef.current) {
@@ -241,15 +240,78 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     plannedItems,
     recentProducts,
   });
-  const sections = ([
-    ['selected', t('selectedSection', { ns: 'purchase' }), purchaseSections.selected],
-    ['planned', t('plannedSection', { ns: 'purchase' }), purchaseSections.planned],
-    ['recent', t('recentSection', { ns: 'purchase' }), purchaseSections.recent],
-    ['others', t('otherProductsSection', { ns: 'purchase' }), purchaseSections.others],
-  ] as const)
-    .map(([kind, title, data]) => ({ kind, title, data: data.filter(({ product }) => matchesPurchaseCatalogSearch(product.name, categoryNameById.get(product.categoryId), normalizedSearchQuery)) }))
-    .filter((section) => section.data.length > 0)
-    .map((section, sectionIndex) => ({ ...section, sectionIndex }));
+  const otherProductsByCategory = purchaseSections.others.reduce((groups, catalogItem) => {
+    const categoryProducts = groups.get(catalogItem.product.categoryId) ?? [];
+    categoryProducts.push(catalogItem);
+    groups.set(catalogItem.product.categoryId, categoryProducts);
+    return groups;
+  }, new Map<string, PurchaseCatalogItem[]>());
+  const sectionDefinitions = [
+    { kind: 'selected', title: t('selectedSection', { ns: 'purchase' }), data: purchaseSections.selected, showItemCategory: true, categoryId: undefined },
+    { kind: 'planned', title: t('plannedSection', { ns: 'purchase' }), data: purchaseSections.planned, showItemCategory: true, categoryId: undefined },
+    { kind: 'recent', title: t('recentSection', { ns: 'purchase' }), data: purchaseSections.recent, showItemCategory: true, categoryId: undefined },
+    ...Array.from(otherProductsByCategory, ([categoryId, data]) => ({
+      kind: `other:${categoryId}`,
+      title: categoryNameById.get(categoryId) ?? t('uncategorizedSection', { ns: 'purchase' }),
+      data,
+      showItemCategory: false,
+      categoryId,
+    })),
+  ];
+  const visibleSections = sectionDefinitions
+    .map((section) => {
+      const matchingData = section.data.filter(({ product }) => matchesPurchaseCatalogSearch(product.name, categoryNameById.get(product.categoryId), normalizedSearchQuery));
+      const isCollapsed = section.categoryId ? collapsedOtherCategoryIds.has(section.categoryId) : false;
+      return {
+        ...section,
+        isCollapsible: !!section.categoryId,
+        isCollapsed,
+        matchingItemCount: matchingData.length,
+        data: isCollapsed ? [] : matchingData,
+      };
+    })
+    .filter((section) => section.matchingItemCount > 0);
+  const firstOtherSectionIndex = visibleSections.findIndex((section) => section.isCollapsible);
+  const sections = visibleSections.map((section, sectionIndex) => ({
+    ...section,
+    sectionIndex,
+    showOtherProductsHeader: sectionIndex === firstOtherSectionIndex,
+  }));
+
+  const toggleOtherCategory = (categoryId: string) => {
+    setCollapsedOtherCategoryIds((current) => {
+      const next = new Set(current);
+      if (next.has(categoryId)) next.delete(categoryId);
+      else next.add(categoryId);
+      return next;
+    });
+  };
+
+  const scrollToProductRow = (sectionIndex: number, itemIndex: number) => {
+    requestAnimationFrame(() => {
+      sectionListRef.current?.scrollToLocation({
+        sectionIndex,
+        itemIndex,
+        viewPosition: 0.2,
+        animated: true,
+      });
+    });
+  };
+
+  useEffect(() => {
+    const productId = pendingPlannedProductScrollRef.current;
+    if (!productId) return;
+
+    const section = sections.find((candidate) =>
+      candidate.data.some((candidateItem) => candidateItem.product.id === productId)
+    );
+    const itemIndex = section?.data.findIndex((candidateItem) => candidateItem.product.id === productId) ?? -1;
+    pendingPlannedProductScrollRef.current = null;
+
+    if (section && itemIndex >= 0) {
+      scrollToProductRow(section.sectionIndex, itemIndex);
+    }
+  }, [plannedItems, sections]);
 
   const focusNumericInput = (
     field: string,
@@ -327,10 +389,16 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       priceWasExplicitlyEdited: (existing?.priceWasExplicitlyEdited ?? false) || edited === 'price',
     };
     await services.savePlannedPurchaseItemUseCase.execute(plan);
+    pendingPlannedProductScrollRef.current = plan.productId;
     setPlannedItems((current) => [...current.filter((entry) => entry.productId !== plan.productId), { ...plan, updatedAt: new Date().toISOString() }]);
   };
 
-  const renderProductRow = (catalogItem: PurchaseCatalogItem, sectionIndex: number, itemIndex: number) => {
+  const renderProductRow = (
+    catalogItem: PurchaseCatalogItem,
+    sectionIndex: number,
+    itemIndex: number,
+    showItemCategory: boolean,
+  ) => {
     const item = catalogItem.product;
     const draftItem = items.get(item.id);
     const isSelected = !!draftItem;
@@ -341,7 +409,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     const editablePrice = draftItem?.unitPriceInCents ?? referencePrice;
 
     const handleProductPress = () => {
-      setExpandedProductId((current) => current === item.id ? null : item.id);
+      const isOpening = expandedProductId !== item.id;
+      setExpandedProductId(isOpening ? item.id : null);
+
+      if (isOpening) {
+        scrollToProductRow(sectionIndex, itemIndex);
+      }
     };
 
     const handleCheckboxPress = () => {
@@ -369,29 +442,26 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             {isSelected && <Text style={styles.checkmark}>✓</Text>}
           </TouchableOpacity>
           <TouchableOpacity style={styles.itemContent} onPress={handleProductPress} activeOpacity={0.7}>
-            <View style={styles.itemHeaderInfo}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.productName, isSelected && styles.productNameSelected]}>
+            <View style={styles.itemSummaryRow}>
+              <OverflowText
+                containerStyle={styles.productNameContainer}
+                style={[styles.productName, isSelected && styles.productNameSelected]}
+              >
                 {item.name}
-              </Text>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.productCategory}>
-                {categoryNameById.get(item.categoryId) ?? ''}
-              </Text>
-              {referencePrice != null && !(isSelected && !isExpanded) && (
-                <Text numberOfLines={1} ellipsizeMode="tail" style={styles.lastPriceHint}>
-                  {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
-                  <MoneyText cents={referencePrice} currency={currentCurrency} variant="neutral" style={styles.inlineMoney} />
-                </Text>
+              </OverflowText>
+              {showItemCategory && (
+                <OverflowText containerStyle={styles.productCategoryContainer} style={styles.productCategory}>
+                  {categoryNameById.get(item.categoryId) ?? ''}
+                </OverflowText>
               )}
             </View>
-
-            {(draftItem || catalogItem.planned) && (
-              <MoneyText
-                cents={draftItem?.itemTotalInCents ?? Math.round(editableQuantity * editablePrice)}
-                currency={draftItem ? currentCurrency : catalogItem.planned?.currencyCode ?? currentCurrency}
-                variant="spent"
-                style={styles.itemTotalText}
-              />
-            )}
+            <MoneyText
+              cents={editablePrice}
+              currency={draftItem ? currentCurrency : catalogItem.planned?.currencyCode ?? currentCurrency}
+              variant="spent"
+              style={styles.itemTotalText}
+              numberOfLines={1}
+            />
           </TouchableOpacity>
         </View>
 
@@ -403,23 +473,23 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           </View>
         )}
 
-        {catalogItem.planned && !isSelected && (
-          <TouchableOpacity
-            style={styles.clearPlanningButton}
-            onPress={() => {
-              void services.removePlannedPurchaseItemUseCase.execute(item.id).then(() => {
-                setPlannedItems((current) => current.filter((entry) => entry.productId !== item.id));
-              });
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('clearPlanning', { ns: 'purchase' })}
-          >
-            <Text style={styles.clearPlanningText}>{t('clearPlanning', { ns: 'purchase' })}</Text>
-          </TouchableOpacity>
-        )}
-
         {isExpanded && (
-          <View style={styles.itemControls}>
+          <>
+            <View style={styles.expandedDetails}>
+              <Text style={styles.expandedProductName}>{item.name}</Text>
+              {showItemCategory && (
+                <Text style={styles.expandedCategory}>
+                  {t('labels.category', { ns: 'common' })}: {categoryNameById.get(item.categoryId) ?? ''}
+                </Text>
+              )}
+              {referencePrice > 0 && (
+                <Text style={styles.lastPriceHint}>
+                  {t('labels.lastPaidPrice', { ns: 'common' })}:{' '}
+                  <MoneyText cents={referencePrice} currency={currentCurrency} variant="neutral" style={styles.inlineMoney} />
+                </Text>
+              )}
+            </View>
+            <View style={styles.itemControls}>
             {/* Quantity is edited with a native wheel, avoiding the system keyboard. */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
@@ -447,7 +517,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
                 containerStyle={styles.currencyInputContainer}
               />
             </View>
-          </View>
+            </View>
+          </>
         )}
       </View>
     );
@@ -459,11 +530,17 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         title={t('title', { ns: 'purchase' })}
         subtitle={t('checklistSubtitle', { ns: 'purchase' })}
         rightAction={
-          items.size > 0 ? (
-            <TouchableOpacity onPress={clearDraft} style={styles.clearBtn}>
-              <Text style={styles.clearBtnText}>{t('clearDraft', { ns: 'purchase' })}</Text>
-            </TouchableOpacity>
-          ) : undefined
+          <TouchableOpacity
+            onPress={clearDraft}
+            disabled={items.size === 0}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: items.size === 0 }}
+            style={[styles.clearBtn, items.size === 0 && styles.clearBtnDisabled]}
+          >
+            <Text style={[styles.clearBtnText, items.size === 0 && styles.clearBtnTextDisabled]}>
+              {t('clearDraft', { ns: 'purchase' })}
+            </Text>
+          </TouchableOpacity>
         }
       />
 
@@ -511,12 +588,36 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             sections={sections}
           keyExtractor={(item) => item.product.id}
           renderItem={({ item, index, section }) =>
-            renderProductRow(item, section.sectionIndex, index)
+            renderProductRow(item, section.sectionIndex, index, section.showItemCategory)
           }
-          renderSectionHeader={({ section: { title } }) => (
-            <View style={styles.sectionHeader}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.sectionHeaderText}>{title}</Text>
-            </View>
+          renderSectionHeader={({ section }) => (
+            <>
+              {section.showOtherProductsHeader && (
+                <View style={styles.otherProductsHeader}>
+                  <Text style={styles.otherProductsHeaderText}>{t('othersTitle', { ns: 'purchase' })}</Text>
+                  <View style={styles.otherProductsHeaderLine} />
+                </View>
+              )}
+              {section.isCollapsible ? (
+                <TouchableOpacity
+                  onPress={() => toggleOtherCategory(section.categoryId!)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !section.isCollapsed }}
+                  accessibilityLabel={section.title}
+                  style={styles.collapsibleCategoryHeader}
+                >
+                  <Text numberOfLines={1} ellipsizeMode="tail" style={styles.sectionHeaderText}>{section.title}</Text>
+                  <View style={styles.collapsibleCategoryMeta}>
+                    <Text style={styles.categoryItemCount}>{section.matchingItemCount}</Text>
+                    <Text style={styles.categoryChevron}>{section.isCollapsed ? '›' : '⌄'}</Text>
+                  </View>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.sectionHeader}>
+                  <Text numberOfLines={1} ellipsizeMode="tail" style={styles.sectionHeaderText}>{section.title}</Text>
+                </View>
+              )}
+            </>
           )}
           contentContainerStyle={[
             styles.listContent,
@@ -568,7 +669,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           disabled={items.size === 0 || currentPurchaseTotalInCents === 0}
           loading={isFinalizing}
           onPress={() => setIsConfirmModalOpen(true)}
-          size="lg"
+          size="md"
         />
       </View>}
 
@@ -663,9 +764,15 @@ const styles = StyleSheet.create({
   clearBtn: {
     padding: theme.spacing.xs,
   },
+  clearBtnDisabled: {
+    opacity: 0.5,
+  },
   clearBtnText: {
     ...theme.typography.captionMedium,
     color: theme.colors.danger,
+  },
+  clearBtnTextDisabled: {
+    color: theme.colors.textMuted,
   },
   searchContainer: {
     paddingHorizontal: theme.spacing.md,
@@ -682,13 +789,59 @@ const styles = StyleSheet.create({
     paddingBottom: 168,
   },
   sectionHeader: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  otherProductsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+  },
+  otherProductsHeaderText: {
+    ...theme.typography.h3,
+    color: theme.colors.textPrimary,
+    marginRight: theme.spacing.sm,
+  },
+  otherProductsHeaderLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: theme.colors.border,
+  },
+  collapsibleCategoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
     marginBottom: theme.spacing.xs,
+  },
+  collapsibleCategoryMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: theme.spacing.sm,
+  },
+  categoryItemCount: {
+    ...theme.typography.caption,
+    color: theme.colors.textMuted,
+  },
+  categoryChevron: {
+    color: theme.colors.textSecondary,
+    fontSize: 18,
+    lineHeight: 18,
+    marginLeft: theme.spacing.xs,
   },
   sectionHeaderText: {
     ...theme.typography.captionMedium,
-    color: theme.colors.textSecondary,
+    color: theme.colors.primaryDark,
     textTransform: 'uppercase',
   },
   itemCard: {
@@ -732,9 +885,22 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 16,
   },
-  itemHeaderInfo: {
+  itemSummaryRow: {
     flex: 1,
     minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  productNameContainer: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  productCategoryContainer: {
+    flexShrink: 1,
+    minWidth: 0,
+    marginLeft: theme.spacing.sm,
+    maxWidth: '42%',
   },
   productName: {
     ...theme.typography.h3,
@@ -746,7 +912,6 @@ const styles = StyleSheet.create({
   productCategory: {
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
-    marginTop: 1,
   },
   lastPriceHint: {
     ...theme.typography.caption,
@@ -756,7 +921,6 @@ const styles = StyleSheet.create({
   },
   itemTotalText: {
     ...theme.typography.h3,
-    flexShrink: 1,
     marginLeft: theme.spacing.sm,
   },
   itemControls: {
@@ -767,6 +931,21 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
   },
+  expandedDetails: {
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+  },
+  expandedProductName: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.textPrimary,
+  },
+  expandedCategory: {
+    ...theme.typography.body,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.xs,
+  },
   compactItemSummary: {
     marginLeft: 42,
     marginTop: theme.spacing.xs,
@@ -776,8 +955,6 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     flexShrink: 1,
   },
-  clearPlanningButton: { alignSelf: 'flex-start', marginLeft: 42, marginTop: theme.spacing.xs, paddingVertical: theme.spacing.xs },
-  clearPlanningText: { ...theme.typography.captionMedium, color: theme.colors.textSecondary },
   controlField: {
     flex: 1,
   },
@@ -822,7 +999,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
-    padding: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
@@ -833,7 +1011,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   footerTotalColumn: {
     flex: 1,
@@ -845,9 +1023,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
   },
   footerBigTotal: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
+    ...theme.typography.h2,
     flexShrink: 1,
   },
   projectionDetails: {

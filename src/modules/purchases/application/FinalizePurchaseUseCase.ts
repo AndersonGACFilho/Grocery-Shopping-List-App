@@ -91,7 +91,7 @@ export class FinalizePurchaseUseCase {
         createdAt: now.toISOString(),
         currencyCode: wallet.currencyCode ?? DEFAULT_CURRENCY,
       };
-      await this.cycleRepo.saveCycle(cycle);
+      await this.cycleRepo.createCycle(cycle);
     }
 
     const purchaseId = generateUuid();
@@ -157,7 +157,7 @@ export class FinalizePurchaseUseCase {
         }
       }
       if (this.plannedPurchaseRepository) {
-        await this.plannedPurchaseRepository.deleteByProductIds(purchase.items.map((item) => item.productId));
+        await this.plannedPurchaseRepository.deleteAll();
       }
     });
 

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { theme } from '../theme/theme';
 import { useUiScale } from '../../app/providers/UiScaleProvider';
+import { useTranslation } from 'react-i18next';
 
 export interface AppModalProps {
   readonly visible: boolean;
@@ -34,6 +35,7 @@ export const AppModal: React.FC<AppModalProps> = ({
   contentContainerStyle,
 }) => {
   const { scale } = useUiScale();
+  const { t } = useTranslation('common');
 
   return (
     <Modal
@@ -44,7 +46,6 @@ export const AppModal: React.FC<AppModalProps> = ({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 16 : 0}
         style={styles.overlay}
       >
         <View
@@ -52,7 +53,6 @@ export const AppModal: React.FC<AppModalProps> = ({
             styles.contentContainer,
             {
               width: `${100 / scale}%`,
-              maxHeight: `${85 / scale}%`,
               transform: [{ scale }],
             },
             contentContainerStyle,
@@ -63,7 +63,7 @@ export const AppModal: React.FC<AppModalProps> = ({
             <TouchableOpacity
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Fechar modal"
+              accessibilityLabel={t('actions.close')}
               style={styles.closeButton}
             >
               <Text style={styles.closeText}>✕</Text>
@@ -96,7 +96,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.xl,
     width: '100%',
-    maxHeight: '85%',
+    maxHeight: '100%',
+    flexShrink: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -116,6 +117,8 @@ const styles = StyleSheet.create({
   title: {
     ...theme.typography.h2,
     color: theme.colors.textPrimary,
+    flex: 1,
+    marginRight: theme.spacing.sm,
   },
   closeButton: {
     padding: theme.spacing.xs,
@@ -126,9 +129,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   body: {
-    maxHeight: 500,
+    flexShrink: 1,
   },
   bodyContent: {
     padding: theme.spacing.lg,
+    flexGrow: 0,
   },
 });

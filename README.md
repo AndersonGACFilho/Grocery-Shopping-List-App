@@ -108,6 +108,11 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 | [ADR 014](docs/adr/014-testing-strategy.md)         | Testing Strategy & Test-Driven Development     |
 | [ADR 015](docs/adr/015-xlsx-export.md)              | Two-Sheet Billing Cycle Excel Workbook Export  |
 | [ADR 016](docs/adr/016-locale-currency-strategy.md) | Locale and Currency Strategy                   |
+| [ADR 017](docs/adr/017-multi-currency-exchange-rate-strategy.md) | Multi-Currency Exchange-Rate Strategy |
+| [ADR 018](docs/adr/018-purchase-planning-and-section-precedence.md) | Purchase Planning and Section Precedence |
+| [ADR 019](docs/adr/019-stable-cycle-identity-and-explicit-updates.md) | Stable Cycle Identity and Explicit Updates |
+| [ADR 020](docs/adr/020-keyboard-aware-modal-and-selector-flow.md) | Keyboard-Aware Modal and Selector Flow |
+| [ADR 021](docs/adr/021-responsive-product-presentation-and-overflow.md) | Responsive Product Presentation and Overflow |
 
 ---
 

@@ -13,5 +13,12 @@
   "categoriesManagement": "Gerenciar Categorias",
   "addCategory": "Nova Categoria",
   "editCategory": "Editar Categoria",
-  "categoryName": "Nome da Categoria"
+  "categoryName": "Nome da Categoria",
+  "categoryRequired": "Selecione uma categoria",
+  "saveError": "Não foi possível salvar o produto",
+  "namePlaceholder": "Ex.: Arroz 5 kg",
+  "categoryPlaceholder": "Selecione uma categoria",
+  "categorySearchPlaceholder": "Buscar categoria",
+  "categoryNamePlaceholder": "Ex.: Feira de sábado",
+  "addCategoryAction": "+ Categoria"
 }

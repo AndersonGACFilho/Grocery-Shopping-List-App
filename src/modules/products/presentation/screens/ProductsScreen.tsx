@@ -113,7 +113,7 @@ export const ProductsScreen: React.FC = () => {
       return;
     }
     if (!formCategoryId) {
-      setFormError('Please select a category');
+      setFormError(t('categoryRequired'));
       return;
     }
 
@@ -140,7 +140,7 @@ export const ProductsScreen: React.FC = () => {
       }
       setIsAddModalOpen(false);
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Error saving product');
+      setFormError(err instanceof Error ? err.message : t('saveError'));
     }
   };
 
@@ -171,6 +171,7 @@ export const ProductsScreen: React.FC = () => {
       setFormCategoryId(newCat.id);
       setNewCatName('');
       setIsCategoryModalOpen(false);
+      setIsCategorySelectorOpen(false);
     } catch (err: unknown) {
       setFeedback({ title: t('feedback.errorTitle', { ns: 'common' }), message: err instanceof Error ? err.message : 'Failed to add category', variant: 'error' });
     }
@@ -315,91 +316,70 @@ export const ProductsScreen: React.FC = () => {
       {/* Add / Edit Product Modal */}
       <AppModal
         visible={isAddModalOpen}
-        title={editingProduct ? t('editProduct', { ns: 'products' }) : t('addProduct', { ns: 'products' })}
-        onClose={() => setIsAddModalOpen(false)}
+        title={isCategoryModalOpen ? t('addCategory') : editingProduct ? t('editProduct') : t('addProduct')}
+        onClose={() => {
+          setIsCategorySelectorOpen(false);
+          setIsCategoryModalOpen(false);
+          setIsAddModalOpen(false);
+        }}
         bodyContentStyle={styles.productModalBody}
-        contentContainerStyle={styles.productModalContainer}
       >
-        <AppInput
-          label={t('labels.name', { ns: 'common' })}
-          value={formName}
-          onChangeText={setFormName}
-          placeholder="Ex: Arroz 5kg"
-          error={formError}
-        />
-
-        <Text style={styles.modalLabel}>{t('labels.category', { ns: 'common' })}</Text>
-        <TouchableOpacity
-          style={styles.categorySelector}
-          onPress={() => {
-            setCategorySearch('');
-            setIsCategorySelectorOpen(true);
-          }}
-          accessibilityRole="button"
-        >
-          <Text style={selectedCategoryName ? styles.categorySelectorValue : styles.categorySelectorPlaceholder}>
-            {selectedCategoryName || 'Selecione uma categoria'}
-          </Text>
-          <Text style={styles.categorySelectorChevron}>⌄</Text>
-        </TouchableOpacity>
-
-        <AppCurrencyInput
-          label={t('lastPriceLabel', { ns: 'products' })}
-          valueInCents={formPriceInCents ?? 0}
-          onChangeCents={setFormPriceInCents}
-          currency={currency}
-          locale={i18n.language}
-        />
-
-        <View style={styles.modalActions}>
-          <AppButton
-            title={t('actions.cancel', { ns: 'common' })}
-            variant="secondary"
-            onPress={() => setIsAddModalOpen(false)}
-            style={styles.modalBtn}
-          />
-          <AppButton
-            title={t('actions.save', { ns: 'common' })}
-            onPress={handleSaveProduct}
-            style={styles.modalBtn}
-          />
-        </View>
-      </AppModal>
-
-      <AppModal
-        visible={isCategorySelectorOpen}
-        title={t('labels.category', { ns: 'common' })}
-        onClose={() => setIsCategorySelectorOpen(false)}
-      >
-        <AppInput
-          value={categorySearch}
-          onChangeText={setCategorySearch}
-          placeholder="Buscar categoria"
-          containerStyle={styles.categorySearchInput}
-        />
-        <ScrollView style={styles.categoryResults} keyboardShouldPersistTaps="handled">
-          {matchingFormCategories.map((category) => {
-            const isSelected = category.id === formCategoryId;
-            return (
-              <TouchableOpacity
-                key={category.id}
-                style={[styles.categoryResult, isSelected && styles.categoryResultSelected]}
-                onPress={() => {
-                  setFormCategoryId(category.id);
-                  setIsCategorySelectorOpen(false);
-                }}
-              >
-                <Text style={[styles.categoryResultText, isSelected && styles.categoryResultTextSelected]}>
-                  {category.name}
-                </Text>
-                {isSelected && <Text style={styles.categoryResultCheck}>✓</Text>}
+        {isCategoryModalOpen ? (
+          <>
+            <AppInput
+              label={t('categoryName')}
+              value={newCatName}
+              onChangeText={setNewCatName}
+              placeholder={t('categoryNamePlaceholder')}
+            />
+            <View style={styles.modalActions}>
+              <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsCategoryModalOpen(false)} style={styles.modalBtn} />
+              <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleAddCategory} style={styles.modalBtn} />
+            </View>
+          </>
+        ) : isCategorySelectorOpen ? (
+          <>
+            <AppInput value={categorySearch} onChangeText={setCategorySearch} placeholder={t('categorySearchPlaceholder')} containerStyle={styles.categorySearchInput} />
+            <ScrollView style={styles.categoryResults} keyboardShouldPersistTaps="handled">
+              {matchingFormCategories.map((category) => {
+                const isSelected = category.id === formCategoryId;
+                return (
+                  <TouchableOpacity key={category.id} style={[styles.categoryResult, isSelected && styles.categoryResultSelected]} onPress={() => {
+                    setFormCategoryId(category.id);
+                    setIsCategorySelectorOpen(false);
+                  }}>
+                    <Text style={[styles.categoryResultText, isSelected && styles.categoryResultTextSelected]}>{category.name}</Text>
+                    {isSelected && <Text style={styles.categoryResultCheck}>✓</Text>}
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity style={styles.addCatBtn} onPress={() => {
+                setNewCatName('');
+                setIsCategorySelectorOpen(false);
+                setIsCategoryModalOpen(true);
+              }}>
+                <Text style={styles.addCatBtnText}>{t('addCategoryAction')}</Text>
               </TouchableOpacity>
-            );
-          })}
-          <TouchableOpacity style={styles.addCatBtn} onPress={() => setIsCategoryModalOpen(true)}>
-            <Text style={styles.addCatBtnText}>+ Categoria</Text>
-          </TouchableOpacity>
-        </ScrollView>
+            </ScrollView>
+          </>
+        ) : (
+          <>
+            <AppInput label={t('labels.name', { ns: 'common' })} value={formName} onChangeText={setFormName} placeholder={t('namePlaceholder')} error={formError} />
+            <Text style={styles.modalLabel}>{t('labels.category', { ns: 'common' })}</Text>
+            <TouchableOpacity style={styles.categorySelector} onPress={() => {
+              setCategorySearch('');
+              setIsCategorySelectorOpen(true);
+            }} accessibilityRole="button">
+              <Text style={selectedCategoryName ? styles.categorySelectorValue : styles.categorySelectorPlaceholder}>{selectedCategoryName || t('categoryPlaceholder')}</Text>
+              <Text style={styles.categorySelectorChevron}>⌄</Text>
+            </TouchableOpacity>
+            <AppCurrencyInput label={t('lastPriceLabel')} valueInCents={formPriceInCents ?? 0} onChangeCents={setFormPriceInCents} currency={currency} locale={i18n.language} />
+            <View style={styles.modalActions}>
+              <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsAddModalOpen(false)} style={styles.modalBtn} />
+              <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleSaveProduct} style={styles.modalBtn} />
+            </View>
+          </>
+        )}
       </AppModal>
 
       <AppModal
@@ -422,24 +402,6 @@ export const ProductsScreen: React.FC = () => {
         closeLabel={t('actions.close', { ns: 'common' })}
         onClose={() => setFeedback(null)}
       />
-
-      {/* Add Custom Category Modal */}
-      <AppModal
-        visible={isCategoryModalOpen}
-        title={t('addCategory', { ns: 'products' })}
-        onClose={() => setIsCategoryModalOpen(false)}
-      >
-        <AppInput
-          label={t('categoryName', { ns: 'products' })}
-          value={newCatName}
-          onChangeText={setNewCatName}
-          placeholder="Ex: Feira de sábado"
-        />
-        <AppButton
-          title={t('actions.save', { ns: 'common' })}
-          onPress={handleAddCategory}
-        />
-      </AppModal>
 
       {/* Price History Modal */}
       <AppModal
@@ -573,10 +535,6 @@ const styles = StyleSheet.create({
   productModalBody: {
     padding: theme.spacing.md,
     paddingBottom: theme.spacing.sm,
-  },
-  productModalContainer: {
-    width: '90%',
-    maxHeight: '68%',
   },
   categorySelector: {
     minHeight: 48,

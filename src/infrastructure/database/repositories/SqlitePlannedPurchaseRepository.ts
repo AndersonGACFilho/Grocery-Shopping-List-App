@@ -58,4 +58,8 @@ export class SqlitePlannedPurchaseRepository implements PlannedPurchaseRepositor
   async deleteByProductIds(productIds: ReadonlyArray<string>): Promise<void> {
     for (const productId of productIds) await this.deleteByProductId(productId);
   }
+
+  async deleteAll(): Promise<void> {
+    await this.driver.execute('DELETE FROM planned_purchase_items');
+  }
 }

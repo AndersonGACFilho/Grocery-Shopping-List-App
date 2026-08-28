@@ -26,8 +26,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <View style={[styles.header, style]}>
         {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.title}>{title}</Text>
+          {subtitle && <Text numberOfLines={1} ellipsizeMode="tail" style={styles.subtitle}>{subtitle}</Text>}
         </View>
         {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
         {showLanguageSelector && (
@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     ...theme.typography.h1,
@@ -67,6 +68,7 @@ const styles = StyleSheet.create({
   },
   actionContainer: {
     marginLeft: theme.spacing.sm,
+    flexShrink: 0,
   },
   languageContainer: {
     marginLeft: theme.spacing.xs,

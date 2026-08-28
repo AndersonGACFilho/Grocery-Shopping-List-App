@@ -23,6 +23,9 @@ Implement pure domain service `CycleResolver`:
 - Clamps start day to month length (`clampDayToMonth`).
 - If purchase day >= clamped start day of month: cycle starts in current month and ends day before next month's start.
 - If purchase day < clamped start day: cycle started in previous month.
+- Its date-derived ID is used only when automatically resolving/creating a
+  cycle for a purchase. It is not the identity mechanism for editing a
+  persisted cycle; see ADR 019.
 
 ## Rationale
 - 100% deterministic calculation verified by unit tests covering all calendar edge cases.

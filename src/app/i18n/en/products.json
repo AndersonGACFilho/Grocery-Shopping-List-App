@@ -13,5 +13,12 @@
   "categoriesManagement": "Manage Categories",
   "addCategory": "New Category",
   "editCategory": "Edit Category",
-  "categoryName": "Category Name"
+  "categoryName": "Category Name",
+  "categoryRequired": "Select a category",
+  "saveError": "Unable to save product",
+  "namePlaceholder": "E.g. 5 kg rice",
+  "categoryPlaceholder": "Select a category",
+  "categorySearchPlaceholder": "Search categories",
+  "categoryNamePlaceholder": "E.g. Saturday market",
+  "addCategoryAction": "+ Category"
 }

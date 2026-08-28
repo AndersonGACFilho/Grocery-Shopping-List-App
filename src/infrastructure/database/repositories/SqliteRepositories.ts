@@ -138,9 +138,9 @@ export class SqliteCycleRepository implements CycleRepository {
     }));
   }
 
-  async saveCycle(cycle: BillingCycle): Promise<void> {
+  async createCycle(cycle: BillingCycle): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO billing_cycles (id, wallet_id, start_date, end_date, budget_in_cents, currency_code, created_at)
+      `INSERT INTO billing_cycles (id, wallet_id, start_date, end_date, budget_in_cents, currency_code, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         cycle.id,
@@ -150,6 +150,21 @@ export class SqliteCycleRepository implements CycleRepository {
         cycle.budgetInCents,
         cycle.currencyCode ?? 'BRL',
         cycle.createdAt,
+      ]
+    );
+  }
+
+  async updateCycle(cycle: BillingCycle): Promise<void> {
+    await this.driver.execute(
+      `UPDATE billing_cycles
+       SET start_date = ?, end_date = ?, budget_in_cents = ?, currency_code = ?
+       WHERE id = ?`,
+      [
+        cycle.startDate,
+        cycle.endDate,
+        cycle.budgetInCents,
+        cycle.currencyCode ?? 'BRL',
+        cycle.id,
       ]
     );
   }

@@ -1,11 +1,12 @@
 import React from 'react';
 import { StatusBar } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { AppServicesProvider } from './src/app/providers/AppServicesProvider';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { UiScaleProvider } from './src/app/providers/UiScaleProvider';
 import { CurrencyProvider } from './src/app/providers/CurrencyProvider';
+import { theme } from './src/shared/theme/theme';
 import './src/app/i18n/i18n';
 
 export default function App() {
@@ -16,7 +17,12 @@ export default function App() {
         <CurrencyProvider>
           <UiScaleProvider>
             <NavigationContainer>
-              <RootNavigator />
+              <SafeAreaView
+                style={{ flex: 1, backgroundColor: theme.colors.surface }}
+                edges={['left', 'right']}
+              >
+                <RootNavigator />
+              </SafeAreaView>
             </NavigationContainer>
           </UiScaleProvider>
         </CurrencyProvider>

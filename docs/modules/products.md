@@ -22,5 +22,17 @@ Maintains the recurring product catalog, last paid price suggestions, last purch
 ## 4. Persistence
 Stored in `products` table in SQLite via `SqliteProductRepository`.
 
-## 5. Testing
+## 5. Product form and compact presentation
+
+- Product forms use the shared keyboard-aware `AppModal`: the header remains
+  available and the body scrolls when the keyboard reduces visible space.
+- Category selection is a state within the product form, not a nested native
+  modal. The product draft remains intact while users search and choose a
+  category.
+- Compact rows keep product name, category, and price in that order. Long
+  single-line values use the shared overflow policy when appropriate; expanded
+  details always show complete wrapping text. User-created names are never
+  translated.
+
+## 6. Testing
 Covered by integration tests in `tests/integration/DatabaseRepositories.test.ts` and `tests/integration/ApplicationUseCases.test.ts`.

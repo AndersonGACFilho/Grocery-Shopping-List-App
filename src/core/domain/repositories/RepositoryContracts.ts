@@ -18,7 +18,8 @@ export interface WalletRepository {
 export interface CycleRepository {
   getCycleById(id: string): Promise<BillingCycle | null>;
   getAllCycles(): Promise<BillingCycle[]>;
-  saveCycle(cycle: BillingCycle): Promise<void>;
+  createCycle(cycle: BillingCycle): Promise<void>;
+  updateCycle(cycle: BillingCycle): Promise<void>;
   deleteCycles(cycleIds: ReadonlyArray<string>): Promise<void>;
 }
 
@@ -46,6 +47,7 @@ export interface PlannedPurchaseRepository {
   save(item: PlannedPurchaseItem): Promise<void>;
   deleteByProductId(productId: string): Promise<void>;
   deleteByProductIds(productIds: ReadonlyArray<string>): Promise<void>;
+  deleteAll(): Promise<void>;
 }
 
 export interface PurchaseRepository {

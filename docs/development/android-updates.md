@@ -12,6 +12,21 @@ over an existing Yur Market installation with the same `applicationId`
   distributed update.
 - `versionName` is currently `1.1.0` and follows semantic versioning.
 
+## Screen orientation
+
+The Android launcher activity uses a **600dp smallest-width** policy. Phones
+below 600dp stay in portrait. Tablets and the inner display of large foldables
+(including Galaxy Fold when open) keep the system's orientation choice, so they
+can use landscape. `600dp` is Android's lower bound for the medium width size
+class; it is intentionally based on density-independent available size rather
+than raw pixels.
+
+The root React Native navigation container is wrapped in `SafeAreaView` for the
+left and right edges, so devices with side cutouts or curved display areas keep
+their content, navigation, and controls outside the unsafe area in landscape.
+Those safe-area borders are white. The Android launch window also uses white,
+so the same finish is visible while the React Native loading view initializes.
+
 ## Permanent release signing key
 
 Every distributable APK must use the same release key. The private keystore is

@@ -19,8 +19,9 @@ classification to `BuildPurchaseProductSectionsUseCase`.
 
 The precedence is immutable: Selected, Planned, Recently purchased, Other.
 Recent products are distinct products from the four newest completed purchases,
-ordered by their latest occurrence. A plan is consumed only inside the successful
-purchase-finalization transaction for products included in that purchase.
+ordered by their latest occurrence. Plans are temporary to the shopping session:
+a successful purchase-finalization transaction clears every persisted plan,
+including plans whose products were not selected.
 
 ## Consequences
 

@@ -62,7 +62,7 @@ export class GetWalletSummaryUseCase {
         createdAt: new Date().toISOString(),
         currencyCode: wallet.currencyCode ?? 'BRL',
       };
-      await this.cycleRepo.saveCycle(currentCycle);
+      await this.cycleRepo.createCycle(currentCycle);
     }
 
     const purchases = await this.purchaseRepo.getPurchasesByCycleId(cycleId);
@@ -127,7 +127,7 @@ export class UpdateWalletConfigUseCase {
 
     const existingCurrentCycle = await this.cycleRepo.getCycleById(currentCycleId);
     if (!existingCurrentCycle) {
-      await this.cycleRepo.saveCycle({
+      await this.cycleRepo.createCycle({
         id: currentCycleId,
         walletId: updatedWallet.id,
         startDate: startDate.toString(),

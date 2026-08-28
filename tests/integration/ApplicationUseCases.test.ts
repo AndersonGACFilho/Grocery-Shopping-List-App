@@ -27,6 +27,7 @@ import { ApplyRetentionPolicyUseCase } from '../../src/modules/cycles/applicatio
 import { JsonBackupExporter } from '../../src/infrastructure/backup/JsonBackupExporter';
 import { JsonBackupImporter } from '../../src/infrastructure/backup/JsonBackupImporter';
 import { XlsxCycleExporter } from '../../src/infrastructure/spreadsheet/XlsxCycleExporter';
+import { SqlitePlannedPurchaseRepository } from '../../src/infrastructure/database/repositories/SqlitePlannedPurchaseRepository';
 
 describe('Application Layer Use Cases (Full Flow Integration)', () => {
   let driver: MemoryDatabaseDriver;
@@ -35,6 +36,7 @@ describe('Application Layer Use Cases (Full Flow Integration)', () => {
   let categoryRepo: SqliteCategoryRepository;
   let productRepo: SqliteProductRepository;
   let purchaseRepo: SqlitePurchaseRepository;
+  let plannedPurchaseRepo: SqlitePlannedPurchaseRepository;
   let clock: FixedClock;
 
   beforeEach(async () => {
@@ -46,6 +48,7 @@ describe('Application Layer Use Cases (Full Flow Integration)', () => {
     categoryRepo = new SqliteCategoryRepository(driver);
     productRepo = new SqliteProductRepository(driver);
     purchaseRepo = new SqlitePurchaseRepository(driver);
+    plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
     clock = new FixedClock('2026-08-26T12:00:00Z');
   });
 
@@ -215,5 +218,65 @@ describe('Application Layer Use Cases (Full Flow Integration)', () => {
     const applyRetention = new ApplyRetentionPolicyUseCase(cycleRepo, walletRepo, clock);
     const retentionResult = await applyRetention.execute();
     expect(retentionResult.prunedCycleCount).toBe(0);
+  });
+
+  it('clears every planned item after finalizing a cart', async () => {
+    const category = {
+      id: 'category-grocery',
+      name: 'Mercearia',
+      createdAt: '2026-08-26T12:00:00Z',
+      updatedAt: '2026-08-26T12:00:00Z',
+    };
+    await categoryRepo.saveCategory(category);
+
+    const boughtProduct = await new CreateProductUseCase(productRepo, categoryRepo).execute({
+      name: 'Arroz',
+      categoryId: category.id,
+      initialPriceInCents: 1000,
+    });
+    const unboughtProduct = await new CreateProductUseCase(productRepo, categoryRepo).execute({
+      name: 'Feijao',
+      categoryId: category.id,
+      initialPriceInCents: 800,
+    });
+
+    await plannedPurchaseRepo.save({
+      productId: boughtProduct.id,
+      quantity: 1,
+      unitPriceInCents: 1000,
+      currencyCode: 'BRL',
+      quantityWasExplicitlyEdited: false,
+      priceWasExplicitlyEdited: false,
+      updatedAt: '2026-08-26T12:00:00Z',
+    });
+    await plannedPurchaseRepo.save({
+      productId: unboughtProduct.id,
+      quantity: 2,
+      unitPriceInCents: 800,
+      currencyCode: 'BRL',
+      quantityWasExplicitlyEdited: true,
+      priceWasExplicitlyEdited: false,
+      updatedAt: '2026-08-26T12:00:00Z',
+    });
+
+    const finalizePurchaseUseCase = new FinalizePurchaseUseCase(
+      driver,
+      purchaseRepo,
+      productRepo,
+      cycleRepo,
+      walletRepo,
+      clock,
+      undefined,
+      undefined,
+      plannedPurchaseRepo,
+    );
+
+    await finalizePurchaseUseCase.execute({
+      purchaseDate: '2026-08-26',
+      purchaseTime: '12:00:00',
+      items: [{ productId: boughtProduct.id, quantity: 1, unitPriceInCents: 1000 }],
+    });
+
+    expect(await plannedPurchaseRepo.getAll()).toEqual([]);
   });
 });

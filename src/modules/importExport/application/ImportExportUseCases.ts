@@ -133,7 +133,7 @@ export class ExecuteImportUseCase {
           // Parse dates from cycle ID (cycle_YYYY-MM-DD_YYYY-MM-DD)
           const parts = cycleId.replace('cycle_', '').split('_');
           if (parts[0] && parts[1]) {
-            await this.cycleRepo.saveCycle({
+            await this.cycleRepo.createCycle({
               id: cycleId,
               walletId: wallet.id,
               startDate: parts[0],

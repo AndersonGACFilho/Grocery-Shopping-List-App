@@ -31,9 +31,9 @@ Provides the shopping trip checklist interface, decimal quantity support (e.g. 1
 A plan is created only by an explicit quantity or price edit while a product is
 not selected. Suggested quantity `1` and the last paid price are never plans.
 Selecting a planned product retains its values and leaves the plan persisted;
-unselecting it restores the Planned section. A successful finalization consumes
-only plans for products actually purchased, inside the same transaction as the
-purchase and product price updates. Clearing the draft never deletes plans.
+unselecting it restores the Planned section. A successful finalization clears
+all plans inside the same transaction as the purchase and product price updates.
+Clearing the draft never deletes plans.
 
 ## 4. Persistence
 Completed data is stored in `purchases` and `purchase_items` via
@@ -48,3 +48,32 @@ Covered by unit tests in `tests/unit/Calculators.test.ts`,
 `tests/unit/PurchasePlanningUseCases.test.ts`, component tests in
 `tests/components/PurchaseDraftReactivity.test.ts`, and migration integration
 tests in `tests/integration/DatabaseMigrationsUpgrade.test.ts`.
+
+## 6. Checklist presentation
+
+Collapsed checklist rows present **Product → Category → Price** on one
+responsive line. The price retains its viewport space while name and category
+may truncate/overflow according to ADR 021. The Other products group is split
+into category sections, so those rows do not repeat their category name. The
+non-collapsible **Others** heading distinguishes these categories from the
+prioritized sections, and each category can be collapsed without changing its
+products or their plans.
+Expanding a row renders complete, multiline product and category values from
+the same domain objects before the quantity and price controls. Expansion is presentation state only: an item may
+be expanded before it is selected for the checklist, and selecting it is never
+required to inspect or edit its planned details. When a row is opened, the
+checklist scrolls that row into the focused visible area. If an edit converts
+an unselected item into a plan and it moves to the Planned section, the list
+follows that same product after the section is updated.
+
+The sticky purchase footer keeps all financial information visible in a compact
+two-column summary and uses the design system medium button target (48dp). The
+scroll-list bottom inset reserves its space so the final rows remain reachable.
+
+The header keeps the **Clear cart** action visible in every state. It is
+disabled when no item is selected and enabled as soon as the draft contains an
+item; opening product details alone does not change the cart.
+
+Plans are temporary to the current shopping session. Finalizing any non-empty
+cart clears all persisted planned items atomically with the saved purchase;
+there is no per-item manual clear action.

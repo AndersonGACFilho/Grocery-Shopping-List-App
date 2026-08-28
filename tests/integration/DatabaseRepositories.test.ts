@@ -14,6 +14,7 @@ import {
   Product,
   PurchaseWithItems,
 } from '../../src/core/domain/entities';
+import { UpdateBillingCycleUseCase } from '../../src/modules/cycles/application/UpdateBillingCycleUseCase';
 
 describe('Database Repositories & Migrations (Integration)', () => {
   let driver: MemoryDatabaseDriver;
@@ -69,7 +70,7 @@ describe('Database Repositories & Migrations (Integration)', () => {
         currencyCode: 'BRL',
       };
 
-      await cycleRepo.saveCycle(cycle);
+      await cycleRepo.createCycle(cycle);
       const retrieved = await cycleRepo.getCycleById(cycle.id);
       expect(retrieved).toEqual(cycle);
 
@@ -79,6 +80,52 @@ describe('Database Repositories & Migrations (Integration)', () => {
       await cycleRepo.deleteCycles([cycle.id]);
       const afterDelete = await cycleRepo.getCycleById(cycle.id);
       expect(afterDelete).toBeNull();
+    });
+
+    it('updates an existing cycle in place without changing its purchase relationships', async () => {
+      const cycle: BillingCycle = {
+        id: 'cycle_stable_id',
+        walletId: 'wallet_1',
+        startDate: '2026-08-10',
+        endDate: '2026-09-09',
+        budgetInCents: 120000,
+        createdAt: '2026-08-10T00:00:00Z',
+        currencyCode: 'BRL',
+      };
+      await cycleRepo.createCycle(cycle);
+      await purchaseRepo.savePurchaseWithItems({
+        id: 'purchase_linked_to_cycle',
+        cycleId: cycle.id,
+        purchaseDate: '2026-08-12',
+        purchaseTime: '10:00:00',
+        totalInCents: 999,
+        createdAt: '2026-08-12T10:00:00Z',
+        items: [{
+          id: 'item_linked_to_purchase',
+          purchaseId: 'purchase_linked_to_cycle',
+          productId: 'product_1',
+          quantity: 1,
+          unitPriceInCents: 999,
+          totalInCents: 999,
+        }],
+      });
+
+      const updated = await new UpdateBillingCycleUseCase(cycleRepo).execute({
+        id: cycle.id,
+        startDate: '2026-08-11',
+        endDate: '2026-09-10',
+      });
+
+      expect(updated).toMatchObject({ id: cycle.id, walletId: cycle.walletId, createdAt: cycle.createdAt });
+      expect(await cycleRepo.getAllCycles()).toHaveLength(1);
+      expect(await cycleRepo.getCycleById(cycle.id)).toMatchObject({
+        id: cycle.id,
+        startDate: '2026-08-11',
+        endDate: '2026-09-10',
+      });
+      expect(await purchaseRepo.getPurchasesByCycleId(cycle.id)).toEqual([
+        expect.objectContaining({ id: 'purchase_linked_to_cycle', cycleId: cycle.id }),
+      ]);
     });
   });
 

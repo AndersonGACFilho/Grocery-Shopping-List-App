@@ -10,6 +10,9 @@ Manages the user's spending wallet, planned budget per billing cycle, cycle turn
 ## 3. Domain Concepts
 - **Wallet**: The primary budget entity holding `name`, `defaultBudgetInCents`, and `cycleStartDay`.
 - **Budget Snapshot**: When a new billing cycle begins, it takes an immutable snapshot of `wallet.defaultBudgetInCents`. Subsequent modifications to the wallet's default budget apply to future cycles and do not alter past cycle snapshots.
+- **Prospective turnover changes**: Updating `cycleStartDay` changes the rule for
+  resolving future/current automatic cycles. It does not edit existing cycle
+  dates, IDs, purchases, or history (ADR 008 and ADR 019).
 
 ## 4. Public API & Use Cases
 - `GetWalletSummaryUseCase`: Resolves the active billing cycle and computes real-time spending progress.

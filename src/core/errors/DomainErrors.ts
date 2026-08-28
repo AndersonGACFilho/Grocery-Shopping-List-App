@@ -60,6 +60,18 @@ export class CycleNotFoundError extends DomainError {
   }
 }
 
+export class InvalidCycleDateRangeError extends DomainError {
+  constructor(startDate: string, endDate: string) {
+    super(`Cycle start date '${startDate}' must be on or before end date '${endDate}'.`, 'INVALID_CYCLE_DATE_RANGE');
+  }
+}
+
+export class CycleDateOverlapError extends DomainError {
+  constructor(cycleId: string, conflictingCycleId: string) {
+    super(`Cycle '${cycleId}' overlaps cycle '${conflictingCycleId}'.`, 'CYCLE_DATE_OVERLAP');
+  }
+}
+
 export class DuplicatePurchaseError extends DomainError {
   constructor(purchaseId: string) {
     super(`Purchase with UUID '${purchaseId}' already exists.`, 'DUPLICATE_PURCHASE');
