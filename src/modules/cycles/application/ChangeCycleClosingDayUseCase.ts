@@ -74,6 +74,14 @@ export class ChangeCycleClosingDayUseCase {
         }
       }
 
+      await removeEmptyObsoleteCycles(
+        affectedCycles,
+        requiredIntervals,
+        cyclesByInterval,
+        this.purchaseRepository,
+        this.cycleRepository,
+      );
+
       await this.walletRepository.saveWallet({ ...wallet, cycleStartDay: newClosingDay });
     });
   }
@@ -112,4 +120,29 @@ async function loadPurchasesForCycles(
     }
   }
   return [...purchases.values()];
+}
+
+async function removeEmptyObsoleteCycles(
+  affectedCycles: ReadonlyArray<BillingCycle>,
+  requiredIntervals: ReadonlyMap<string, { startDate: LocalDate; endDate: LocalDate }>,
+  cyclesByInterval: ReadonlyMap<string, BillingCycle>,
+  purchaseRepository: PurchaseRepository,
+  cycleRepository: CycleRepository,
+): Promise<void> {
+  const requiredCycleIds = new Set(
+    [...requiredIntervals.keys()]
+      .map((key) => cyclesByInterval.get(key)?.id)
+      .filter((id): id is string => id !== undefined),
+  );
+  const obsoleteEmptyCycleIds: string[] = [];
+
+  for (const cycle of affectedCycles) {
+    if (requiredCycleIds.has(cycle.id)) continue;
+    const purchases = await purchaseRepository.getPurchasesByCycleId(cycle.id);
+    if (purchases.length === 0) obsoleteEmptyCycleIds.push(cycle.id);
+  }
+
+  if (obsoleteEmptyCycleIds.length > 0) {
+    await cycleRepository.deleteCycles(obsoleteEmptyCycleIds);
+  }
 }

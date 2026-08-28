@@ -108,4 +108,27 @@ describe('ChangeCycleClosingDayUseCase', () => {
     expect(currentCycle.endDate > '2026-08-28').toBe(true);
     expect(previousCycle.endDate < '2026-08-28').toBe(true);
   });
+
+  it('removes empty recalculated intervals when rolling the closing day back', async () => {
+    const old = cycle('old-current', '2026-08-10', '2026-09-09');
+    const purchases = new FakePurchaseRepository([
+      purchase('p1', old.id, '2026-08-28'),
+    ]);
+    const cycles = new FakeCycleRepository([old]);
+    const walletRepo = new FakeWalletRepository();
+    const clock = new FixedClock('2026-08-28T12:00:00-03:00');
+
+    const useCase = new ChangeCycleClosingDayUseCase(walletRepo, cycles, purchases, driver(), clock);
+    await useCase.execute(wallet, 20);
+    expect(cycles.cycles.some((item) => item.startDate === '2026-08-20')).toBe(true);
+
+    await useCase.execute(walletRepo.value!, 10);
+
+    expect(walletRepo.value?.cycleStartDay).toBe(10);
+    expect(cycles.cycles.some((item) => item.startDate === '2026-08-20')).toBe(false);
+    expect(cycles.cycles.some((item) => item.startDate === '2026-08-10')).toBe(true);
+    expect(purchases.purchases[0]?.cycleId).toBe(
+      cycles.cycles.find((item) => item.startDate === '2026-08-10')?.id,
+    );
+  });
 });
