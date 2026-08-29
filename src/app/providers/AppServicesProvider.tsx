@@ -6,7 +6,12 @@ import { theme } from '../../shared/theme/theme';
 import i18n from '../i18n/i18n';
 import { InitialWalletSetupScreen } from '../../modules/settings/presentation/screens/InitialWalletSetupScreen';
 
-const AppServicesContext = createContext<AppServices | null>(null);
+interface AppServicesContextValue {
+  readonly services: AppServices;
+  readonly reopenInitialSetup: () => Promise<void>;
+}
+
+const AppServicesContext = createContext<AppServicesContextValue | null>(null);
 const MINIMUM_SPLASH_DURATION_MS = 900;
 const INITIAL_SETUP_KEY = '@yur-market/initial-wallet-setup-complete';
 
@@ -22,6 +27,11 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
   const [services, setServices] = useState<AppServices | null>(customServices ?? null);
   const [isInitializing, setIsInitializing] = useState(!customServices);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
+
+  const reopenInitialSetup = async () => {
+    await AsyncStorage.removeItem(INITIAL_SETUP_KEY);
+    setShowInitialSetup(true);
+  };
 
   useEffect(() => {
     if (customServices) {
@@ -79,7 +89,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
   }
 
   return (
-    <AppServicesContext.Provider value={services}>
+    <AppServicesContext.Provider value={{ services, reopenInitialSetup }}>
       {showInitialSetup ? (
         <InitialWalletSetupScreen
           services={services}
@@ -98,7 +108,15 @@ export function useAppServices(): AppServices {
   if (!context) {
     throw new Error('useAppServices must be used within an AppServicesProvider');
   }
-  return context;
+  return context.services;
+}
+
+export function useInitialSetupControls(): Pick<AppServicesContextValue, 'reopenInitialSetup'> {
+  const context = useContext(AppServicesContext);
+  if (!context) {
+    throw new Error('useInitialSetupControls must be used within AppServicesProvider');
+  }
+  return { reopenInitialSetup: context.reopenInitialSetup };
 }
 
 const styles = StyleSheet.create({

@@ -39,6 +39,26 @@ describe('Internationalization & Domain Integrity Tests', () => {
     expect(userProduct.name).toBe('Pão de Queijo Mineiro');
   });
 
+  it('keeps the compact wallet setup and guide copy aligned in both languages', async () => {
+    await i18n.changeLanguage('pt-BR');
+    expect(i18n.t('usageGuideTitle', { ns: 'settings' })).toBe('Guia rápido');
+    expect(i18n.t('cycleStartDayHint', { ns: 'settings' })).toBe('1–31');
+    expect(i18n.t('usageGuideStepProgress', {
+      ns: 'settings',
+      current: 2,
+      total: 3,
+    })).toBe('Etapa 2 de 3');
+
+    await i18n.changeLanguage('en');
+    expect(i18n.t('usageGuideTitle', { ns: 'settings' })).toBe('Quick guide');
+    expect(i18n.t('cycleStartDayHint', { ns: 'settings' })).toBe('1–31');
+    expect(i18n.t('usageGuideStepProgress', {
+      ns: 'settings',
+      current: 2,
+      total: 3,
+    })).toBe('Step 2 of 3');
+  });
+
   it('keeps BRL currency when switching interface language', () => {
     const cents = 123456; // R$ 1.234,56
     const ptFormatted = formatMoneyBRL(cents, 'pt-BR');

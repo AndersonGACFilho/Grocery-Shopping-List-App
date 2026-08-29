@@ -12,6 +12,7 @@ import { theme } from '../theme/theme';
 
 export interface AppInputProps extends TextInputProps {
   readonly label?: string;
+  readonly labelRight?: React.ReactNode;
   readonly error?: string | null;
   readonly helperText?: string;
   readonly helperTextStyle?: TextStyle;
@@ -20,6 +21,7 @@ export interface AppInputProps extends TextInputProps {
 
 export const AppInput: React.FC<AppInputProps> = ({
   label,
+  labelRight,
   error,
   helperText,
   helperTextStyle,
@@ -29,7 +31,12 @@ export const AppInput: React.FC<AppInputProps> = ({
 }) => {
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && (
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>{label}</Text>
+          {labelRight}
+        </View>
+      )}
       <TextInput
         placeholderTextColor={theme.colors.textMuted}
         style={[styles.input, error && styles.inputError, style]}
@@ -51,6 +58,12 @@ const styles = StyleSheet.create({
   label: {
     ...theme.typography.captionMedium,
     color: theme.colors.textPrimary,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
     marginBottom: theme.spacing.xs,
   },
   input: {

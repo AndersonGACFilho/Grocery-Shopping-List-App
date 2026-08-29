@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useTranslation } from 'react-i18next';
-import { useAppServices } from '../../../../app/providers/AppServicesProvider';
+import { useAppServices, useInitialSetupControls } from '../../../../app/providers/AppServicesProvider';
 import { useWalletStore } from '../../../wallet/presentation/useWalletStore';
 import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
@@ -34,6 +34,7 @@ import { useUsageGuide } from '../../../../app/providers/UsageGuideProvider';
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
   const services = useAppServices();
+  const { reopenInitialSetup } = useInitialSetupControls();
   const { scale, setScale } = useUiScale();
   const { currency, setCurrency } = useCurrency();
   const { wallet, loadWallet, updateConfig } = useWalletStore();
@@ -67,6 +68,10 @@ export const SettingsScreen: React.FC = () => {
     message: string;
     variant: 'success' | 'error';
   } | null>(null);
+
+  const handleReopenInitialSetup = async () => {
+    await reopenInitialSetup();
+  };
 
   useEffect(() => {
     loadWallet(services);
@@ -317,6 +322,16 @@ export const SettingsScreen: React.FC = () => {
             onPress={() => setIsClearDataModalOpen(true)}
           />
         </AppCard>
+        {__DEV__ && (
+          <AppCard>
+            <Text style={styles.sectionTitle}>{t('debugSection', { ns: 'settings' })}</Text>
+            <AppButton
+              title={t('debugInitialSetupAction', { ns: 'settings' })}
+              variant="outline"
+              onPress={() => void handleReopenInitialSetup()}
+            />
+          </AppCard>
+        )}
       </ScrollView>
 
       <AppModal

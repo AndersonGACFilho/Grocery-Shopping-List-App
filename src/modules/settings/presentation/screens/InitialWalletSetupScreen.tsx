@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -23,6 +23,7 @@ import { AnimatedContinueAction } from '../../../../shared/components/AnimatedCo
 import { UsageGuide } from '../../../../shared/components/UsageGuide';
 import { MoneyInCents } from '../../../../core/money/Money';
 import { theme } from '../../../../shared/theme/theme';
+import { useReduceMotion } from '../../../../shared/hooks/useReduceMotion';
 import { hasWalletSetupErrors, validateWalletSetup, WalletSetupValidationErrors } from '../../application/ValidateWalletSetup';
 
 interface InitialWalletSetupScreenProps {
@@ -33,21 +34,16 @@ interface InitialWalletSetupScreenProps {
 export const InitialWalletSetupScreen: React.FC<InitialWalletSetupScreenProps> = ({ services, onComplete }) => {
   const { t } = useTranslation(['settings', 'common']);
   const { wallet, updateConfig, loadWallet } = useWalletStore();
-  const { height: viewportHeight } = useWindowDimensions();
-  const translateY = useRef(new Animated.Value(0)).current;
+  const { width: viewportWidth } = useWindowDimensions();
+  const translateX = useRef(new Animated.Value(0)).current;
+  const submittingRef = useRef(false);
   const [name, setName] = useState('Groceries');
   const [budget, setBudget] = useState<MoneyInCents>(120000);
   const [startDay, setStartDay] = useState('10');
   const [saving, setSaving] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReduceMotion();
   const [errors, setErrors] = useState<WalletSetupValidationErrors>({});
-
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => subscription.remove();
-  }, []);
 
   useEffect(() => {
     void loadWallet(services);
@@ -61,11 +57,16 @@ export const InitialWalletSetupScreen: React.FC<InitialWalletSetupScreenProps> =
   }, [wallet]);
 
   const save = async () => {
+    if (submittingRef.current) return;
+
     const nextErrors = validateWalletSetup({ name, budget, startDay });
     setErrors(nextErrors);
     if (hasWalletSetupErrors(nextErrors)) return;
 
+    submittingRef.current = true;
     setSaving(true);
+    let handedOff = false;
+
     try {
       await updateConfig(services, {
         name: name.trim(),
@@ -73,24 +74,35 @@ export const InitialWalletSetupScreen: React.FC<InitialWalletSetupScreenProps> =
         cycleStartDay: Number(startDay),
       });
       if (reduceMotion) {
+        handedOff = true;
         onComplete();
         return;
       }
-      Animated.timing(translateY, {
-        toValue: -Math.max(viewportHeight, 480),
+
+      const finished = await new Promise<boolean>((resolve) => {
+        Animated.timing(translateX, {
+        toValue: -viewportWidth,
         duration: 240,
         useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) onComplete();
+        }).start(({ finished: didFinish }) => resolve(didFinish));
       });
+
+      if (finished) {
+        handedOff = true;
+        onComplete();
+      }
     } finally {
-      setSaving(false);
+      if (!handedOff) {
+        submittingRef.current = false;
+        translateX.setValue(0);
+        setSaving(false);
+      }
     }
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Animated.View style={[styles.animatedScreen, { transform: [{ translateY }] }]}>
+      <Animated.View style={[styles.animatedScreen, { transform: [{ translateX }] }]}> 
         <AppHeader
           title={t('firstSetupTitle')}
           subtitle={t('firstSetupSubtitle')}
@@ -106,9 +118,12 @@ export const InitialWalletSetupScreen: React.FC<InitialWalletSetupScreenProps> =
               style={styles.helpTouchTarget}
             >
               <View style={styles.helpButton} pointerEvents="none">
-                <View style={styles.helpIconCenter}>
-                  <InfoCircleIcon width={20} height={20} fill={theme.colors.primaryDark} />
-                </View>
+                <InfoCircleIcon
+                  width={20}
+                  height={20}
+                  viewBox="0 0 16 16"
+                  fill={theme.colors.primaryDark}
+                />
               </View>
             </Pressable>
           )}
@@ -153,8 +168,7 @@ export const InitialWalletSetupScreen: React.FC<InitialWalletSetupScreenProps> =
                   setStartDay(value);
                   setErrors((current) => ({ ...current, startDay: undefined }));
                 }}
-                helperText={t('cycleStartDayHint')}
-                helperTextStyle={styles.dayHint}
+                labelRight={<Text style={styles.dayHint}>{t('cycleStartDayHint')}</Text>}
                 error={errors.startDay ? t(errors.startDay) : null}
                 keyboardType="number-pad"
                 style={styles.compactInput}
@@ -182,8 +196,8 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   scrollView: { flex: 1 },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  card: { padding: theme.spacing.md, marginBottom: theme.spacing.md },
-  headerTitle: { fontSize: 23, lineHeight: 28 },
+  card: { padding: theme.spacing.md, marginBottom: 0 },
+  headerTitle: { fontSize: 22, lineHeight: 27 },
   headerSubtitle: { fontSize: 12, lineHeight: 17 },
   helpTouchTarget: {
     width: 48,
@@ -199,15 +213,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: theme.colors.primaryLight,
   },
-  helpIconCenter: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   field: { marginBottom: theme.spacing.sm },
   lastField: { marginBottom: 0 },
   compactInput: { minHeight: 44, paddingVertical: theme.spacing.sm },
-  dayHint: { textAlign: 'right' },
-  continueArea: { alignItems: 'center', paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.sm },
+  dayHint: {
+    ...theme.typography.badge,
+    color: theme.colors.textSecondary,
+    textAlign: 'right',
+  },
+  continueArea: {
+    alignItems: 'center',
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
 });
