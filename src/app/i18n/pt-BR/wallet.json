@@ -9,5 +9,7 @@
   "cycleStartDay": "Dia de início do ciclo",
   "day": "Dia",
   "recentSummary": "Resumo dos Últimos Ciclos",
-  "noRecentCycles": "Nenhum ciclo histórico anterior registrado."
+  "noRecentCycles": "Nenhum ciclo histórico anterior registrado.",
+  "startPurchase": "Iniciar compra",
+  "startPurchaseSubtitle": "Monte sua lista e acompanhe o total em tempo real."
 }

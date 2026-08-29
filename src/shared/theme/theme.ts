@@ -1,22 +1,24 @@
 export const colors = {
-  primary: '#10B981', // Emerald 500
-  primaryDark: '#059669', // Emerald 600
-  primaryLight: '#D1FAE5', // Emerald 100
-  background: '#F8FAFC', // Slate 50
+  primary: '#0F9F72',
+  primaryDark: '#087A57',
+  primaryLight: '#E1F5EC',
+  background: '#F7F7F2',
   surface: '#FFFFFF',
-  card: '#FFFFFF',
-  textPrimary: '#0F172A', // Slate 900
-  textSecondary: '#64748B', // Slate 500
-  textMuted: '#94A3B8', // Slate 400
-  border: '#E2E8F0', // Slate 200
-  borderLight: '#F1F5F9', // Slate 100
-  success: '#10B981',
-  warning: '#F59E0B',
-  danger: '#EF4444',
-  dangerLight: '#FEE2E2',
-  accent: '#3B82F6',
-  accentLight: '#DBEAFE',
-  overlay: 'rgba(15, 23, 42, 0.5)',
+  surfaceMuted: '#F1F3EE',
+  card: '#FFFEFB',
+  textPrimary: '#17201D',
+  textSecondary: '#66716D',
+  textMuted: '#99A29E',
+  border: '#E2E6E1',
+  borderLight: '#EEF0EC',
+  success: '#0F9F72',
+  warning: '#D99114',
+  warningLight: '#FFF3D8',
+  danger: '#D94A4A',
+  dangerLight: '#FCE8E6',
+  accent: '#337D73',
+  accentLight: '#E3F1EE',
+  overlay: 'rgba(23, 32, 29, 0.48)',
 };
 
 export const spacing = {
@@ -29,9 +31,10 @@ export const spacing = {
 };
 
 export const typography = {
-  h1: { fontSize: 26, fontWeight: '700' as const, lineHeight: 32 },
-  h2: { fontSize: 20, fontWeight: '700' as const, lineHeight: 26 },
-  h3: { fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
+  display: { fontSize: 34, fontWeight: '700' as const, lineHeight: 40, letterSpacing: -0.8 },
+  h1: { fontSize: 28, fontWeight: '700' as const, lineHeight: 34, letterSpacing: -0.4 },
+  h2: { fontSize: 21, fontWeight: '700' as const, lineHeight: 27, letterSpacing: -0.2 },
+  h3: { fontSize: 17, fontWeight: '600' as const, lineHeight: 23 },
   body: { fontSize: 15, fontWeight: '400' as const, lineHeight: 20 },
   bodyMedium: { fontSize: 15, fontWeight: '500' as const, lineHeight: 20 },
   bodyBold: { fontSize: 15, fontWeight: '600' as const, lineHeight: 20 },
@@ -42,11 +45,34 @@ export const typography = {
 
 export const radius = {
   xs: 4,
-  sm: 6,
-  md: 10,
-  lg: 16,
-  xl: 24,
+  sm: 8,
+  md: 12,
+  lg: 18,
+  xl: 26,
   full: 9999,
+};
+
+export const shadows = {
+  subtle: {
+    shadowColor: '#17201D',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  floating: {
+    shadowColor: '#17201D',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+};
+
+export const layout = {
+  screenGutter: spacing.md,
+  tabBarClearance: 112,
+  contentMaxWidth: 720,
 };
 
 export const theme = {
@@ -54,4 +80,6 @@ export const theme = {
   spacing,
   typography,
   radius,
+  shadows,
+  layout,
 };

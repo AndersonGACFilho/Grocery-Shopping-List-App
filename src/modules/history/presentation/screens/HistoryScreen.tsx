@@ -696,7 +696,7 @@ export const HistoryScreen: React.FC = () => {
         <View style={styles.exportActions}>
           <AppButton
             title={t('download', { ns: 'history' })}
-            variant="outline"
+            variant="ghost"
             onPress={handleDownloadXlsx}
             style={styles.exportAction}
           />
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
+    paddingBottom: theme.layout.tabBarClearance,
   },
   cycleTabsContainer: {
     paddingBottom: theme.spacing.md,

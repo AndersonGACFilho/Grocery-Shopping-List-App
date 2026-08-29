@@ -24,5 +24,10 @@
   "recentSection": "Comprados recentemente",
   "otherProductsSection": "Demais produtos",
   "othersTitle": "Outros",
-  "uncategorizedSection": "Sem categoria"
+  "uncategorizedSection": "Sem categoria",
+  "quickAddTitle": "Adicionar produto rápido",
+  "quickAddDestination": "Enviar para",
+  "quickAddPlanned": "Planejados",
+  "quickAddSelected": "Selecionados",
+  "quickAddSuccess": "Produto adicionado com sucesso."
 }

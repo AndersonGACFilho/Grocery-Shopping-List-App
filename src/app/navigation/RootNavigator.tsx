@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,9 +27,10 @@ export type RootTabParamList = {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
-const OutlinedTabIcon: React.FC<{ readonly tab: keyof RootTabParamList; readonly color: string }> = ({
+const OutlinedTabIcon: React.FC<{ readonly tab: keyof RootTabParamList; readonly color: string; readonly focused: boolean }> = ({
   tab,
   color,
+  focused,
 }) => {
   const props = {
     width: 24,
@@ -39,18 +40,26 @@ const OutlinedTabIcon: React.FC<{ readonly tab: keyof RootTabParamList; readonly
     pointerEvents: 'none' as const,
   };
 
+  let icon: React.ReactNode;
   switch (tab) {
     case 'Wallet':
-      return <Wallet2Icon {...props} />;
+      icon = <Wallet2Icon {...props} />;
+      break;
     case 'Products':
-      return <TagsIcon {...props} />;
+      icon = <TagsIcon {...props} />;
+      break;
     case 'Purchase':
-      return <Cart3Icon {...props} />;
+      icon = <Cart3Icon {...props} />;
+      break;
     case 'History':
-      return <ClockHistoryIcon {...props} />;
+      icon = <ClockHistoryIcon {...props} />;
+      break;
     case 'Settings':
-      return <GearIcon {...props} />;
+      icon = <GearIcon {...props} />;
+      break;
   }
+
+  return <View style={[styles.tabIcon, focused && styles.tabIconFocused]}>{icon}</View>;
 };
 
 export const RootNavigator: React.FC = () => {
@@ -67,23 +76,27 @@ export const RootNavigator: React.FC = () => {
         tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle,
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tab.Screen
         name="Wallet"
-        component={WalletScreen}
         options={{
           tabBarLabel: t('nav.wallet'),
-          tabBarIcon: ({ color }) => <OutlinedTabIcon tab="Wallet" color={color} />,
+          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Wallet" color={color} focused={focused} />,
         }}
-      />
+      >
+        {({ navigation }) => (
+          <WalletScreen onNavigateToPurchase={() => navigation.navigate('Purchase')} />
+        )}
+      </Tab.Screen>
 
       <Tab.Screen
         name="Products"
         component={ProductsScreen}
         options={{
           tabBarLabel: t('nav.products'),
-          tabBarIcon: ({ color }) => <OutlinedTabIcon tab="Products" color={color} />,
+          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Products" color={color} focused={focused} />,
         }}
       />
 
@@ -92,7 +105,7 @@ export const RootNavigator: React.FC = () => {
         component={PurchaseScreen}
         options={{
           tabBarLabel: t('nav.purchase'),
-          tabBarIcon: ({ color }) => <OutlinedTabIcon tab="Purchase" color={color} />,
+          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Purchase" color={color} focused={focused} />,
         }}
       />
 
@@ -101,7 +114,7 @@ export const RootNavigator: React.FC = () => {
         component={HistoryScreen}
         options={{
           tabBarLabel: t('nav.history'),
-          tabBarIcon: ({ color }) => <OutlinedTabIcon tab="History" color={color} />,
+          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="History" color={color} focused={focused} />,
         }}
       />
 
@@ -110,7 +123,7 @@ export const RootNavigator: React.FC = () => {
         component={SettingsScreen}
         options={{
           tabBarLabel: t('nav.settings'),
-          tabBarIcon: ({ color }) => <OutlinedTabIcon tab="Settings" color={color} />,
+          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Settings" color={color} focused={focused} />,
         }}
       />
     </Tab.Navigator>
@@ -118,6 +131,16 @@ export const RootNavigator: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  tabIcon: {
+    width: 38,
+    height: 30,
+    borderRadius: theme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconFocused: {
+    backgroundColor: theme.colors.primaryLight,
+  },
   tabBarLabel: {
     ...theme.typography.captionMedium,
     fontSize: 11,

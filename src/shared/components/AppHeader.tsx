@@ -33,21 +33,23 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <SafeAreaView edges={safeAreaEdges} style={styles.safeArea}>
       <View style={[styles.header, style]}>
-        {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
-        <View style={styles.titleContainer}>
-          {titleOverflow ? (
-            <OverflowText style={[styles.title, titleStyle]}>{title}</OverflowText>
-          ) : (
-            <Text style={[styles.title, titleStyle]}>{title}</Text>
-          )}
-          {subtitle && <OverflowText style={[styles.subtitle, subtitleStyle]}>{subtitle}</OverflowText>}
-        </View>
-        {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
-        {showLanguageSelector && (
-          <View style={styles.languageContainer}>
-            <AppLanguageSelector />
+        <View style={styles.topRow}>
+          {leftAction && <View style={styles.leftActionContainer}>{leftAction}</View>}
+          <View style={styles.titleContainer}>
+            {titleOverflow ? (
+              <OverflowText style={[styles.title, titleStyle]}>{title}</OverflowText>
+            ) : (
+              <Text style={[styles.title, titleStyle]}>{title}</Text>
+            )}
           </View>
-        )}
+          {rightAction && <View style={styles.actionContainer}>{rightAction}</View>}
+          {showLanguageSelector && (
+            <View style={styles.languageContainer}>
+              <AppLanguageSelector />
+            </View>
+          )}
+        </View>
+        {subtitle ? <Text style={[styles.subtitle, subtitleStyle]}>{subtitle}</Text> : null}
       </View>
     </SafeAreaView>
   );
@@ -58,13 +60,14 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   header: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.md,
+    backgroundColor: theme.colors.background,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
-    backgroundColor: theme.colors.background,
   },
   titleContainer: {
     flex: 1,
@@ -73,9 +76,10 @@ const styles = StyleSheet.create({
   title: {
     ...theme.typography.h1,
     color: theme.colors.textPrimary,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    ...theme.typography.caption,
+    ...theme.typography.body,
     color: theme.colors.textSecondary,
     marginTop: theme.spacing.xs,
   },

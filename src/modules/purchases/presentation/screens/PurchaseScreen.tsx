@@ -38,6 +38,9 @@ import { matchesPurchaseCatalogSearch } from '../../application/PurchaseCatalogS
 import ChevronDownIcon from 'react-native-bootstrap-icons/icons/chevron-down';
 import ChevronRightIcon from 'react-native-bootstrap-icons/icons/chevron-right';
 import { trimDisplayText } from '../../../../shared/utils/displayText';
+import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQuickAddButton';
+import { PurchaseQuickAddProductModal, PurchaseQuickAddValues } from '../components/PurchaseQuickAddProductModal';
+import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
@@ -65,11 +68,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     setCurrentCurrency,
   } = usePurchaseDraftStore();
 
-  const { products, loadProducts } = useProductsStore();
+  const { products, loadProducts, createProduct } = useProductsStore();
   const { categories, loadCategories } = useCategoriesStore();
   const { wallet, currentCycle, summary, loadWallet } = useWalletStore();
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
@@ -238,6 +242,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
 
   const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
   const categoryNameById = new Map(categories.map((category) => [category.id, trimDisplayText(category.name)]));
+  const quickAddDefaultCategoryId = findUncategorizedCategory(categories)?.id ?? categories[0]?.id ?? '';
   const purchaseSections = services.buildPurchaseProductSectionsUseCase.execute({
     products,
     selectedProductIds: new Set(items.keys()),
@@ -410,6 +415,42 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     await services.savePlannedPurchaseItemUseCase.execute(plan);
     pendingPlannedProductScrollRef.current = plan.productId;
     setPlannedItems((current) => [...current.filter((entry) => entry.productId !== plan.productId), { ...plan, updatedAt: new Date().toISOString() }]);
+  };
+
+  const handleQuickAddProduct = async (values: PurchaseQuickAddValues) => {
+    const product = await createProduct(services, {
+      name: values.name,
+      categoryId: values.categoryId,
+      initialPriceInCents: values.unitPriceInCents,
+      initialPriceCurrencyCode: currentCurrency,
+    });
+
+    if (values.destination === 'selected') {
+      toggleProduct(product, {
+        quantity: values.quantity,
+        unitPriceInCents: values.unitPriceInCents,
+      });
+    } else {
+      const now = new Date().toISOString();
+      const plan: PlannedPurchaseItem = {
+        productId: product.id,
+        quantity: values.quantity,
+        unitPriceInCents: values.unitPriceInCents,
+        currencyCode: currentCurrency,
+        quantityWasExplicitlyEdited: true,
+        priceWasExplicitlyEdited: values.unitPriceInCents > 0,
+        updatedAt: now,
+      };
+      await services.savePlannedPurchaseItemUseCase.execute(plan);
+      setPlannedItems((current) => [...current, plan]);
+    }
+
+    setIsQuickAddOpen(false);
+    setFeedback({
+      title: t('quickAddTitle', { ns: 'purchase' }),
+      message: t('quickAddSuccess', { ns: 'purchase' }),
+      variant: 'success',
+    });
   };
 
   const renderProductRow = (
@@ -586,7 +627,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           }
           description={
             products.length === 0
-              ? 'Cadastre produtos na aba Produtos para iniciar uma compra.'
+              ? t('quickAddTitle', { ns: 'purchase' })
               : undefined
           }
         />
@@ -697,6 +738,24 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           size="md"
         />
       </View>}
+
+      {focusedField === null ? (
+        <FloatingQuickAddButton
+          accessibilityLabel={t('quickAddTitle', { ns: 'purchase' })}
+          bottomClearance={190}
+          onPress={() => setIsQuickAddOpen(true)}
+        />
+      ) : null}
+
+      <PurchaseQuickAddProductModal
+        visible={isQuickAddOpen}
+        categories={categories}
+        defaultCategoryId={quickAddDefaultCategoryId}
+        currency={currentCurrency}
+        locale={i18n.language}
+        onClose={() => setIsQuickAddOpen(false)}
+        onSubmit={handleQuickAddProduct}
+      />
 
       <AppNumericKeypad
         visible={quantityEditor !== null}

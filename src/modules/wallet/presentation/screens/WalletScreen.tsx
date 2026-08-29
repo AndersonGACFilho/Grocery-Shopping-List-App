@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   RefreshControl,
-  TouchableOpacity,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,12 +12,12 @@ import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useWalletStore } from '../useWalletStore';
 import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
-import { AppCard } from '../../../../shared/components/AppCard';
 import { MoneyText } from '../../../../shared/components/MoneyText';
-import { OverflowText } from '../../../../shared/components/OverflowText';
-import { AppBadge } from '../../../../shared/components/AppBadge';
+import { AppActionCard } from '../../../../shared/components/AppActionCard';
 import { LocalDate } from '../../../../core/date/LocalDate';
 import { formatMoney } from '../../../../core/money/Money';
+import Cart3Icon from 'react-native-bootstrap-icons/icons/cart3';
+import { WalletCycleOverviewCard } from '../components/WalletCycleOverviewCard';
 
 export interface WalletScreenProps {
   readonly onNavigateToPurchase?: () => void;
@@ -54,7 +53,6 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
   };
 
   const percentage = summary?.percentageUsed ?? 0;
-  const progressClamped = Math.min(100, Math.max(0, percentage));
   const isExceeded = summary?.isExceeded ?? false;
   const appCurrency = currentCycle?.currencyCode ?? wallet?.currencyCode ?? 'BRL';
   const orderedCategories = [...(summary?.categories ?? [])].sort((a, b) => {
@@ -64,6 +62,14 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
     if (a.currencyCode !== b.currencyCode) return (a.currencyCode ?? '').localeCompare(b.currencyCode ?? '');
     return a.categoryName.localeCompare(b.categoryName, i18n.language);
   });
+  const cycleCurrency = currentCycle?.currencyCode ?? 'BRL';
+  const formatCycleMoney = (cents: number) => formatMoney(cents, i18n.language, cycleCurrency);
+  const foreignTotals = (summary?.currencyTotals ?? [])
+    .filter((total) => total.currencyCode !== cycleCurrency)
+    .map((total) => ({
+      currencyCode: total.currencyCode,
+      formattedValue: formatMoney(total.totalSpentInCents, i18n.language, total.currencyCode),
+    }));
 
   return (
     <View style={styles.container}>
@@ -84,112 +90,39 @@ export const WalletScreen: React.FC<WalletScreenProps> = ({
           />
         }
       >
-        {/* Current Cycle Banner */}
-        <AppCard style={styles.cycleCard}>
-          <View style={styles.cycleHeader}>
-            <Text style={styles.cycleBadgeTitle}>{t('currentCycle', { ns: 'wallet' })}</Text>
-            <AppBadge
-              label={`${percentage}% ${t('percentageUsed', { ns: 'wallet' })}`}
-              variant={isExceeded ? 'danger' : percentage > 80 ? 'warning' : 'primary'}
-            />
-          </View>
-
-          <Text style={styles.cycleDates}>
-            {formatCycleDate(currentCycle?.startDate)} → {formatCycleDate(currentCycle?.endDate)}
-          </Text>
-
-          {/* Progress Bar */}
-          <View style={styles.progressBarBackground}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${progressClamped}%`,
-                  backgroundColor: isExceeded
-                    ? theme.colors.danger
-                    : percentage > 80
-                    ? theme.colors.warning
-                    : theme.colors.primary,
-                },
-              ]}
-            />
-          </View>
-
-          {/* Financial Breakdown */}
-          <View style={styles.metricsGrid}>
-            <View style={[styles.metricColumn, styles.metricColumnLeft]}>
-              <Text style={styles.metricLabel}>{t('spent', { ns: 'wallet' })}</Text>
-              <OverflowText
-                style={[styles.metricValue, styles.spentValue]}
-              >
-                {formatMoney(summary?.totalSpentInCents ?? 0, i18n.language, currentCycle?.currencyCode ?? 'BRL')}
-              </OverflowText>
-            </View>
-
-            <View style={[styles.metricColumn, styles.metricColumnRight]}>
-              <Text style={styles.metricLabel}>{t('budget', { ns: 'wallet' })}</Text>
-              <OverflowText style={[styles.metricValue, styles.defaultValue]}>
-                {formatMoney(currentCycle?.budgetInCents ?? 0, i18n.language, currentCycle?.currencyCode ?? 'BRL')}
-              </OverflowText>
-            </View>
-          </View>
-
-          {/* Remaining or Exceeded Status */}
-          <View
-            style={[
-              styles.statusBanner,
-              isExceeded ? styles.statusBannerExceeded : styles.statusBannerAvailable,
-            ]}
-          >
-            <View style={styles.statusTextContainer}>
-              <Text
-                style={[
-                  styles.statusBannerText,
-                  isExceeded ? styles.statusTextExceeded : styles.statusTextAvailable,
-                ]}
-              >
-                {isExceeded
-                  ? `${t('exceeded', { ns: 'wallet' })}: `
-                  : `${t('remaining', { ns: 'wallet' })}: `}
-              </Text>
-            </View>
-            <OverflowText style={[styles.statusValue, isExceeded ? styles.statusTextExceeded : styles.statusTextAvailable]}>
-              {formatMoney(
-                isExceeded ? summary?.exceededAmountInCents ?? 0 : summary?.remainingBudgetInCents ?? 0,
-                i18n.language,
-                currentCycle?.currencyCode ?? 'BRL',
-              )}
-            </OverflowText>
-          </View>
-          {(summary?.currencyTotals ?? [])
-            .filter((total) => total.currencyCode !== (currentCycle?.currencyCode ?? 'BRL'))
-            .map((total) => (
-              <View style={styles.foreignCurrencyRow} key={total.currencyCode}>
-                <Text style={styles.metricLabel}>{total.currencyCode}</Text>
-                <MoneyText cents={total.totalSpentInCents} variant="spent" currency={total.currencyCode} />
-              </View>
-            ))}
-        </AppCard>
+        <WalletCycleOverviewCard
+          cycleLabel={t('currentCycle', { ns: 'wallet' })}
+          period={`${formatCycleDate(currentCycle?.startDate)} → ${formatCycleDate(currentCycle?.endDate)}`}
+          percentage={percentage}
+          percentageLabel={t('percentageUsed', { ns: 'wallet' })}
+          spentLabel={t('spent', { ns: 'wallet' })}
+          spentValue={formatCycleMoney(summary?.totalSpentInCents ?? 0)}
+          budgetLabel={t('budget', { ns: 'wallet' })}
+          budgetValue={formatCycleMoney(currentCycle?.budgetInCents ?? 0)}
+          balanceLabel={t(isExceeded ? 'exceeded' : 'remaining', { ns: 'wallet' })}
+          balanceValue={formatCycleMoney(
+            isExceeded ? summary?.exceededAmountInCents ?? 0 : summary?.remainingBudgetInCents ?? 0,
+          )}
+          isExceeded={isExceeded}
+          foreignTotals={foreignTotals}
+        />
 
         {/* Quick Actions */}
         {onNavigateToPurchase && (
-          <TouchableOpacity
-            style={styles.actionCard}
+          <AppActionCard
+            title={t('startPurchase', { ns: 'wallet' })}
+            subtitle={t('startPurchaseSubtitle', { ns: 'wallet' })}
             onPress={onNavigateToPurchase}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>🛒</Text>
-            </View>
-            <View style={styles.actionTextContainer}>
-              <Text style={styles.actionTitle}>{t('nav.purchase', { ns: 'common' })}</Text>
-              <Text style={styles.actionSubtitle}>
-                {t('checklistSubtitle', { ns: 'purchase' })}
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </TouchableOpacity>
+            icon={(
+              <Cart3Icon
+                width={22}
+                height={22}
+                viewBox="0 0 16 16"
+                fill={theme.colors.primaryDark}
+                pointerEvents="none"
+              />
+            )}
+          />
         )}
 
         {/* Categories summary in current cycle */}
@@ -231,156 +164,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  cycleCard: {
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.lg,
-  },
-  cycleHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.xs,
-  },
-  cycleBadgeTitle: {
-    ...theme.typography.captionMedium,
-    color: theme.colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  cycleDates: {
-    ...theme.typography.h2,
-    color: theme.colors.textPrimary,
-    marginBottom: theme.spacing.md,
-  },
-  progressBarBackground: {
-    height: 10,
-    backgroundColor: theme.colors.borderLight,
-    borderRadius: theme.radius.full,
-    overflow: 'hidden',
-    marginBottom: theme.spacing.lg,
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: theme.radius.full,
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
-  },
-  metricColumn: {
-    width: '50%',
-    minWidth: 0,
-    flexShrink: 1,
-  },
-  metricColumnLeft: {
-    paddingRight: theme.spacing.sm,
-  },
-  metricColumnRight: {
-    paddingLeft: theme.spacing.sm,
-  },
-  metricLabel: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.xs,
-  },
-  metricValue: {
-    ...theme.typography.h2,
-    maxWidth: '100%',
-    textAlign: 'right',
-  },
-  spentValue: {
-    color: theme.colors.accent,
-  },
-  defaultValue: {
-    color: theme.colors.textPrimary,
-  },
-  statusBanner: {
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  statusBannerAvailable: {
-    backgroundColor: theme.colors.primaryLight,
-  },
-  statusBannerExceeded: {
-    backgroundColor: theme.colors.dangerLight,
-  },
-  statusBannerText: {
-    ...theme.typography.bodyBold,
-  },
-  statusTextContainer: {
-    width: '50%',
-    minWidth: 0,
-    flexShrink: 1,
-  },
-  statusTextAvailable: {
-    color: theme.colors.primaryDark,
-  },
-  statusTextExceeded: {
-    color: theme.colors.danger,
-  },
-  statusValue: {
-    ...theme.typography.h3,
-    minWidth: 0,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  foreignCurrencyRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
-  },
-  actionCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.lg,
-  },
-  actionIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primaryLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing.md,
-  },
-  actionIcon: {
-    fontSize: 24,
-  },
-  actionTextContainer: {
-    flex: 1,
-  },
-  actionTitle: {
-    ...theme.typography.h3,
-    color: theme.colors.textPrimary,
-  },
-  actionSubtitle: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-  },
-  chevron: {
-    fontSize: 24,
-    color: theme.colors.textMuted,
+    paddingBottom: theme.layout.tabBarClearance,
   },
   sectionContainer: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.xl,
     padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    ...theme.shadows.subtle,
   },
   sectionTitle: {
     ...theme.typography.h3,

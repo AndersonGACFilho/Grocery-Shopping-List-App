@@ -31,6 +31,7 @@ import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import PencilSquareIcon from 'react-native-bootstrap-icons/icons/pencil-square';
 import TrashIcon from 'react-native-bootstrap-icons/icons/trash';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
+import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQuickAddButton';
 
 export const ProductsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['products', 'common']);
@@ -274,13 +275,6 @@ export const ProductsScreen: React.FC = () => {
       <AppHeader
         title={t('title', { ns: 'products' })}
         subtitle={t('subtitle', { ns: 'products' })}
-        rightAction={
-          <AppButton
-            title={`+ ${t('addProduct', { ns: 'products' })}`}
-            size="sm"
-            onPress={openAddModal}
-          />
-        }
       />
 
       {/* Search Input */}
@@ -328,15 +322,13 @@ export const ProductsScreen: React.FC = () => {
         ListEmptyComponent={
           <EmptyStateView
             message={t('noProducts', { ns: 'products' })}
-            action={
-              <AppButton
-                title={t('addProduct', { ns: 'products' })}
-                onPress={openAddModal}
-                size="md"
-              />
-            }
           />
         }
+      />
+
+      <FloatingQuickAddButton
+        accessibilityLabel={t('addProduct', { ns: 'products' })}
+        onPress={openAddModal}
       />
 
       {/* Add / Edit Product Modal */}
@@ -511,7 +503,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
+    paddingBottom: theme.layout.tabBarClearance,
   },
   productCard: {
     backgroundColor: theme.colors.surface,

@@ -1,9 +1,11 @@
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   Text,
   StyleSheet,
   ActivityIndicator,
+  StyleProp,
+  View,
   ViewStyle,
   TextStyle,
 } from 'react-native';
@@ -12,12 +14,14 @@ import { theme } from '../theme/theme';
 export interface AppButtonProps {
   readonly title: string;
   readonly onPress: () => void;
-  readonly variant?: 'primary' | 'secondary' | 'outline' | 'danger';
+  readonly variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   readonly size?: 'sm' | 'md' | 'lg';
   readonly disabled?: boolean;
   readonly loading?: boolean;
-  readonly style?: ViewStyle;
+  readonly style?: StyleProp<ViewStyle>;
   readonly textStyle?: TextStyle;
+  readonly icon?: React.ReactNode;
+  readonly iconPosition?: 'left' | 'right';
   readonly accessibilityLabel?: string;
 }
 
@@ -30,14 +34,16 @@ export const AppButton: React.FC<AppButtonProps> = ({
   loading = false,
   style,
   textStyle,
+  icon,
+  iconPosition = 'left',
   accessibilityLabel,
 }) => {
   const getContainerStyle = (): ViewStyle => {
     switch (variant) {
       case 'secondary':
         return styles.secondaryContainer;
-      case 'outline':
-        return styles.outlineContainer;
+      case 'ghost':
+        return styles.ghostContainer;
       case 'danger':
         return styles.dangerContainer;
       default:
@@ -49,8 +55,8 @@ export const AppButton: React.FC<AppButtonProps> = ({
     switch (variant) {
       case 'secondary':
         return styles.secondaryText;
-      case 'outline':
-        return styles.outlineText;
+      case 'ghost':
+        return styles.ghostText;
       case 'danger':
         return styles.dangerText;
       default:
@@ -70,37 +76,41 @@ export const AppButton: React.FC<AppButtonProps> = ({
   };
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || title}
-      style={[
-        styles.base,
-        getContainerStyle(),
-        getSizeStyle(),
-        disabled && styles.disabledContainer,
-        style,
-      ]}
+      style={({ pressed }) => [
+          styles.base,
+          getContainerStyle(),
+          getSizeStyle(),
+          pressed && !disabled && !loading && styles.pressed,
+          disabled && styles.disabledContainer,
+          style,
+        ]}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' ? theme.colors.primary : theme.colors.surface}
+          color={variant === 'primary' || variant === 'danger' ? theme.colors.surface : theme.colors.primaryDark}
         />
       ) : (
-        <Text style={[styles.baseText, getTextStyle(), disabled && styles.disabledText, textStyle]}>
-          {title}
-        </Text>
+        <>
+          {icon && iconPosition === 'left' ? <View style={styles.iconLeft}>{icon}</View> : null}
+          <Text style={[styles.baseText, getTextStyle(), disabled && styles.disabledText, textStyle]}>
+            {title}
+          </Text>
+          {icon && iconPosition === 'right' ? <View style={styles.iconRight}>{icon}</View> : null}
+        </>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: theme.radius.md,
+    borderRadius: theme.radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
@@ -109,14 +119,14 @@ const styles = StyleSheet.create({
     ...theme.typography.bodyBold,
   },
   sizeSm: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    minHeight: 36,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    minHeight: 40,
   },
   sizeMd: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    minHeight: 48, // Touch target friendly
+    paddingHorizontal: 18,
+    minHeight: 52,
   },
   sizeLg: {
     paddingVertical: 16,
@@ -130,18 +140,16 @@ const styles = StyleSheet.create({
     color: theme.colors.surface,
   },
   secondaryContainer: {
-    backgroundColor: theme.colors.borderLight,
+    backgroundColor: theme.colors.primaryLight,
   },
   secondaryText: {
-    color: theme.colors.textPrimary,
+    color: theme.colors.primaryDark,
   },
-  outlineContainer: {
+  ghostContainer: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
   },
-  outlineText: {
-    color: theme.colors.primary,
+  ghostText: {
+    color: theme.colors.textSecondary,
   },
   dangerContainer: {
     backgroundColor: theme.colors.danger,
@@ -155,5 +163,15 @@ const styles = StyleSheet.create({
   },
   disabledText: {
     color: theme.colors.textMuted,
+  },
+  pressed: {
+    opacity: 0.86,
+    transform: [{ scale: 0.98 }],
+  },
+  iconLeft: {
+    marginRight: theme.spacing.sm,
+  },
+  iconRight: {
+    marginLeft: theme.spacing.sm,
   },
 });

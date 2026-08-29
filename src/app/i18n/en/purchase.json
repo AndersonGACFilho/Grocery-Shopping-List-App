@@ -24,5 +24,10 @@
   "recentSection": "Recently purchased",
   "otherProductsSection": "Other products",
   "othersTitle": "Others",
-  "uncategorizedSection": "Uncategorized"
+  "uncategorizedSection": "Uncategorized",
+  "quickAddTitle": "Quick add product",
+  "quickAddDestination": "Send to",
+  "quickAddPlanned": "Planned",
+  "quickAddSelected": "Selected",
+  "quickAddSuccess": "Product added successfully."
 }

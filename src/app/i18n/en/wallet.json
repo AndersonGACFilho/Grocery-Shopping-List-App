@@ -9,5 +9,7 @@
   "cycleStartDay": "Cycle turnover day",
   "day": "Day",
   "recentSummary": "Recent Billing Cycles Summary",
-  "noRecentCycles": "No previous billing cycles found."
+  "noRecentCycles": "No previous billing cycles found.",
+  "startPurchase": "Start shopping",
+  "startPurchaseSubtitle": "Build your list and follow the total in real time."
 }

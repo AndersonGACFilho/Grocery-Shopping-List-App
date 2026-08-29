@@ -213,7 +213,7 @@ export const SettingsScreen: React.FC = () => {
               <AppButton
                 key={option}
                 title={`${Math.round(option * 100)}%`}
-                variant={scale === option ? 'primary' : 'outline'}
+                variant={scale === option ? 'primary' : 'secondary'}
                 onPress={() => setScale(option).catch(() => undefined)}
                 accessibilityLabel={t('interfaceScaleOption', {
                   ns: 'settings',
@@ -288,7 +288,7 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.backupActionsRow}>
             <AppButton
               title={t('exportBackupAction', { ns: 'settings' })}
-              variant="outline"
+              variant="ghost"
               onPress={handleExportBackup}
               style={styles.backupBtn}
             />
@@ -309,7 +309,7 @@ export const SettingsScreen: React.FC = () => {
           <Text style={styles.sectionSubtitle}>{t('usageGuideHint', { ns: 'settings' })}</Text>
           <AppButton
             title={t('openUsageGuide', { ns: 'settings' })}
-            variant="outline"
+            variant="ghost"
             onPress={openGuide}
           />
         </AppCard>
@@ -327,7 +327,7 @@ export const SettingsScreen: React.FC = () => {
             <Text style={styles.sectionTitle}>{t('debugSection', { ns: 'settings' })}</Text>
             <AppButton
               title={t('debugInitialSetupAction', { ns: 'settings' })}
-              variant="outline"
+              variant="ghost"
               onPress={() => void handleReopenInitialSetup()}
             />
           </AppCard>
@@ -382,7 +382,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalActions}>
           <AppButton
             title={t('actions.copy', { ns: 'common' })}
-            variant="outline"
+            variant="ghost"
             onPress={() => {
               setIsExportOptionsOpen(false);
               setIsExportModalOpen(true);
@@ -517,7 +517,7 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.modalActions}>
           <AppButton
             title={t('actions.cancel', { ns: 'common' })}
-            variant="outline"
+            variant="ghost"
             onPress={() => setIsClearDataModalOpen(false)}
             style={styles.modalBtn}
           />
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
+    paddingBottom: theme.layout.tabBarClearance,
   },
   sectionTitle: {
     ...theme.typography.h3,
