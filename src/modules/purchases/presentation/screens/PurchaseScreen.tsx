@@ -75,6 +75,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [bottomFooterHeight, setBottomFooterHeight] = useState(116);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
   const [quantityEditor, setQuantityEditor] = useState<{ item: PurchaseCatalogItem; value: number } | null>(null);
@@ -425,7 +426,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       initialPriceCurrencyCode: currentCurrency,
     });
 
-    if (values.destination === 'selected') {
+    if (values.addToCurrentPurchase) {
       toggleProduct(product, {
         quantity: values.quantity,
         unitPriceInCents: values.unitPriceInCents,
@@ -613,6 +614,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t('searchPlaceholder', { ns: 'purchase' })}
+            clearable
+            clearAccessibilityLabel={t('actions.clearSearch', { ns: 'common' })}
             containerStyle={styles.searchInput}
           />
         </View>
@@ -687,9 +690,16 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           )}
           contentContainerStyle={[
             styles.listContent,
+            {
+              paddingBottom: bottomFooterHeight + theme.spacing.lg,
+            },
             (focusedField !== null || keepScrollSpace) && {
               // Gives short lists enough scroll range to lift a top field into view.
-              paddingBottom: Math.max(320, viewportHeight * 0.6),
+              paddingBottom: Math.max(
+                bottomFooterHeight + theme.spacing.lg,
+                320,
+                viewportHeight * 0.6,
+              ),
             },
           ]}
           />
@@ -697,7 +707,11 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       )}
 
       {/* Hide fixed totals during numeric editing so the keyboard has unobstructed space. */}
-      {focusedField === null && <View style={styles.bottomFooter}>
+      {focusedField === null && (
+        <View
+          style={styles.bottomFooter}
+          onLayout={(event) => setBottomFooterHeight(event.nativeEvent.layout.height)}
+        >
         <View style={styles.projectionRow}>
           <View style={styles.footerTotalColumn}>
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.footerLabel}>{t('currentPurchase', { ns: 'purchase' })}</Text>
@@ -737,12 +751,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           onPress={() => setIsConfirmModalOpen(true)}
           size="md"
         />
-      </View>}
+        </View>
+      )}
 
       {focusedField === null ? (
         <FloatingQuickAddButton
           accessibilityLabel={t('quickAddTitle', { ns: 'purchase' })}
-          bottomClearance={190}
+          bottomClearance={bottomFooterHeight + theme.spacing.lg}
           onPress={() => setIsQuickAddOpen(true)}
         />
       ) : null}
@@ -1056,19 +1071,16 @@ const styles = StyleSheet.create({
   },
   bottomFooter: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: theme.colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    bottom: theme.spacing.sm,
+    left: theme.spacing.md,
+    right: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.radius.xl,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 8,
+    ...theme.shadows.subtle,
   },
   projectionRow: {
     flexDirection: 'row',

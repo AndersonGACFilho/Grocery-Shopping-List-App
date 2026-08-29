@@ -66,6 +66,7 @@ export const AppModal: React.FC<AppModalProps> = ({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        enabled={Platform.OS === 'ios'}
         style={styles.overlay}
       >
         <View
@@ -99,7 +100,9 @@ export const AppModal: React.FC<AppModalProps> = ({
             contentContainerStyle={[styles.bodyContent, bodyContentStyle]}
             scrollEnabled={scrollEnabled}
             keyboardShouldPersistTaps="always"
-            keyboardDismissMode="on-drag"
+            keyboardDismissMode="none"
+            showsVerticalScrollIndicator={scrollEnabled}
+            persistentScrollbar={Platform.OS === 'android' && scrollEnabled}
             nestedScrollEnabled
             automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           >

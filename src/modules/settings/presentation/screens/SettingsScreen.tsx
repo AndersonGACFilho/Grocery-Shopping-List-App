@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: theme.spacing.md,
-    paddingBottom: theme.layout.tabBarClearance,
+    paddingBottom: theme.spacing.lg,
   },
   sectionTitle: {
     ...theme.typography.h3,

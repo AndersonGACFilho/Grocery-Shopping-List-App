@@ -19,6 +19,8 @@
     "export": "Export",
     "import": "Import",
     "search": "Search",
+    "clear": "Clear",
+    "clearSearch": "Clear search",
     "filter": "Filter",
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",

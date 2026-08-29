@@ -23,21 +23,27 @@ export const AppNumericKeypad: React.FC<AppNumericKeypadProps> = ({
 }) => {
   const { t } = useTranslation('common');
   const [draft, setDraft] = useState('');
+  const [hasTyped, setHasTyped] = useState(false);
 
   useEffect(() => {
-    if (visible) setDraft(String(value).replace('.', ','));
+    if (visible) {
+      setDraft(Number.isInteger(value) ? String(value) : String(value).replace('.', ','));
+      setHasTyped(false);
+    }
   }, [value, visible]);
 
   const appendKey = (key: string) => {
     setDraft((current) => {
-      if (key === ',') {
-        return current.includes(',') ? current : `${current || '0'},`;
-      }
-      const next = `${current}${key}`;
-      const [integer = '', fraction] = next.split(',');
-      if (integer.length > 6 || (fraction?.length ?? 0) > 3) return current;
-      return integer.length > 1 && integer.startsWith('0') ? `${Number(integer)}${fraction === undefined ? '' : `,${fraction}`}` : next;
+      const isSeparator = key === ',' || key === '.';
+      const base = hasTyped ? current : '';
+      if (isSeparator && (base.includes(',') || base.includes('.'))) return current;
+
+      const next = isSeparator && base === '' ? `0${key}` : `${base}${key}`;
+      const [whole = '', decimals] = next.split(/[,.]/);
+      if (whole.length > 3 || (decimals?.length ?? 0) > 3) return current;
+      return next.replace(/^0+(?=\d)/, '');
     });
+    setHasTyped(true);
   };
 
   const confirm = () => {
@@ -58,9 +64,11 @@ export const AppNumericKeypad: React.FC<AppNumericKeypadProps> = ({
         {keys.map((key) => (
           <Key key={key} label={key} onPress={() => appendKey(key)} />
         ))}
-        <Key label="," onPress={() => appendKey(',')} />
+        <Key label="," accessibilityLabel="Vírgula decimal" onPress={() => appendKey(',')} />
         <Key label="0" onPress={() => appendKey('0')} />
-        <Key label="⌫" onPress={() => setDraft((current) => current.slice(0, -1))} accessibilityLabel="Apagar último dígito" />
+        <Key label="." accessibilityLabel="Ponto decimal" onPress={() => appendKey('.')} />
+        <Key label="C" accessibilityLabel={t('actions.clear')} onPress={() => { setDraft(''); setHasTyped(true); }} />
+        <Key label="⌫" onPress={() => { setDraft((current) => current.slice(0, -1)); setHasTyped(true); }} accessibilityLabel="Apagar último dígito" />
       </View>
       <TouchableOpacity
         style={[styles.confirmButton, !isValid && styles.confirmButtonDisabled]}

@@ -71,7 +71,6 @@ export const shadows = {
 
 export const layout = {
   screenGutter: spacing.md,
-  tabBarClearance: 112,
   contentMaxWidth: 720,
 };
 

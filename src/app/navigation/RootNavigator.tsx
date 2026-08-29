@@ -15,7 +15,7 @@ import { PurchaseScreen } from '../../modules/purchases/presentation/screens/Pur
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
 import { theme } from '../../shared/theme/theme';
-import { createRootTabBarStyle } from './tabBarStyle';
+import { createRootTabBarStyle, getRootTabSceneBottomInset } from './tabBarStyle';
 
 export type RootTabParamList = {
   Wallet: undefined;
@@ -66,10 +66,15 @@ export const RootNavigator: React.FC = () => {
   const { t } = useTranslation('common');
   const { bottom: bottomInset } = useSafeAreaInsets();
   const tabBarStyle = createRootTabBarStyle(bottomInset);
+  const sceneBottomInset = getRootTabSceneBottomInset(bottomInset);
 
   return (
     <Tab.Navigator
       initialRouteName="Wallet"
+      sceneContainerStyle={{
+        backgroundColor: theme.colors.background,
+        paddingBottom: sceneBottomInset,
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,

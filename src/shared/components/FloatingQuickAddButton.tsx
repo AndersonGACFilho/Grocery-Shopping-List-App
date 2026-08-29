@@ -27,7 +27,7 @@ const clamp = (value: number, minimum: number, maximum: number) =>
 export const FloatingQuickAddButton: React.FC<FloatingQuickAddButtonProps> = ({
   onPress,
   accessibilityLabel,
-  bottomClearance = theme.layout.tabBarClearance,
+  bottomClearance = theme.spacing.md,
 }) => {
   const position = useQuickAddFabStore((state) => state.position);
   const setPosition = useQuickAddFabStore((state) => state.setPosition);

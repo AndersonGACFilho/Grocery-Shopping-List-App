@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TextInputProps,
   TextStyle,
+  TouchableOpacity,
   ViewStyle,
 } from 'react-native';
 import { theme } from '../theme/theme';
@@ -17,6 +18,8 @@ export interface AppInputProps extends TextInputProps {
   readonly helperText?: string;
   readonly helperTextStyle?: TextStyle;
   readonly containerStyle?: ViewStyle;
+  readonly clearable?: boolean;
+  readonly clearAccessibilityLabel?: string;
 }
 
 export const AppInput = React.forwardRef<TextInput, AppInputProps>(({
@@ -27,8 +30,14 @@ export const AppInput = React.forwardRef<TextInput, AppInputProps>(({
   helperTextStyle,
   containerStyle,
   style,
+  clearable = false,
+  clearAccessibilityLabel = 'Clear',
+  value,
+  onChangeText,
   ...rest
 }, ref) => {
+  const showClearButton = clearable && typeof value === 'string' && value.length > 0;
+
   return (
     <View style={[styles.container, containerStyle]}>
       {label && (
@@ -37,12 +46,27 @@ export const AppInput = React.forwardRef<TextInput, AppInputProps>(({
           {labelRight}
         </View>
       )}
-      <TextInput
-        ref={ref}
-        placeholderTextColor={theme.colors.textMuted}
-        style={[styles.input, error && styles.inputError, style]}
-        {...rest}
-      />
+      <View style={styles.inputShell}>
+        <TextInput
+          ref={ref}
+          value={value}
+          onChangeText={onChangeText}
+          placeholderTextColor={theme.colors.textMuted}
+          style={[styles.input, showClearButton && styles.inputWithClearButton, error && styles.inputError, style]}
+          {...rest}
+        />
+        {showClearButton ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={clearAccessibilityLabel}
+            hitSlop={8}
+            onPress={() => onChangeText?.('')}
+            style={styles.clearButton}
+          >
+            <Text style={styles.clearButtonText}>×</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {error ? (
         <Text style={styles.errorText}>{error}</Text>
       ) : helperText ? (
@@ -69,6 +93,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.xs,
   },
+  inputShell: {
+    position: 'relative',
+  },
   input: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
@@ -79,6 +106,24 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     ...theme.typography.body,
     minHeight: 48,
+  },
+  inputWithClearButton: {
+    paddingRight: 48,
+  },
+  clearButton: {
+    position: 'absolute',
+    right: theme.spacing.sm,
+    top: 0,
+    bottom: 0,
+    width: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearButtonText: {
+    color: theme.colors.textSecondary,
+    fontSize: 26,
+    fontWeight: '300',
+    lineHeight: 30,
   },
   inputError: {
     borderColor: theme.colors.danger,

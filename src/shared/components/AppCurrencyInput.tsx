@@ -9,7 +9,7 @@ export interface AppCurrencyInputProps {
   readonly onChangeCents: (cents: MoneyInCents) => void;
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
-  readonly containerStyle?: ViewStyle;
+  readonly containerStyle?: StyleProp<ViewStyle>;
   readonly currency?: CurrencyCode;
   readonly locale?: string;
   readonly error?: string | null;
