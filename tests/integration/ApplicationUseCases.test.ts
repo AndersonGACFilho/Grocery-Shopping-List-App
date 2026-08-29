@@ -8,7 +8,7 @@ import {
   SqlitePurchaseRepository,
 } from '../../src/infrastructure/database/repositories/SqliteRepositories';
 import { FixedClock } from '../../src/core/date/AppClock';
-import { GetWalletSummaryUseCase } from '../../src/modules/wallet/application/WalletUseCases';
+import { GetWalletSummaryUseCase, UpdateWalletConfigUseCase } from '../../src/modules/wallet/application/WalletUseCases';
 import {
   InitializeDefaultCategoriesUseCase,
 } from '../../src/modules/categories/application/CategoryUseCases';
@@ -278,5 +278,40 @@ describe('Application Layer Use Cases (Full Flow Integration)', () => {
     });
 
     expect(await plannedPurchaseRepo.getAll()).toEqual([]);
+  });
+
+  it('updates the active cycle budget while preserving historical cycle budgets', async () => {
+    const getWalletSummary = new GetWalletSummaryUseCase(
+      walletRepo,
+      cycleRepo,
+      purchaseRepo,
+      productRepo,
+      categoryRepo,
+      clock,
+    );
+    const initial = await getWalletSummary.execute();
+    await cycleRepo.createCycle({
+      id: 'cycle_2026-07-10_2026-08-09',
+      walletId: initial.wallet.id,
+      startDate: '2026-07-10',
+      endDate: '2026-08-09',
+      budgetInCents: 120000,
+      createdAt: '2026-07-10T00:00:00Z',
+      currencyCode: 'BRL',
+    });
+
+    await new UpdateWalletConfigUseCase(
+      walletRepo,
+      cycleRepo,
+      clock,
+      purchaseRepo,
+      driver,
+    ).execute({ defaultBudgetInCents: 250000 });
+
+    const refreshed = await getWalletSummary.execute();
+    expect(refreshed.wallet.defaultBudgetInCents).toBe(250000);
+    expect(refreshed.currentCycle.budgetInCents).toBe(250000);
+    expect(refreshed.summary.remainingBudgetInCents).toBe(250000);
+    expect((await cycleRepo.getCycleById('cycle_2026-07-10_2026-08-09'))?.budgetInCents).toBe(120000);
   });
 });

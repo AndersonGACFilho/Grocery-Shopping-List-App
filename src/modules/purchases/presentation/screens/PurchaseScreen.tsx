@@ -24,7 +24,8 @@ import { AppHeader } from '../../../../shared/components/AppHeader';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
-import { AppQuantityPicker } from '../../../../shared/components/AppQuantityPicker';
+import { AppNumericKeypad } from '../../../../shared/components/AppNumericKeypad';
+import { AppQuantityStepper } from '../../../../shared/components/AppQuantityStepper';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { AppModal } from '../../../../shared/components/AppModal';
 import { AppFeedbackModal } from '../../../../shared/components/AppFeedbackModal';
@@ -448,6 +449,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       else void savePlan(catalogItem, { quantity: editableQuantity, unitPriceInCents }, 'price');
     };
 
+    const handleQuantityChange = (quantity: number) => {
+      const safeQuantity = Math.min(999, Math.max(0.001, Math.round(quantity * 1000) / 1000));
+      if (draftItem) setQuantity(item.id, safeQuantity);
+      else void savePlan(catalogItem, { quantity: safeQuantity, unitPriceInCents: editablePrice }, 'quantity');
+    };
+
     return (
       <View style={[styles.itemCard, isSelected && styles.itemCardSelected]}>
         <View style={styles.itemHeader}>
@@ -501,17 +508,16 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               </View>
             )}
             <View style={styles.itemControls}>
-            {/* Quantity is edited with a native wheel, avoiding the system keyboard. */}
+            {/* Quick whole-unit changes; tap the value for exact decimal entry. */}
             <View style={styles.controlField}>
               <Text style={styles.controlLabel}>{t('labels.quantity', { ns: 'common' })}</Text>
-              <TouchableOpacity
-                style={[styles.numericInput, styles.quantitySelector]}
-                onPress={() => setQuantityEditor({ item: catalogItem, value: editableQuantity })}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('labels.quantity', { ns: 'common' })}: ${editableQuantity}`}
-              >
-                <Text style={styles.quantitySelectorText}>{String(editableQuantity).replace('.', ',')}</Text>
-              </TouchableOpacity>
+              <AppQuantityStepper
+                value={editableQuantity}
+                minimum={editableQuantity < 1 ? editableQuantity : 1}
+                onDecrement={() => handleQuantityChange(editableQuantity - 1)}
+                onIncrement={() => handleQuantityChange(editableQuantity + 1)}
+                onPressValue={() => setQuantityEditor({ item: catalogItem, value: editableQuantity })}
+              />
             </View>
 
             {/* Unit Price Input */}
@@ -692,8 +698,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         />
       </View>}
 
-      <AppQuantityPicker
+      <AppNumericKeypad
         visible={quantityEditor !== null}
+        title={t('labels.quantity', { ns: 'common' })}
         value={quantityEditor?.value ?? 1}
         onClose={() => setQuantityEditor(null)}
         onConfirm={(quantity) => {
@@ -984,31 +991,6 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: theme.colors.textSecondary,
     marginBottom: 4,
-  },
-  numericInput: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm + 2,
-    ...theme.typography.bodyBold,
-    color: theme.colors.textPrimary,
-    minHeight: 48,
-  },
-  numericInputFocused: {
-    backgroundColor: '#ECFDF5',
-    borderColor: theme.colors.primary,
-    borderWidth: 2,
-    color: theme.colors.primaryDark,
-  },
-  quantitySelector: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  quantitySelectorText: {
-    ...theme.typography.bodyBold,
-    color: theme.colors.textPrimary,
   },
   currencyInputContainer: {
     marginBottom: 0,

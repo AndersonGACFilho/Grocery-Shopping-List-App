@@ -19,7 +19,10 @@
     "export": "Export",
     "import": "Import",
     "search": "Search",
-    "filter": "Filter"
+    "filter": "Filter",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity",
+    "editQuantity": "Edit exact quantity"
   },
   "feedback": {
     "errorTitle": "Something went wrong"

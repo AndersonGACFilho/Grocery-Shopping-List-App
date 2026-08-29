@@ -22,14 +22,20 @@ export interface AppModalProps {
   readonly title: string;
   readonly onClose: () => void;
   readonly children: React.ReactNode;
+  /** Optional fixed actions kept visible above the keyboard. */
+  readonly footer?: React.ReactNode;
+  readonly footerStyle?: StyleProp<ViewStyle>;
   /** Optional layout override for a focused modal without scaling its content. */
   readonly bodyContentStyle?: StyleProp<ViewStyle>;
   /** Optional container layout override for focused compact modal flows. */
   readonly contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Percentage of the available width used by the card before UI scaling. */
+  readonly widthPercent?: number;
   /** Optional header density override for compact presentation flows. */
   readonly headerStyle?: StyleProp<ViewStyle>;
   readonly titleStyle?: StyleProp<TextStyle>;
   readonly scrollEnabled?: boolean;
+  readonly onShow?: () => void;
 }
 
 export const AppModal: React.FC<AppModalProps> = ({
@@ -37,11 +43,15 @@ export const AppModal: React.FC<AppModalProps> = ({
   title,
   onClose,
   children,
+  footer,
+  footerStyle,
   bodyContentStyle,
   contentContainerStyle,
+  widthPercent = 100,
   headerStyle,
   titleStyle,
   scrollEnabled = true,
+  onShow,
 }) => {
   const { scale } = useUiScale();
   const { t } = useTranslation('common');
@@ -52,6 +62,7 @@ export const AppModal: React.FC<AppModalProps> = ({
       transparent
       animationType="fade"
       onRequestClose={onClose}
+      onShow={onShow}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -61,7 +72,7 @@ export const AppModal: React.FC<AppModalProps> = ({
           style={[
             styles.contentContainer,
             {
-              width: `${100 / scale}%`,
+              width: `${Math.min(Math.max(widthPercent, 1), 100) / scale}%`,
               transform: [{ scale }],
             },
             contentContainerStyle,
@@ -87,12 +98,14 @@ export const AppModal: React.FC<AppModalProps> = ({
             style={styles.body}
             contentContainerStyle={[styles.bodyContent, bodyContentStyle]}
             scrollEnabled={scrollEnabled}
-            keyboardShouldPersistTaps="handled"
+            keyboardShouldPersistTaps="always"
             keyboardDismissMode="on-drag"
             nestedScrollEnabled
+            automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           >
             {children}
           </ScrollView>
+          {footer ? <View style={[styles.footer, footerStyle]}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -118,6 +131,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 8,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -145,9 +159,19 @@ const styles = StyleSheet.create({
   },
   body: {
     flexShrink: 1,
+    minHeight: 0,
   },
   bodyContent: {
     padding: theme.spacing.lg,
     flexGrow: 0,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+    backgroundColor: theme.colors.surface,
   },
 });

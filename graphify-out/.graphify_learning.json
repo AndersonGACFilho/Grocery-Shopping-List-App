@@ -1,5 +1,54 @@
 {
-  "generated_at": "2026-08-29T05:14:42.814532+00:00",
-  "nodes": {},
+  "generated_at": "2026-08-29T05:34:48.001047+00:00",
+  "nodes": {
+    "src_core_errors_domainerrors_invalidquantityerror": {
+      "code_fingerprint": "1c218eb9896de3ff24ae4b521429eda330742a685ac35462e478d39ada3cbd4d",
+      "label": "InvalidQuantityError",
+      "last": "2026-08-29T05:29:09.296478+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T05:29:09.296478+00:00",
+          "outcome": "useful",
+          "q": "a quantidade deveria ser um numero com incrementador e decrementador"
+        }
+      ],
+      "score": 0.999909428,
+      "source_file": "src/core/errors/DomainErrors.ts",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_modules_purchases_presentation_usepurchasedraftstore_purchasedraftstate": {
+      "code_fingerprint": "efec102b752c428bee60061e46c46c52d825162bbf95bb081a411f0abeb98e67",
+      "label": "PurchaseDraftState",
+      "last": "2026-08-29T05:29:09.296478+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T05:29:09.296478+00:00",
+          "outcome": "useful",
+          "q": "a quantidade deveria ser um numero com incrementador e decrementador"
+        }
+      ],
+      "score": 0.999909428,
+      "source_file": "src/modules/purchases/presentation/usePurchaseDraftStore.ts",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_modules_wallet_application_walletusecases_updatewalletconfigusecase": {
+      "code_fingerprint": "1bedfc0741db5f4267fe07cf0a6ee59bf2351cb4fca4f900a85f3214e213e295",
+      "label": "UpdateWalletConfigUseCase",
+      "last": "2026-08-29T05:33:25.123867+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T05:33:25.123867+00:00",
+          "outcome": "useful",
+          "q": "algumas vezes eu atualizo o orcamento do ciclo mas o valor não atualiza de vdd quando secre um produto no catalogo algumas vezes nçao consigo digitar no modal de criação de produtos o mesmo ocorre com se nem uso a busca"
+        }
+      ],
+      "score": 0.999977837,
+      "source_file": "src/modules/wallet/application/WalletUseCases.ts",
+      "status": "tentative",
+      "uses": 1
+    }
+  },
   "version": 1
 }

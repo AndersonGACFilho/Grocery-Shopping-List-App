@@ -19,7 +19,7 @@ export interface AppInputProps extends TextInputProps {
   readonly containerStyle?: ViewStyle;
 }
 
-export const AppInput: React.FC<AppInputProps> = ({
+export const AppInput = React.forwardRef<TextInput, AppInputProps>(({
   label,
   labelRight,
   error,
@@ -28,7 +28,7 @@ export const AppInput: React.FC<AppInputProps> = ({
   containerStyle,
   style,
   ...rest
-}) => {
+}, ref) => {
   return (
     <View style={[styles.container, containerStyle]}>
       {label && (
@@ -38,6 +38,7 @@ export const AppInput: React.FC<AppInputProps> = ({
         </View>
       )}
       <TextInput
+        ref={ref}
         placeholderTextColor={theme.colors.textMuted}
         style={[styles.input, error && styles.inputError, style]}
         {...rest}
@@ -49,7 +50,9 @@ export const AppInput: React.FC<AppInputProps> = ({
       ) : null}
     </View>
   );
-};
+});
+
+AppInput.displayName = 'AppInput';
 
 const styles = StyleSheet.create({
   container: {

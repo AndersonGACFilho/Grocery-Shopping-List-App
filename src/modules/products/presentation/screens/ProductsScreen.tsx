@@ -6,6 +6,8 @@ import {
   FlatList,
   TouchableOpacity,
   ScrollView,
+  Keyboard,
+  TextInput,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
@@ -66,6 +68,9 @@ export const ProductsScreen: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [feedback, setFeedback] = useState<{ title: string; message: string; variant: 'success' | 'error' } | null>(null);
+  const productNameInputRef = React.useRef<TextInput>(null);
+  const categorySearchInputRef = React.useRef<TextInput>(null);
+  const newCategoryInputRef = React.useRef<TextInput>(null);
 
   useEffect(() => {
     loadProducts(services);
@@ -91,6 +96,7 @@ export const ProductsScreen: React.FC = () => {
   });
 
   const openAddModal = () => {
+    Keyboard.dismiss();
     setEditingProduct(null);
     setFormName('');
     setFormCategoryId(findUncategorizedCategory(categories)?.id ?? '');
@@ -100,6 +106,7 @@ export const ProductsScreen: React.FC = () => {
   };
 
   const openEditModal = (product: Product) => {
+    Keyboard.dismiss();
     setEditingProduct(product);
     setFormName(product.name);
     setFormCategoryId(product.categoryId);
@@ -107,6 +114,24 @@ export const ProductsScreen: React.FC = () => {
     setFormError(null);
     setIsAddModalOpen(true);
   };
+
+  const focusActiveModalInput = () => {
+    requestAnimationFrame(() => {
+      if (isCategoryModalOpen) {
+        newCategoryInputRef.current?.focus();
+      } else if (isCategorySelectorOpen) {
+        categorySearchInputRef.current?.focus();
+      } else {
+        productNameInputRef.current?.focus();
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    const timer = setTimeout(focusActiveModalInput, 80);
+    return () => clearTimeout(timer);
+  }, [isAddModalOpen, isCategoryModalOpen, isCategorySelectorOpen]);
 
   const handleSaveProduct = async () => {
     if (!formName.trim()) {
@@ -324,23 +349,42 @@ export const ProductsScreen: React.FC = () => {
           setIsAddModalOpen(false);
         }}
         bodyContentStyle={styles.productModalBody}
+        contentContainerStyle={styles.productModalCard}
+        headerStyle={styles.productModalHeader}
+        footerStyle={styles.productModalFooter}
+        titleStyle={styles.productModalTitle}
+        widthPercent={92}
+        onShow={focusActiveModalInput}
+        footer={isCategorySelectorOpen ? undefined : (
+          <View style={styles.modalFooterActions}>
+            {isCategoryModalOpen ? (
+              <>
+                <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsCategoryModalOpen(false)} style={styles.modalBtn} />
+                <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleAddCategory} style={styles.modalBtn} />
+              </>
+            ) : (
+              <>
+                <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsAddModalOpen(false)} style={styles.modalBtn} />
+                <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleSaveProduct} style={styles.modalBtn} />
+              </>
+            )}
+          </View>
+        )}
       >
         {isCategoryModalOpen ? (
           <>
             <AppInput
+              ref={newCategoryInputRef}
               label={t('categoryName')}
               value={newCatName}
               onChangeText={setNewCatName}
               placeholder={t('categoryNamePlaceholder')}
+              containerStyle={styles.productFormField}
             />
-            <View style={styles.modalActions}>
-              <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsCategoryModalOpen(false)} style={styles.modalBtn} />
-              <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleAddCategory} style={styles.modalBtn} />
-            </View>
           </>
         ) : isCategorySelectorOpen ? (
           <>
-            <AppInput value={categorySearch} onChangeText={setCategorySearch} placeholder={t('categorySearchPlaceholder')} containerStyle={styles.categorySearchInput} />
+            <AppInput ref={categorySearchInputRef} value={categorySearch} onChangeText={setCategorySearch} placeholder={t('categorySearchPlaceholder')} containerStyle={styles.categorySearchInput} />
             <ScrollView style={styles.categoryResults} keyboardShouldPersistTaps="handled">
               {matchingFormCategories.map((category) => {
                 const isSelected = category.id === formCategoryId;
@@ -365,7 +409,7 @@ export const ProductsScreen: React.FC = () => {
           </>
         ) : (
           <>
-            <AppInput label={t('labels.name', { ns: 'common' })} value={formName} onChangeText={setFormName} placeholder={t('namePlaceholder')} error={formError} />
+            <AppInput ref={productNameInputRef} label={t('labels.name', { ns: 'common' })} value={formName} onChangeText={setFormName} placeholder={t('namePlaceholder')} error={formError} containerStyle={styles.productFormField} />
             <Text style={styles.modalLabel}>{t('labels.category', { ns: 'common' })}</Text>
             <TouchableOpacity style={styles.categorySelector} onPress={() => {
               setCategorySearch('');
@@ -374,11 +418,7 @@ export const ProductsScreen: React.FC = () => {
               <Text style={selectedCategoryName ? styles.categorySelectorValue : styles.categorySelectorPlaceholder}>{selectedCategoryName || t('categoryPlaceholder')}</Text>
               <Text style={styles.categorySelectorChevron}>⌄</Text>
             </TouchableOpacity>
-            <AppCurrencyInput label={t('lastPriceLabel')} valueInCents={formPriceInCents ?? 0} onChangeCents={setFormPriceInCents} currency={currency} locale={i18n.language} />
-            <View style={styles.modalActions}>
-              <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={() => setIsAddModalOpen(false)} style={styles.modalBtn} />
-              <AppButton title={t('actions.save', { ns: 'common' })} onPress={handleSaveProduct} style={styles.modalBtn} />
-            </View>
+            <AppCurrencyInput label={t('lastPriceLabel')} valueInCents={formPriceInCents ?? 0} onChangeCents={setFormPriceInCents} currency={currency} locale={i18n.language} containerStyle={styles.productFormField} />
           </>
         )}
       </AppModal>
@@ -537,8 +577,30 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xs,
   },
   productModalBody: {
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: 0,
+  },
+  productModalCard: {
+    maxWidth: 480,
+  },
+  productModalHeader: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.xs,
+    borderBottomWidth: 0,
+  },
+  productModalTitle: {
+    ...theme.typography.h3,
+  },
+  productModalFooter: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+    borderTopWidth: 0,
+  },
+  productFormField: {
+    marginBottom: theme.spacing.sm,
   },
   categorySelector: {
     minHeight: 48,
@@ -546,7 +608,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -633,6 +695,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.spacing.md,
     marginTop: theme.spacing.md,
+  },
+  modalFooterActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
   },
   modalBtn: {
     flex: 1,

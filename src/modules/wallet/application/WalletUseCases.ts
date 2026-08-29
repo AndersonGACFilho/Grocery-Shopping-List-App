@@ -101,6 +101,8 @@ export class UpdateWalletConfigUseCase {
     const now = new Date().toISOString();
 
     const defaultBudget = dto.defaultBudgetInCents ?? existing?.defaultBudgetInCents ?? 120000;
+    const budgetWasChanged = dto.defaultBudgetInCents !== undefined
+      && dto.defaultBudgetInCents !== (existing?.defaultBudgetInCents ?? 120000);
     const cycleStartDay = dto.cycleStartDay ?? existing?.cycleStartDay ?? 10;
     const name = dto.name !== undefined ? dto.name.trim() : (existing?.name ?? 'Groceries');
 
@@ -148,6 +150,16 @@ export class UpdateWalletConfigUseCase {
         budgetInCents: updatedWallet.defaultBudgetInCents,
         createdAt: now,
         currencyCode: updatedWallet.currencyCode ?? 'BRL',
+      });
+    } else if (
+      budgetWasChanged
+      && existingCurrentCycle.budgetInCents !== updatedWallet.defaultBudgetInCents
+    ) {
+      // The settings screen edits the active cycle's budget, not only the
+      // default copied into future cycles. Historical cycles remain untouched.
+      await this.cycleRepo.updateCycle({
+        ...existingCurrentCycle,
+        budgetInCents: updatedWallet.defaultBudgetInCents,
       });
     }
 
