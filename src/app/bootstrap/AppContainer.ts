@@ -49,6 +49,10 @@ import { OverpassPlacesProvider } from '../../infrastructure/places/OverpassPlac
 import { DeviceLocationProvider } from '../../infrastructure/location/DeviceLocationProvider';
 import { LocationProvider } from '../../core/domain/Location';
 import { APP_CONFIG } from '../config/appConfig';
+import { createUpdateServices, UpdateServices } from './createUpdateServices';
+import { GitHubReleaseClient } from '../../infrastructure/updates/GitHubReleaseClient';
+import { createAppUpdateGateway } from '../../infrastructure/updates/createAppUpdateGateway';
+import { RnfsUpdateFileStore } from '../../infrastructure/updates/RnfsUpdateFileStore';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
@@ -123,6 +127,8 @@ export interface AppServices {
   readonly cart: CartServices;
   /** Device position for the purchase in progress (no background tracking). */
   readonly location: LocationProvider;
+  /** In-app updates from the GitHub releases. */
+  readonly updates: UpdateServices;
 }
 
 /**
@@ -318,5 +324,10 @@ export async function createAppServices(
     ...marketServices,
     cart,
     location: new DeviceLocationProvider(),
+    updates: createUpdateServices({
+      releases: new GitHubReleaseClient(APP_CONFIG.github, APP_CONFIG.userAgent),
+      device: createAppUpdateGateway(APP_CONFIG.version),
+      files: new RnfsUpdateFileStore(APP_CONFIG.userAgent),
+    }),
   };
 }

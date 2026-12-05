@@ -1,0 +1,32 @@
+{
+  "title": "Atualizações",
+  "installedVersion": "Versão instalada: {{version}}",
+  "check": "Verificar atualizações",
+  "checking": "Verificando…",
+  "upToDate": "Você está com a versão mais recente ({{version}}).",
+  "available": "Versão {{version}} disponível",
+  "publishedOn": "Publicada em {{date}}",
+  "notes": "Novidades",
+  "showMore": "Ver mais",
+  "showLess": "Ver menos",
+  "downloadAndInstall": "Baixar e instalar",
+  "openReleasePage": "Abrir página da versão",
+  "noApk": "Esta versão ainda não tem arquivo de instalação. Você pode acompanhá-la na página da versão.",
+  "downloading": "Baixando… {{percent}}%",
+  "downloadingAccessibility": "Download da atualização",
+  "installing": "O Android vai pedir para você confirmar a instalação. Seus dados são mantidos.",
+  "permissionTitle": "Permitir instalar atualizações",
+  "permissionBody": "O Android precisa da sua permissão para o Yur Market instalar as próprias atualizações. Ative \"Permitir desta fonte\", volte e toque em \"Baixar e instalar\" de novo.",
+  "openPermission": "Abrir permissão",
+  "errors": {
+    "offline": "Sem conexão com a internet. Tente de novo quando estiver online.",
+    "rate_limited": "O GitHub limitou as verificações por enquanto. Tente de novo depois das {{time}}.",
+    "rate_limitedNoTime": "O GitHub limitou as verificações por enquanto. Tente de novo mais tarde.",
+    "no_release": "Nenhuma versão foi publicada ainda.",
+    "invalid_response": "O serviço de atualizações respondeu algo inesperado. Tente de novo mais tarde.",
+    "unavailable": "O serviço de atualizações não está disponível agora. Tente de novo mais tarde.",
+    "download_failed": "O download falhou. Tente de novo.",
+    "checksum_mismatch": "O arquivo baixado não confere com o publicado e foi descartado. Tente de novo.",
+    "install_failed": "Não foi possível abrir o instalador. Você pode baixar a atualização pela página da versão."
+  }
+}

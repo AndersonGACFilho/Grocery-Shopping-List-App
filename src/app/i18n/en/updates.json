@@ -1,0 +1,32 @@
+{
+  "title": "Updates",
+  "installedVersion": "Installed version: {{version}}",
+  "check": "Check for updates",
+  "checking": "Checking…",
+  "upToDate": "You have the latest version ({{version}}).",
+  "available": "Version {{version}} is available",
+  "publishedOn": "Published on {{date}}",
+  "notes": "What's new",
+  "showMore": "Show more",
+  "showLess": "Show less",
+  "downloadAndInstall": "Download and install",
+  "openReleasePage": "Open release page",
+  "noApk": "This version has no installation file yet. You can follow it on the release page.",
+  "downloading": "Downloading… {{percent}}%",
+  "downloadingAccessibility": "Update download",
+  "installing": "Android will ask you to confirm the installation. Your data is kept.",
+  "permissionTitle": "Allow installing updates",
+  "permissionBody": "Android needs your permission for Yur Market to install its own updates. Turn on \"Allow from this source\", come back and tap \"Download and install\" again.",
+  "openPermission": "Open permission",
+  "errors": {
+    "offline": "No internet connection. Try again when you are online.",
+    "rate_limited": "GitHub limited update checks for now. Try again after {{time}}.",
+    "rate_limitedNoTime": "GitHub limited update checks for now. Try again later.",
+    "no_release": "No version has been published yet.",
+    "invalid_response": "The update service sent an unexpected answer. Try again later.",
+    "unavailable": "The update service is not available right now. Try again later.",
+    "download_failed": "The download failed. Try again.",
+    "checksum_mismatch": "The downloaded file did not match the published one and was discarded. Try again.",
+    "install_failed": "The installer could not be opened. You can download the update from the release page."
+  }
+}

@@ -13,6 +13,7 @@ import settingsPt from './pt-BR/settings.json';
 import errorsPt from './pt-BR/errors.json';
 import listsPt from './pt-BR/lists.json';
 import marketsPt from './pt-BR/markets.json';
+import updatesPt from './pt-BR/updates.json';
 
 import commonEn from './en/common.json';
 import walletEn from './en/wallet.json';
@@ -23,6 +24,7 @@ import settingsEn from './en/settings.json';
 import errorsEn from './en/errors.json';
 import listsEn from './en/lists.json';
 import marketsEn from './en/markets.json';
+import updatesEn from './en/updates.json';
 
 export const resources = {
   'pt-BR': {
@@ -35,6 +37,7 @@ export const resources = {
     errors: errorsPt,
     lists: listsPt,
     markets: marketsPt,
+    updates: updatesPt,
   },
   en: {
     common: commonEn,
@@ -46,6 +49,7 @@ export const resources = {
     errors: errorsEn,
     lists: listsEn,
     markets: marketsEn,
+    updates: updatesEn,
   },
 };
 
