@@ -36,8 +36,10 @@ android {
         applicationId "com.yurmarket"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1.0"
+        // Release builds receive the version computed from the commits
+        // (-PappVersionName / -PappVersionCode); local builds keep the defaults.
+        versionCode((project.findProperty('appVersionCode') ?: '2').toString().toInteger())
+        versionName((project.findProperty('appVersionName') ?: '1.1.0').toString())
     }
 
     signingConfigs {
