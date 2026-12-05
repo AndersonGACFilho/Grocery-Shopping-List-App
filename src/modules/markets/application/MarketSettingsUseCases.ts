@@ -13,7 +13,7 @@ export interface MarketSettings {
   /** Consent to send an approximate position to OpenStreetMap; null = never asked. */
   readonly osmConsent: boolean | null;
   readonly home: HomeArea | null;
-  /** 'BR' or an IBGE metropolitan area id. */
+  /** 'BR' or an IBGE area with its own IPCA, as `<level>:<id>` (e.g. `N7:3501`). */
   readonly ipcaRegion: string;
 }
 

@@ -59,6 +59,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
         setServices(srv);
         setIsInitializing(false);
         void srv.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
+        void srv.markets.refreshInflationIndex.execute().catch(() => undefined);
       })
       .catch((err) => {
         console.error('Failed to initialize app services', err);

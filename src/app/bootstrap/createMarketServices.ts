@@ -13,6 +13,7 @@ import {
   SettingsRepository,
   ShoppingListRepository,
 } from '../../core/domain/repositories/RepositoryContracts';
+import { InflationIndexProvider, OFFLINE_INFLATION_INDEX_PROVIDER } from '../../core/pricing/InflationIndexProvider';
 import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
 import { SqliteCartRepository } from '../../infrastructure/database/repositories/SqliteCartRepository';
 import { SqliteInflationIndexRepository } from '../../infrastructure/database/repositories/SqliteInflationIndexRepository';
@@ -34,6 +35,7 @@ import {
   SuggestIpcaMappingsUseCase,
   SuggestProductIpcaNodeUseCase,
 } from '../../modules/markets/application/IpcaMappingUseCases';
+import { GetIpcaRegionsUseCase, RefreshInflationIndexUseCase } from '../../modules/markets/application/InflationIndexUseCases';
 import { GetMarketSettingsUseCase, UpdateMarketSettingsUseCase } from '../../modules/markets/application/MarketSettingsUseCases';
 import {
   ConfirmPurchaseMarketUseCase,
@@ -100,6 +102,11 @@ export function createMarketRepositories(driver: DatabaseDriver): MarketReposito
   };
 }
 
+/** Optional online sources; without them the features work offline only. */
+export interface MarketGateways {
+  readonly inflationProvider: InflationIndexProvider;
+}
+
 interface CoreDependencies {
   readonly driver: DatabaseDriver;
   readonly clock: AppClock;
@@ -109,8 +116,9 @@ interface CoreDependencies {
   readonly plannedPurchaseRepo: PlannedPurchaseRepository;
 }
 
-export function createMarketServices(core: CoreDependencies, repos: MarketRepositories) {
+export function createMarketServices(core: CoreDependencies, repos: MarketRepositories, gateways: Partial<MarketGateways> = {}) {
   const { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo } = core;
+  const inflationProvider = gateways.inflationProvider ?? OFFLINE_INFLATION_INDEX_PROVIDER;
   const getMarketSettings = new GetMarketSettingsUseCase(repos.settingsRepo);
   const priceModels = new PriceModelService(repos.priceRecordRepo, productRepo, categoryRepo, repos.inflationIndexRepo, getMarketSettings, clock);
   const promotionAnswers = new PromotionAnswerStore(repos.settingsRepo);
@@ -153,6 +161,10 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       setProductIpcaCategory: new SetProductIpcaCategoryUseCase(productRepo, priceModels, clock),
       setCategoryIpcaCategory: new SetCategoryIpcaCategoryUseCase(categoryRepo, priceModels, clock),
       getIpcaCoverage: new GetIpcaCoverageUseCase(productRepo, categoryRepo, repos.inflationIndexRepo),
+      refreshInflationIndex: new RefreshInflationIndexUseCase(
+        inflationProvider, repos.inflationIndexRepo, productRepo, categoryRepo, getMarketSettings, repos.settingsRepo, priceModels, clock,
+      ),
+      getIpcaRegions: new GetIpcaRegionsUseCase(inflationProvider),
     },
     shoppingLists: {
       getLists: new GetShoppingListsUseCase(repos.shoppingListRepo),

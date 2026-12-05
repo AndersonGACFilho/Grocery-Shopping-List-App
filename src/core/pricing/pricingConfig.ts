@@ -21,6 +21,10 @@ export const PRICING_CONFIG = {
   deflator: {
     /** Used when no IPCA data was ever downloaded. */
     defaultMonthlyRatePercent: 0.4,
+    /** IPCA comes out around this day: one download per month after it. */
+    refreshAfterDay: 10,
+    /** Latest IPCA-15 months kept to cover months without IPCA yet. */
+    ipca15Months: 3,
     /** Months averaged to project the aggregate beyond the latest IPCA. */
     projectionMonths: 3,
     /** Deflator error per month (percentage points), by source. */

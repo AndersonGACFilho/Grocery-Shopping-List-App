@@ -43,6 +43,7 @@ import {
   GetProductPriceHistoryUseCase,
 } from '../../modules/products/application/ProductUseCases';
 import { CartServices, createCartServices } from '../../modules/purchases/application/CartUseCases';
+import { IbgeInflationIndexProvider } from '../../infrastructure/inflation/IbgeInflationIndexProvider';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
@@ -143,6 +144,7 @@ export async function createAppServices(
   const marketServices = createMarketServices(
     { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo },
     marketRepos,
+    { inflationProvider: new IbgeInflationIndexProvider() },
   );
   const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
 
