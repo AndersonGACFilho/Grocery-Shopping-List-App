@@ -4,10 +4,17 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump (auto follows the Conventional Commits since the last release)
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cut a release off halfway: newer runs wait instead of cancelling it.
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -36,6 +43,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # Full history and tags: the next version depends on the commits since the last release.
+          fetch-depth: 0
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
@@ -62,36 +72,59 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       - name: Run tests
         run: npm test -- --runInBand
+      - name: Compute app version
+        id: version
+        run: node scripts/release/nextVersion.js --bump "${BUMP:-auto}"
+        env:
+          BUMP: ${{ inputs.bump }}
+      - name: Stamp app version
+        # The JavaScript bundle reads its version (User-Agent, update checks) from package.json.
+        run: npm version "$APP_VERSION" --no-git-tag-version --allow-same-version
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
       - name: Build standalone release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace \
+            -PappVersionName="$APP_VERSION" \
+            -PappVersionCode="$APP_VERSION_CODE"
         env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
           RELEASE_STORE_FILE: release.keystore
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      - name: Name the APK after its version
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/yur-market-v${APP_VERSION}.apk"
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shopping-list-release-apk-${{ github.sha }}
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: yur-market-v${{ steps.version.outputs.version }}-${{ github.sha }}
+          path: dist/yur-market-v${{ steps.version.outputs.version }}.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Create GitHub Release and attach APK
-        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
-        working-directory: android
+      - name: Publish GitHub Release
+        # Only master publishes, and only when a commit since the last release asks for one
+        # (or a manual run forces a bump). The app's updater reads the latest release.
+        if: github.ref == 'refs/heads/master' && steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          APK_PATH: dist/yur-market-v${{ steps.version.outputs.version }}.apk
         run: |
           set -euo pipefail
-          app_version="$(node -p "require('../package.json').version")"
-          release_tag="v${app_version}-build.${GITHUB_RUN_NUMBER}"
-          apk_path="app/build/outputs/apk/release/app-release.apk"
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            gh release upload "$release_tag" "$apk_path" --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
           else
-            gh release create "$release_tag" "$apk_path" \
+            gh release create "$RELEASE_TAG" "$APK_PATH" \
               --target "$GITHUB_SHA" \
-              --title "Yur Market $release_tag" \
-              --generate-notes
+              --title "Yur Market $RELEASE_TAG" \
+              --generate-notes \
+              --latest
           fi
