@@ -208,7 +208,8 @@ export class GetMarketQuestionsUseCase {
 
 export type MarketAnswer =
   | { readonly kind: 'market'; readonly marketId: string }
-  | { readonly kind: 'osm'; readonly place: OsmPlace }
+  /** One of the shops the lookup found, by its OpenStreetMap element. */
+  | { readonly kind: 'osm'; readonly osmId: string }
   /** None of the suggestions: ask again with every market. */
   | { readonly kind: 'not_listed' }
   /** Stop asking; the purchase stays without a market. */
@@ -229,7 +230,8 @@ export class AnswerMarketQuestionUseCase {
         await this.confirmPurchaseMarket.execute({ purchaseId: lookup.purchaseId, marketId: answer.marketId });
         break;
       case 'osm': {
-        const { place } = answer;
+        const place = lookup.candidates?.find((candidate) => candidate.osmId === answer.osmId);
+        if (!place) return;
         const market = await this.createMarket.execute({ name: place.name, location: place, osmId: place.osmId });
         await this.confirmPurchaseMarket.execute({ purchaseId: lookup.purchaseId, marketId: market.id });
         break;

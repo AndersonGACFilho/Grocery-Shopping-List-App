@@ -20,6 +20,7 @@ import { useProductsStore } from '../../../products/presentation/useProductsStor
 import { matchesPurchaseCatalogSearch } from '../../../purchases/application/PurchaseCatalogSearch';
 import { ShoppingListItemInput } from '../../application/ShoppingListUseCases';
 import { MarketTotalsCard } from '../components/MarketTotalsCard';
+import { useMarketNames } from '../../../markets/presentation/hooks/useMarketNames';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
 
 const MAX_SEARCH_RESULTS = 8;
@@ -36,26 +37,22 @@ export const ShoppingListEditorScreen: React.FC = () => {
   const { products, loadProducts, createProduct } = useProductsStore();
   const { categories, loadCategories } = useCategoriesStore();
   const startShopping = useStartShoppingWithList();
+  const { names: marketNames } = useMarketNames();
 
   const [list, setList] = useState<ShoppingList | null>(null);
   const [name, setName] = useState('');
   const [items, setItems] = useState<ShoppingListItemInput[]>([]);
   const [query, setQuery] = useState('');
   const [totals, setTotals] = useState<ReadonlyArray<MarketListTotal>>([]);
-  const [marketNames, setMarketNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    void Promise.all([
-      services.shoppingLists.getList.execute(params.listId),
-      services.markets.getMarkets.execute(),
-    ]).then(([loaded, markets]) => {
+    void services.shoppingLists.getList.execute(params.listId).then((loaded) => {
       if (!active) return;
       setList(loaded);
       setName(loaded?.name ?? '');
       setItems(loaded ? itemsOf(loaded) : []);
-      setMarketNames(new Map(markets.map(({ market }) => [market.id, market.name])));
     }).catch((err: unknown) => active && setError(err instanceof Error ? err.message : String(err)));
     if (products.length === 0) void loadProducts(services);
     if (categories.length === 0) void loadCategories(services);

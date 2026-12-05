@@ -8,13 +8,13 @@ import { LocalDate } from '../../../../core/date/LocalDate';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { PurchaseStackParamList } from '../../../../app/navigation/types';
 import { AppButton } from '../../../../shared/components/AppButton';
+import { NameInputModal } from '../../../../shared/components/NameInputModal';
 import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { theme } from '../../../../shared/theme/theme';
 import { usePurchaseDraftStore } from '../../../purchases/presentation/usePurchaseDraftStore';
 import { PurchaseRecommendations } from '../../application/ShoppingListUseCases';
 import { useOpenListCopy } from '../hooks/useOpenListCopy';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
-import { ListNameModal } from './ListNameModal';
 import { PurchaseRecommendationsPanel } from './PurchaseRecommendationsPanel';
 import { ShoppingListInUseBanner } from './ShoppingListInUseBanner';
 
@@ -100,9 +100,12 @@ export const PurchaseListSection: React.FC<PurchaseListSectionProps> = ({
       {productsInCart.size > 0 && (
         <AppButton title={t('saveCartAsList')} variant="ghost" size="sm" onPress={() => setIsSavingList(true)} style={styles.saveButton} />
       )}
-      <ListNameModal
+      <NameInputModal
         visible={isSavingList}
         title={t('saveCartTitle')}
+        label={t('nameLabel')}
+        placeholder={t('namePlaceholder')}
+        submitLabel={t('create')}
         onClose={() => setIsSavingList(false)}
         onSubmit={saveCartAsList}
       />

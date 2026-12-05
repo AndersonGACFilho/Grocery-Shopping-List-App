@@ -32,5 +32,6 @@
   "quickAddPurchaseAction": "Add to purchase",
   "quickAddLaterAction": "Save for later",
   "quickAddSuccess": "Product added successfully.",
-  "cartRestored": "Purchase in progress restored"
+  "cartRestored": "Purchase in progress restored",
+  "itemRemoved": "\"{{name}}\" removed from the purchase"
 }

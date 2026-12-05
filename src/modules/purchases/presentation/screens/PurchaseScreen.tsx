@@ -44,6 +44,15 @@ import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQu
 import { PurchaseQuickAddProductModal, PurchaseQuickAddValues } from '../components/PurchaseQuickAddProductModal';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
 import { PurchaseListSection } from '../../../shoppingLists/presentation/components/PurchaseListSection';
+import { ItemPriceHints } from '../../../markets/presentation/components/ItemPriceHints';
+import { LocationPermissionModal } from '../../../markets/presentation/components/LocationPermissionModal';
+import { MarketPickerSheet } from '../../../markets/presentation/components/MarketPickerSheet';
+import { PurchaseMarketSection } from '../../../markets/presentation/components/PurchaseMarketSection';
+import { useMarketQuestions } from '../../../markets/presentation/hooks/useMarketQuestions';
+import { usePurchasePriceHints } from '../../../markets/presentation/hooks/usePurchasePriceHints';
+import { useSessionMarket } from '../../../markets/presentation/hooks/useSessionMarket';
+import { SwipeableRow } from '../../../../shared/components/SwipeableRow';
+import { offerUndo } from '../../../../shared/presentation/undo';
 import { usePurchaseListContext } from '../../../shoppingLists/presentation/hooks/usePurchaseListContext';
 
 export interface PurchaseScreenProps {
@@ -64,6 +73,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     toggleProduct,
     setQuantity,
     setUnitPrice,
+    setPromotionFlag,
     clearDraft,
     getProjectedMetrics,
     finalize,
@@ -117,6 +127,27 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const restoreScrollOffsetRef = React.useRef<number | null>(null);
   const centeringTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingPlannedProductScrollRef = React.useRef<string | null>(null);
+  // Finishing without a market shows the market picker once per purchase.
+  const marketAskedRef = React.useRef(false);
+
+  const market = useSessionMarket(items.size > 0);
+  const marketQuestions = useMarketQuestions();
+  const cartPriceInputs = useMemo(() => Array.from(items.values()).map((item) => ({
+    productId: item.productId,
+    unitPriceInMinorUnits: item.unitPriceInCents,
+    promotionFlag: item.promotionFlag,
+  })), [items]);
+  const hintProductIds = useMemo(() => Array.from(new Set([
+    ...items.keys(),
+    ...plannedItems.map((item) => item.productId),
+    ...(expandedProductId ? [expandedProductId] : []),
+  ])), [expandedProductId, items, plannedItems]);
+  const priceHints = usePurchasePriceHints({
+    cartItems: cartPriceInputs,
+    productIds: hintProductIds,
+    marketId: market.marketId,
+    currency: currentCurrency,
+  });
 
   useEffect(() => {
     uiScaleRef.current = uiScale;
@@ -385,11 +416,27 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     scheduleScrollRestore();
   };
 
+  const requestFinalize = () => {
+    if (!market.marketId && !marketAskedRef.current) {
+      marketAskedRef.current = true;
+      market.openSheet(() => setIsConfirmModalOpen(true));
+      return;
+    }
+    setIsConfirmModalOpen(true);
+  };
+
   const handleFinalize = async () => {
     try {
-      await finalize(services, currentCurrency);
+      // Unanswered probable promotions are confirmed or reclassified by later prices.
+      const probablePromotions = new Map<string, number>();
+      priceHints.checks.forEach((check) => {
+        if (check.signal === 'probable_promotion' && check.referenceLogPrice !== null) probablePromotions.set(check.productId, check.referenceLogPrice);
+      });
+      await finalize(services, currentCurrency, probablePromotions);
+      marketAskedRef.current = false;
       void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
-      void services.markets.processLookupQueue.execute().catch(() => undefined);
+      void services.markets.processLookupQueue.execute().then(marketQuestions.reload).catch(() => undefined);
+      priceHints.refresh();
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);
@@ -522,13 +569,39 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       else void savePlan(catalogItem, { quantity: editableQuantity, unitPriceInCents }, 'price');
     };
 
+    const removeFromCart = () => {
+      if (!draftItem) return;
+      toggleProduct(item);
+      offerUndo(
+        t('itemRemoved', { ns: 'purchase', name: displayName }),
+        t('actions.undo', { ns: 'common' }),
+        () => {
+          toggleProduct(item, { quantity: draftItem.quantity, unitPriceInCents: draftItem.unitPriceInCents });
+          if (draftItem.promotionFlag !== null) setPromotionFlag(item.id, draftItem.promotionFlag);
+        },
+      );
+    };
+
+    const answerPromotion = (wasPromotion: boolean) => {
+      setPromotionFlag(item.id, wasPromotion);
+      const check = priceHints.checks.get(item.id);
+      void services.markets.answerPromotionQuestion.execute({
+        wasPromotion,
+        score: check?.score ?? null,
+        centeredLogRelative: check?.centeredLogRelative ?? null,
+      }).catch(() => undefined);
+    };
+
     const handleQuantityChange = (quantity: number) => {
       const safeQuantity = Math.min(999, Math.max(0.001, Math.round(quantity * 1000) / 1000));
       if (draftItem) setQuantity(item.id, safeQuantity);
       else void savePlan(catalogItem, { quantity: safeQuantity, unitPriceInCents: editablePrice }, 'quantity');
     };
 
-    return (
+    const insight = priceHints.insights.get(item.id) ?? null;
+    const priceCheck = draftItem ? priceHints.checks.get(item.id) ?? null : null;
+
+    const row = (
       <View style={[styles.itemCard, isSelected && styles.itemCardSelected]}>
         <View style={styles.itemHeader}>
           <TouchableOpacity
@@ -573,6 +646,22 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           </View>
         )}
 
+        {(insight || priceCheck || draftItem) && (
+          <ItemPriceHints
+            productName={displayName}
+            insight={insight}
+            check={priceCheck}
+            currency={currentCurrency}
+            currentMarketId={market.marketId}
+            marketNames={market.marketNames}
+            showDetails={isExpanded}
+            isInCart={isSelected}
+            promotionFlag={draftItem?.promotionFlag ?? null}
+            onTogglePromotion={() => setPromotionFlag(item.id, draftItem?.promotionFlag === true ? null : true)}
+            onAnswerPromotion={answerPromotion}
+          />
+        )}
+
         {isExpanded && (
           <>
             {referencePrice > 0 && (
@@ -615,9 +704,25 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         )}
       </View>
     );
+
+    if (!draftItem) return row;
+    return (
+      <SwipeableRow onRemove={removeFromCart} removeLabel={t('actions.remove', { ns: 'common' })}>
+        {row}
+      </SwipeableRow>
+    );
   };
 
   const listHeader = (
+    <>
+    <PurchaseMarketSection
+      market={market}
+      questions={marketQuestions}
+      currency={currentCurrency}
+      productsById={productsById}
+      productsInCart={productsInCart}
+      onPricesRecorded={priceHints.refresh}
+    />
     <PurchaseListSection
       listInUse={listContext.listInUse}
       recommendations={listContext.recommendations}
@@ -626,6 +731,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       onAddProduct={(product) => toggleProduct(product)}
       onChanged={handleListChanged}
     />
+    </>
   );
 
   return (
@@ -797,7 +903,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           title={`${t('finalizeAction', { ns: 'purchase' })} (${items.size})`}
           disabled={items.size === 0 || currentPurchaseTotalInCents === 0}
           loading={isFinalizing}
-          onPress={() => setIsConfirmModalOpen(true)}
+          onPress={requestFinalize}
           size="md"
         />
         </View>
@@ -872,6 +978,20 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           />
         </View>
       </AppModal>
+      <MarketPickerSheet
+        visible={market.isSheetOpen}
+        ranking={market.ranking}
+        isLivePurchase={market.isLivePurchase}
+        hasPendingLookup={market.hasPendingLookup}
+        onChoose={market.choose}
+        onRegister={market.registerHere}
+        onClose={market.closeSheet}
+      />
+      <LocationPermissionModal
+        visible={market.isPermissionPromptOpen}
+        onAllow={(osmConsent) => void market.allowLocation(osmConsent)}
+        onDecline={market.declineLocation}
+      />
       <AppFeedbackModal
         visible={feedback !== null}
         title={feedback?.title ?? ''}

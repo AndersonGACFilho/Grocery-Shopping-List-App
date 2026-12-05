@@ -8,10 +8,10 @@ import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { PurchaseStackParamList } from '../../../../app/navigation/types';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
+import { NameInputModal } from '../../../../shared/components/NameInputModal';
 import { SwipeableRow } from '../../../../shared/components/SwipeableRow';
 import { deferWithUndo } from '../../../../shared/presentation/undo';
 import { theme } from '../../../../shared/theme/theme';
-import { ListNameModal } from '../components/ListNameModal';
 import { ShoppingListRow } from '../components/ShoppingListRow';
 import { useOpenListCopy } from '../hooks/useOpenListCopy';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
@@ -94,7 +94,15 @@ export const ShoppingListsScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       {body}
-      <ListNameModal visible={isCreating} title={t('newListTitle')} onClose={() => setIsCreating(false)} onSubmit={createList} />
+      <NameInputModal
+        visible={isCreating}
+        title={t('newListTitle')}
+        label={t('nameLabel')}
+        placeholder={t('namePlaceholder')}
+        submitLabel={t('create')}
+        onClose={() => setIsCreating(false)}
+        onSubmit={createList}
+      />
     </View>
   );
 };

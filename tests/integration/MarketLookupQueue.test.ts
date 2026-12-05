@@ -115,7 +115,7 @@ describe('Market lookup queue', () => {
     expect(question?.ranking.candidates[0]).toMatchObject({ source: 'osm', osmId: 'node/42' });
     expect(question?.ranking.positionUsed).toBe(true);
 
-    await services.markets.answerMarketQuestion.execute(lookupId, { kind: 'osm', place: STORE });
+    await services.markets.answerMarketQuestion.execute(lookupId, { kind: 'osm', osmId: STORE.osmId });
 
     const [market] = await repos.marketRepo.getAll();
     expect(market).toMatchObject({ name: 'Mercado da Esquina', osmId: 'node/42' });

@@ -36,6 +36,8 @@ export function shelfPrice(prediction: PricePrediction, product: Product): Money
 export interface BestMarketPrice {
   readonly marketId: string;
   readonly prediction: PricePrediction;
+  /** The prediction per package (or per kg/L for products sold by weight). */
+  readonly shelfPriceInMinorUnits: MoneyInMinorUnits;
   /** Best market (A) versus the current market (B); null when already at the best. */
   readonly versusCurrent: MarketComparison | null;
 }
@@ -47,6 +49,8 @@ export interface ProductPriceInsight {
   readonly lastAnywhere: PriceRecord | null;
   /** Expected regular price today, at the current market when it is known. */
   readonly reference: PricePrediction | null;
+  /** The reference per package (or per kg/L for products sold by weight). */
+  readonly referenceShelfPriceInMinorUnits: MoneyInMinorUnits | null;
   readonly best: BestMarketPrice | null;
   /** Other markets with a price for this product. */
   readonly otherMarketsCount: number;
@@ -65,7 +69,7 @@ function bestMarket(model: PriceModel, product: Product, unit: NormalizedUnit, c
   const versusCurrent = currentMarketId && currentMarketId !== best.marketId
     ? compareProductAcrossMarkets(model.fit, itemKeyOf({ productId: product.id, normalizedUnit: unit }), best.marketId, currentMarketId, model.deflatorErrorVariance)
     : null;
-  return { marketId: best.marketId, prediction: best.prediction, versusCurrent };
+  return { marketId: best.marketId, prediction: best.prediction, shelfPriceInMinorUnits: shelfPrice(best.prediction, product), versusCurrent };
 }
 
 function possibleShrinkflation(records: ReadonlyArray<PriceRecord>): boolean {
@@ -115,6 +119,7 @@ export class GetProductPriceInsightsUseCase {
         lastHere: input.marketId ? history.find((record) => record.marketId === input.marketId) ?? null : null,
         lastAnywhere: history[0] ?? null,
         reference,
+        referenceShelfPriceInMinorUnits: reference ? shelfPrice(reference, product) : null,
         best: bestMarket(model, product, unit, input.marketId),
         otherMarketsCount: [...markets].filter((marketId) => marketId !== input.marketId).length,
         lastPromotion: history.find((record) => record.promotionFlag === true) ?? null,

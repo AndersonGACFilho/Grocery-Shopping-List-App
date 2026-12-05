@@ -5,5 +5,84 @@
     "equivalent": "Equivalent price",
     "inconclusive": "Inconclusive — not enough data",
     "not_comparable": "Not comparable yet"
+  },
+  "unknownMarket": "Market",
+  "chip": {
+    "choose": "Choose market",
+    "label": "Market: {{name}}",
+    "suggestion": "Are you at {{name}}?",
+    "confirm": "Yes",
+    "change": "Change",
+    "locating": "Finding where you are…",
+    "accessibility": "Purchase market: {{name}}. Tap to change."
+  },
+  "sheet": {
+    "title": "Where is this purchase?",
+    "nearby": "Near you",
+    "osm": "Nearby shops (OpenStreetMap)",
+    "frequent": "Your markets",
+    "distance": "{{distance}} m away",
+    "visits_one": "{{count}} purchase",
+    "visits_other": "{{count}} purchases",
+    "registerNew": "Register a new market here",
+    "skip": "No market",
+    "newMarketTitle": "New market",
+    "nameLabel": "Market name",
+    "namePlaceholder": "E.g.: Building mini market",
+    "noCandidates": "No markets yet. Register the place where you are.",
+    "pastDateHint": "Purchase with a past date: your current location is not used.",
+    "pendingLookup": "Offline now: nearby shops will be looked up later.",
+    "atHome": "You are at home: choose the market from the list."
+  },
+  "permission": {
+    "title": "Use your location?",
+    "body": "Your location is only read while the app is open during a purchase, to suggest the market you are at. You always confirm before anything is saved.",
+    "osmConsent": "Suggest names of nearby shops over the internet (OpenStreetMap). Your approximate position (about 50 m) is sent to the service.",
+    "allow": "Allow location",
+    "notNow": "Not now",
+    "blocked": "Location is blocked in the Android settings. Choose the market from the list."
+  },
+  "questions": {
+    "title": "Your purchase on {{date}} was at:",
+    "manualTitle": "Which market was your purchase on {{date}} at?",
+    "notListed": "Other",
+    "dismiss": "I don't know",
+    "answered": "Market saved to the purchase"
+  },
+  "insights": {
+    "lastHere": "Last here: {{price}} · {{date}}",
+    "lastAnywhere": "Last: {{price}} · {{date}}",
+    "reference": "Reference today: {{price}}",
+    "estimated": "estimated",
+    "best": "Best: {{market}} ≈ {{price}}",
+    "bestHere": "This market is the cheapest for this item",
+    "otherMarkets_one": "+{{count}} market",
+    "otherMarkets_other": "+{{count}} markets",
+    "lastPromotion": "Seen for {{price}} on sale · {{market}} · {{date}}",
+    "shrinkflation": "Possible shrinkflation: smaller package for almost the same price"
+  },
+  "promotion": {
+    "chip": "On sale",
+    "chipAccessibility": "Mark {{name}} as on sale",
+    "question": "Was it on sale?",
+    "yes": "Yes",
+    "no": "No",
+    "probable": "Probably on sale",
+    "belowNormal": "Below normal",
+    "aboveNormal": "Above normal"
+  },
+  "entryWarning": {
+    "misplaced_comma": "Is the decimal point in the right place?",
+    "wrong_unit": "Right unit? The price per kg or liter is far from normal.",
+    "unusual_price": "Price very different from usual. Check it before finishing."
+  },
+  "shelfCheck": {
+    "action": "Note price without buying",
+    "title": "Note prices without buying",
+    "hint": "Prices of these items at this market link markets together and make the comparison fairer.",
+    "empty": "Nothing to note: the items you buy most already have a price here this month.",
+    "save": "Save prices",
+    "saved_one": "{{count}} price noted",
+    "saved_other": "{{count}} prices noted"
   }
 }

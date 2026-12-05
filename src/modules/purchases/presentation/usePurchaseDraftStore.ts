@@ -47,6 +47,8 @@ interface PurchaseDraftState {
   toggleProduct: (product: Product, initialValues?: { readonly quantity: number; readonly unitPriceInCents: MoneyInCents }) => void;
   setQuantity: (productId: string, quantity: number) => void;
   setUnitPrice: (productId: string, unitPriceInCents: MoneyInCents) => void;
+  /** Manual promotion answer for an item: null = not informed. */
+  setPromotionFlag: (productId: string, promotionFlag: boolean | null) => void;
   setPurchaseDate: (date: string | null) => void;
   setCurrentCurrency: (currency: CurrencyCode) => void;
   setSession: (patch: Partial<DraftSessionState>) => void;
@@ -62,7 +64,15 @@ interface PurchaseDraftState {
     isProjectedExceeded: boolean;
     projectedExceededAmountInCents: MoneyInCents;
   };
-  finalize: (services: AppServices, currencyCode?: CurrencyCode) => Promise<PurchaseWithItems>;
+  /**
+   * @param probablePromotions product id → normalized log reference of prices
+   * flagged as probable promotions and left unanswered (checked later).
+   */
+  finalize: (
+    services: AppServices,
+    currencyCode?: CurrencyCode,
+    probablePromotions?: ReadonlyMap<string, number>,
+  ) => Promise<PurchaseWithItems>;
 }
 
 function sessionStateOf(session: CartSession | null): DraftSessionState {
@@ -195,6 +205,10 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => {
       });
     },
 
+    setPromotionFlag: (productId: string, promotionFlag: boolean | null) => {
+      updateItem(productId, (existing) => ({ ...existing, promotionFlag }));
+    },
+
     setPurchaseDate: (date: string | null) => {
       set({ purchaseDate: date });
       persistSession({ purchaseDate: date });
@@ -248,7 +262,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => {
       };
     },
 
-    finalize: async (services: AppServices, currencyCode?: CurrencyCode): Promise<PurchaseWithItems> => {
+    finalize: async (services: AppServices, currencyCode?: CurrencyCode, probablePromotions?: ReadonlyMap<string, number>): Promise<PurchaseWithItems> => {
       set({ isFinalizing: true, error: null });
       try {
         // A pending cart write must not land after the purchase clears the cart.
@@ -262,6 +276,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => {
             unitPriceInCents: i.unitPriceInCents,
             promotionFlag: i.promotionFlag,
             priceCondition: i.priceCondition,
+            probablePromotionReferenceLog: i.promotionFlag === null ? probablePromotions?.get(i.productId) ?? null : null,
           })),
           currencyCode,
           shoppingListId: session.shoppingListId,

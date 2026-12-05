@@ -201,6 +201,9 @@ describe('price insight use cases', () => {
     expect(insight?.best?.versusCurrent?.verdict).toBe('cheaper');
     expect(insight?.lastHere?.marketId).toBe('B');
     expect(insight?.otherMarketsCount).toBe(1);
+    // Shelf prices come ready for display: the best market is cheaper than today's reference here.
+    expect(Number.isInteger(insight?.referenceShelfPriceInMinorUnits)).toBe(true);
+    expect(insight?.best?.shelfPriceInMinorUnits).toBeLessThan(insight?.referenceShelfPriceInMinorUnits ?? 0);
 
     const totals = await services.shoppingLists.compareListAcrossMarkets.execute([{ productId: 'p0', quantity: 2 }, { productId: 'p1', quantity: 1 }], 'BRL');
     expect(totals.map((total) => total.marketId)).toEqual(['A', 'B']);

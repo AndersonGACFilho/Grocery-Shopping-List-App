@@ -1,22 +1,35 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AppModal } from '../../../../shared/components/AppModal';
-import { AppInput } from '../../../../shared/components/AppInput';
-import { AppButton } from '../../../../shared/components/AppButton';
-import { theme } from '../../../../shared/theme/theme';
+import { AppModal } from './AppModal';
+import { AppInput } from './AppInput';
+import { AppButton } from './AppButton';
+import { theme } from '../theme/theme';
 
-export interface ListNameModalProps {
+export interface NameInputModalProps {
   readonly visible: boolean;
   readonly title: string;
+  readonly label: string;
+  readonly placeholder?: string;
+  readonly submitLabel: string;
   readonly initialName?: string;
   readonly onClose: () => void;
+  /** A rejection is shown under the field (e.g. an invalid name). */
   readonly onSubmit: (name: string) => Promise<void>;
 }
 
-/** Asks for a list name (new list, or saving the cart as a list). */
-export const ListNameModal: React.FC<ListNameModalProps> = ({ visible, title, initialName = '', onClose, onSubmit }) => {
-  const { t } = useTranslation(['lists', 'common']);
+/** Asks for a name: a new list, a cart saved as a list, a new market... */
+export const NameInputModal: React.FC<NameInputModalProps> = ({
+  visible,
+  title,
+  label,
+  placeholder,
+  submitLabel,
+  initialName = '',
+  onClose,
+  onSubmit,
+}) => {
+  const { t } = useTranslation('common');
   const [name, setName] = useState(initialName);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,15 +61,15 @@ export const ListNameModal: React.FC<ListNameModalProps> = ({ visible, title, in
       }}
       footer={(
         <View style={styles.actions}>
-          <AppButton title={t('actions.cancel', { ns: 'common' })} variant="secondary" onPress={onClose} style={styles.button} />
-          <AppButton title={t('create')} onPress={submit} loading={isSaving} disabled={!name.trim()} style={styles.button} />
+          <AppButton title={t('actions.cancel')} variant="secondary" onPress={onClose} style={styles.button} />
+          <AppButton title={submitLabel} onPress={submit} loading={isSaving} disabled={!name.trim()} style={styles.button} />
         </View>
       )}
     >
       <AppInput
         ref={inputRef}
-        label={t('nameLabel')}
-        placeholder={t('namePlaceholder')}
+        label={label}
+        placeholder={placeholder}
         value={name}
         onChangeText={setName}
         error={error}
