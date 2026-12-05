@@ -16,6 +16,7 @@ import { createRootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
 import { useUiScale } from '../../../../app/providers/UiScaleProvider';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
+import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
 import { useWalletStore } from '../../../wallet/presentation/useWalletStore';
@@ -66,7 +67,10 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     isFinalizing,
     currentCurrency,
     setCurrentCurrency,
+    restoredItemCount,
+    acknowledgeRestore,
   } = usePurchaseDraftStore();
+  const showSnackbar = useSnackbarStore((state) => state.show);
 
   const { products, loadProducts, createProduct } = useProductsStore();
   const { categories, loadCategories } = useCategoriesStore();
@@ -160,6 +164,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   }, [services, loadProducts, loadCategories, loadWallet]);
 
   useEffect(() => {
+    if (restoredItemCount === 0) return;
+    showSnackbar({ text: t('cartRestored', { ns: 'purchase' }) });
+    acknowledgeRestore();
+  }, [acknowledgeRestore, restoredItemCount, showSnackbar, t]);
+
+  useEffect(() => {
     if (items.size === 0) setCurrentCurrency(defaultCurrency);
   }, [defaultCurrency, items.size, setCurrentCurrency]);
 
@@ -226,9 +236,11 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   useEffect(() => {
     if (focusedField === null) return;
 
-    navigation.setOptions({ tabBarStyle: { ...createRootTabBarStyle(bottomInset), display: 'none' } });
+    // The tab bar belongs to the tab navigator around this screen's stack.
+    const tabs = navigation.getParent() ?? navigation;
+    tabs.setOptions({ tabBarStyle: { ...createRootTabBarStyle(bottomInset), display: 'none' } });
 
-    return () => navigation.setOptions({ tabBarStyle: createRootTabBarStyle(bottomInset) });
+    return () => tabs.setOptions({ tabBarStyle: createRootTabBarStyle(bottomInset) });
   }, [bottomInset, focusedField, navigation]);
 
   const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;

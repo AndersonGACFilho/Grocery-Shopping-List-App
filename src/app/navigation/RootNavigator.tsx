@@ -10,21 +10,17 @@ import ClockHistoryIcon from 'react-native-bootstrap-icons/icons/clock-history';
 import GearIcon from 'react-native-bootstrap-icons/icons/gear';
 
 import { WalletScreen } from '../../modules/wallet/presentation/screens/WalletScreen';
-import { ProductsScreen } from '../../modules/products/presentation/screens/ProductsScreen';
-import { PurchaseScreen } from '../../modules/purchases/presentation/screens/PurchaseScreen';
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
 import { useMarketLookupQueue } from '../../modules/markets/presentation/hooks/useMarketLookupQueue';
 import { theme } from '../../shared/theme/theme';
+import { AppSnackbar } from '../../shared/components/AppSnackbar';
 import { createRootTabBarStyle, getRootTabSceneBottomInset } from './tabBarStyle';
+import { ProductsStack } from './ProductsStack';
+import { PurchaseStack } from './PurchaseStack';
+import { RootTabParamList } from './types';
 
-export type RootTabParamList = {
-  Wallet: undefined;
-  Products: undefined;
-  Purchase: undefined;
-  History: undefined;
-  Settings: undefined;
-};
+export type { RootTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
@@ -71,73 +67,79 @@ export const RootNavigator: React.FC = () => {
   useMarketLookupQueue();
 
   return (
-    <Tab.Navigator
-      initialRouteName="Wallet"
-      sceneContainerStyle={{
-        backgroundColor: theme.colors.background,
-        paddingBottom: sceneBottomInset,
-      }}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarStyle,
-        tabBarLabelStyle: styles.tabBarLabel,
-        tabBarHideOnKeyboard: true,
-      }}
-    >
-      <Tab.Screen
-        name="Wallet"
-        options={{
-          tabBarLabel: t('nav.wallet'),
-          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Wallet" color={color} focused={focused} />,
+    <View style={styles.root}>
+      <Tab.Navigator
+        initialRouteName="Wallet"
+        sceneContainerStyle={{
+          backgroundColor: theme.colors.background,
+          paddingBottom: sceneBottomInset,
+        }}
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.textMuted,
+          tabBarStyle,
+          tabBarLabelStyle: styles.tabBarLabel,
+          tabBarHideOnKeyboard: true,
         }}
       >
-        {({ navigation }) => (
-          <WalletScreen onNavigateToPurchase={() => navigation.navigate('Purchase')} />
-        )}
-      </Tab.Screen>
+        <Tab.Screen
+          name="Wallet"
+          options={{
+            tabBarLabel: t('nav.wallet'),
+            tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Wallet" color={color} focused={focused} />,
+          }}
+        >
+          {({ navigation }) => (
+            <WalletScreen onNavigateToPurchase={() => navigation.navigate('Purchase')} />
+          )}
+        </Tab.Screen>
 
-      <Tab.Screen
-        name="Products"
-        component={ProductsScreen}
-        options={{
-          tabBarLabel: t('nav.products'),
-          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Products" color={color} focused={focused} />,
-        }}
-      />
+        <Tab.Screen
+          name="Products"
+          component={ProductsStack}
+          options={{
+            tabBarLabel: t('nav.products'),
+            tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Products" color={color} focused={focused} />,
+          }}
+        />
 
-      <Tab.Screen
-        name="Purchase"
-        component={PurchaseScreen}
-        options={{
-          tabBarLabel: t('nav.purchase'),
-          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Purchase" color={color} focused={focused} />,
-        }}
-      />
+        <Tab.Screen
+          name="Purchase"
+          component={PurchaseStack}
+          options={{
+            tabBarLabel: t('nav.purchase'),
+            tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Purchase" color={color} focused={focused} />,
+          }}
+        />
 
-      <Tab.Screen
-        name="History"
-        component={HistoryScreen}
-        options={{
-          tabBarLabel: t('nav.history'),
-          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="History" color={color} focused={focused} />,
-        }}
-      />
+        <Tab.Screen
+          name="History"
+          component={HistoryScreen}
+          options={{
+            tabBarLabel: t('nav.history'),
+            tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="History" color={color} focused={focused} />,
+          }}
+        />
 
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{
-          tabBarLabel: t('nav.settings'),
-          tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Settings" color={color} focused={focused} />,
-        }}
-      />
-    </Tab.Navigator>
+        <Tab.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{
+            tabBarLabel: t('nav.settings'),
+            tabBarIcon: ({ color, focused }) => <OutlinedTabIcon tab="Settings" color={color} focused={focused} />,
+          }}
+        />
+      </Tab.Navigator>
+      <AppSnackbar bottomOffset={sceneBottomInset} />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   tabIcon: {
     width: 38,
     height: 30,

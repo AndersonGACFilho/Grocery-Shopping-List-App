@@ -24,7 +24,9 @@
     "filter": "Filtrar",
     "decreaseQuantity": "Diminuir quantidade",
     "increaseQuantity": "Aumentar quantidade",
-    "editQuantity": "Editar quantidade exata"
+    "editQuantity": "Editar quantidade exata",
+    "remove": "Remover",
+    "undo": "Desfazer"
   },
   "feedback": {
     "errorTitle": "Algo deu errado"
@@ -45,5 +47,8 @@
     "lastPurchaseDate": "Última compra",
     "noData": "Nenhum dado encontrado",
     "loading": "Carregando..."
+  },
+  "snackbar": {
+    "dismiss": "Dispensar aviso"
   }
 }

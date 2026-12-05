@@ -31,5 +31,6 @@
   "quickAddLaterHint": "Fica salvo na lista para uma próxima compra.",
   "quickAddPurchaseAction": "Adicionar à compra",
   "quickAddLaterAction": "Salvar para depois",
-  "quickAddSuccess": "Produto adicionado com sucesso."
+  "quickAddSuccess": "Produto adicionado com sucesso.",
+  "cartRestored": "Compra em andamento restaurada"
 }

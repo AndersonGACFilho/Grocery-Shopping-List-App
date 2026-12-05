@@ -1,0 +1,19 @@
+import { NavigatorScreenParams } from '@react-navigation/native';
+
+/** Screens stacked inside the Purchase tab. */
+export type PurchaseStackParamList = {
+  PurchaseHome: undefined;
+};
+
+/** Screens stacked inside the Products tab. */
+export type ProductsStackParamList = {
+  ProductsHome: undefined;
+};
+
+export type RootTabParamList = {
+  Wallet: undefined;
+  Products: NavigatorScreenParams<ProductsStackParamList> | undefined;
+  Purchase: NavigatorScreenParams<PurchaseStackParamList> | undefined;
+  History: undefined;
+  Settings: undefined;
+};
