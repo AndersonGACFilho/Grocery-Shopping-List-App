@@ -68,7 +68,11 @@ export class GetMarketSettingsUseCase {
 }
 
 export class UpdateMarketSettingsUseCase {
-  constructor(private readonly settings: SettingsRepository) {}
+  constructor(
+    private readonly settings: SettingsRepository,
+    /** The IPCA region changes how prices are deflated. */
+    private readonly invalidator?: { invalidate(): void },
+  ) {}
 
   async execute(changes: Partial<MarketSettings>): Promise<void> {
     if (changes.nearbyRadiusMeters !== undefined) await this.settings.set(KEYS.radius, String(parseRadius(String(changes.nearbyRadiusMeters))));
@@ -80,6 +84,9 @@ export class UpdateMarketSettingsUseCase {
       if (changes.home === null) await this.settings.remove(KEYS.home);
       else await this.settings.set(KEYS.home, JSON.stringify({ ...changes.home.center, radiusMeters: changes.home.radiusMeters }));
     }
-    if (changes.ipcaRegion !== undefined) await this.settings.set(KEYS.region, changes.ipcaRegion || NATIONAL_REGION);
+    if (changes.ipcaRegion !== undefined) {
+      await this.settings.set(KEYS.region, changes.ipcaRegion || NATIONAL_REGION);
+      this.invalidator?.invalidate();
+    }
   }
 }

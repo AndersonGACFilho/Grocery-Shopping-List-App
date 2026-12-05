@@ -16,6 +16,11 @@ export function differencePercent(deltaLog: number): number {
   return Math.round((Math.exp(Math.abs(deltaLog)) - 1) * 100);
 }
 
+/** Half-width of the 90% interval of a log difference, as a whole percentage. */
+export function marginPercent(assessment: Pick<DifferenceAssessment, 'low' | 'high'>): number {
+  return differencePercent((assessment.high - assessment.low) / 2);
+}
+
 /** One wording for every price comparison in the app (namespace `markets`). */
 export function describeComparison(assessment: DifferenceAssessment, t: TFunction): { readonly label: string; readonly tone: VerdictTone } {
   return {

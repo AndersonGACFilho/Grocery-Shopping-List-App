@@ -1,4 +1,5 @@
 import { MoneyInMinorUnits, scaleMoney } from '../money/Money';
+import { InvalidPackageError } from '../errors/DomainErrors';
 import { MeasureUnit, NormalizedUnit, PackageUnit, Product } from './entities';
 
 export interface UnitPriceInput {
@@ -35,6 +36,27 @@ export function packageContent(packageSize: number | null, packageUnit: PackageU
   if (packageSize === null || packageUnit === null || !(packageSize > 0)) return null;
   const base = PACKAGE_TO_BASE[packageUnit];
   return { amount: packageSize / base.factor, unit: base.unit };
+}
+
+export interface ProductMeasure {
+  readonly measureUnit: MeasureUnit;
+  readonly packageSize: number | null;
+  readonly packageUnit: PackageUnit | null;
+}
+
+/**
+ * How a product is sold. By weight (kg or L) it has no package; by unit it
+ * may declare a package content (both size and unit, size > 0).
+ */
+export function cleanProductMeasure(measure: ProductMeasure): ProductMeasure {
+  if (measure.measureUnit !== 'un' || (measure.packageSize === null && measure.packageUnit === null)) {
+    return { measureUnit: measure.measureUnit, packageSize: null, packageUnit: null };
+  }
+  const { packageSize, packageUnit } = measure;
+  if (packageSize === null || packageUnit === null || !Number.isFinite(packageSize) || packageSize <= 0) {
+    throw new InvalidPackageError(packageSize);
+  }
+  return { measureUnit: 'un', packageSize, packageUnit };
 }
 
 /**

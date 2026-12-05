@@ -7,6 +7,7 @@ import {
   SettingsRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { CategoryNotFoundError, ProductNotFoundError } from '../../../core/errors/DomainErrors';
+import { ProductMeasure, cleanProductMeasure } from '../../../core/domain/UnitPrice';
 import { IpcaMatch, matchCategoryToNode, matchProductToSubitem, searchIpcaNodes } from '../../../core/pricing/IpcaMatcher';
 import { IpcaNode, IpcaTree } from '../../../core/pricing/IpcaTree';
 import { PriceModelInvalidator } from './PriceModelService';
@@ -89,6 +90,15 @@ export class IgnoreIpcaSuggestionUseCase {
   }
 }
 
+/** The cached IPCA classification (empty until it is first downloaded). */
+export class GetIpcaNodesUseCase {
+  constructor(private readonly inflationRepo: InflationIndexRepository) {}
+
+  execute(): Promise<IpcaNode[]> {
+    return this.inflationRepo.getNodes();
+  }
+}
+
 export class SearchIpcaNodesUseCase {
   constructor(private readonly inflationRepo: InflationIndexRepository) {}
 
@@ -118,6 +128,24 @@ export class SetProductIpcaCategoryUseCase {
     if (!product) throw new ProductNotFoundError(productId);
     await this.productRepo.saveProduct({ ...product, ipcaCategoryId, updatedAt: this.clock.now().toISOString() });
     this.invalidator.invalidate();
+  }
+}
+
+/** Unit and package of a product: they change how its prices are compared. */
+export class SetProductMeasureUseCase {
+  constructor(
+    private readonly productRepo: ProductRepository,
+    private readonly invalidator: PriceModelInvalidator,
+    private readonly clock: AppClock,
+  ) {}
+
+  async execute(productId: string, measure: ProductMeasure): Promise<Product> {
+    const product = await this.productRepo.getProductById(productId);
+    if (!product) throw new ProductNotFoundError(productId);
+    const updated: Product = { ...product, ...cleanProductMeasure(measure), updatedAt: this.clock.now().toISOString() };
+    await this.productRepo.saveProduct(updated);
+    this.invalidator.invalidate();
+    return updated;
   }
 }
 

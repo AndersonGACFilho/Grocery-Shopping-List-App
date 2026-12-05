@@ -31,8 +31,10 @@ import {
   IgnoreIpcaSuggestionUseCase,
   IgnoredIpcaSuggestionStore,
   SearchIpcaNodesUseCase,
+  GetIpcaNodesUseCase,
   SetCategoryIpcaCategoryUseCase,
   SetProductIpcaCategoryUseCase,
+  SetProductMeasureUseCase,
   SuggestIpcaMappingsUseCase,
   SuggestProductIpcaNodeUseCase,
 } from '../../modules/markets/application/IpcaMappingUseCases';
@@ -152,7 +154,7 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
     afterPurchaseFinalized,
     markets: {
       getSettings: getMarketSettings,
-      updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo),
+      updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo, priceModels),
       getMarkets: new GetMarketsUseCase(repos.marketRepo, purchaseRepo),
       createMarket,
       renameMarket: new RenameMarketUseCase(repos.marketRepo, clock),
@@ -180,7 +182,9 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       suggestProductIpcaNode: new SuggestProductIpcaNodeUseCase(repos.inflationIndexRepo),
       ignoreIpcaSuggestion: new IgnoreIpcaSuggestionUseCase(ignoredIpca),
       searchIpcaNodes: new SearchIpcaNodesUseCase(repos.inflationIndexRepo),
+      getIpcaNodes: new GetIpcaNodesUseCase(repos.inflationIndexRepo),
       setProductIpcaCategory: new SetProductIpcaCategoryUseCase(productRepo, priceModels, clock),
+      setProductMeasure: new SetProductMeasureUseCase(productRepo, priceModels, clock),
       setCategoryIpcaCategory: new SetCategoryIpcaCategoryUseCase(categoryRepo, priceModels, clock),
       getIpcaCoverage: new GetIpcaCoverageUseCase(productRepo, categoryRepo, repos.inflationIndexRepo),
       refreshInflationIndex: new RefreshInflationIndexUseCase(

@@ -84,5 +84,117 @@
     "save": "Salvar preços",
     "saved_one": "{{count}} preço anotado",
     "saved_other": "{{count}} preços anotados"
+  },
+  "segment": {
+    "products": "Produtos",
+    "markets": "Mercados"
+  },
+  "measure": {
+    "label": "Vendido por",
+    "un": "Unidade",
+    "kg": "Peso (kg)",
+    "l": "Volume (L)",
+    "package": "Conteúdo da embalagem",
+    "packageHint": "Opcional. Permite comparar o preço por kg ou litro.",
+    "packageNotSet": "Não informado",
+    "packageClear": "Remover conteúdo",
+    "packageUnit": "Unidade do conteúdo",
+    "invalidPackage": "Informe um conteúdo maior que zero."
+  },
+  "ipca": {
+    "label": "Índice de preço (IPCA)",
+    "useCategory": "Usar o da categoria",
+    "suggested": "Sugestão: {{name}}",
+    "pickerTitle": "Índice de preço (IPCA)",
+    "searchPlaceholder": "Buscar no IPCA (ex.: tomate)",
+    "noResults": "Nada encontrado.",
+    "noClassification": "A lista do IPCA ainda não foi baixada. Ela é baixada quando houver internet.",
+    "level": {
+      "general": "Geral",
+      "group": "Grupo",
+      "subgroup": "Subgrupo",
+      "item": "Item",
+      "subitem": "Subitem"
+    }
+  },
+  "list": {
+    "empty": "Nenhum mercado ainda",
+    "emptyHint": "Os mercados aparecem quando você escolhe onde fez uma compra.",
+    "loadError": "Não foi possível carregar os mercados.",
+    "visits_one": "{{count}} compra",
+    "visits_other": "{{count}} compras",
+    "lastVisit": "última em {{date}}",
+    "distance": "a {{distance}}",
+    "cheapest": "Mais barato",
+    "versus": "Comparado a {{market}}: {{verdict}} (±{{margin}}%)",
+    "notComparable": "Ainda não dá para comparar",
+    "notComparableHint": "{{count}} de {{minimum}} produtos em comum com outros mercados. Use \"Anotar preço sem comprar\" aqui para comparar.",
+    "honestNote": "Com cerca de um ano de compras, só diferenças a partir de 5–10% aparecem com segurança."
+  },
+  "detail": {
+    "searchPlaceholder": "Buscar produto",
+    "empty": "Nenhum preço registrado neste mercado.",
+    "lastHere": "Último: {{price}} · {{date}}",
+    "expected": "Esperado hoje: {{price}}",
+    "bestPrice": "Melhor preço",
+    "estimated": "Estimado",
+    "rename": "Renomear",
+    "renameTitle": "Renomear mercado",
+    "delete": "Excluir mercado",
+    "deleteConfirm": "Excluir \"{{name}}\"?",
+    "deleteHint": "As compras e os preços continuam salvos, sem mercado."
+  },
+  "history": {
+    "title": "Preços por mercado",
+    "empty": "Nenhum preço registrado ainda.",
+    "noMarket": "Sem mercado",
+    "shelfCheck": "Anotado sem comprar",
+    "quantity": "Qtd. {{quantity}}",
+    "condition": {
+      "loyalty": "Fidelidade",
+      "multibuy": "Leve mais",
+      "wholesale": "Atacado"
+    }
+  },
+  "review": {
+    "title": "Revisar índices de preço",
+    "coverage": "{{product}} produtos pelo subitem · {{category}} pela categoria · {{aggregate}} pelo geral",
+    "suggestions": "Sugestões",
+    "empty": "Nenhuma sugestão pendente.",
+    "confirm": "Confirmar",
+    "change": "Trocar",
+    "ignore": "Ignorar",
+    "categories": "Categorias",
+    "notMapped": "Sem índice (usa o geral)"
+  },
+  "settings": {
+    "title": "Mercados e preços",
+    "radius": "Raio de \"perto de você\"",
+    "radiusOption": "{{meters}} m",
+    "osm": "Sugerir lojas próximas (OpenStreetMap)",
+    "osmHint": "Envia sua posição aproximada (cerca de 50 m) ao OpenStreetMap durante uma compra.",
+    "home": "Casa",
+    "homeHint": "Em casa o app nunca sugere um mercado com um toque.",
+    "homeSet": "Casa marcada",
+    "homeNotSet": "Casa não marcada",
+    "markHome": "Marcar posição atual como Casa",
+    "clearHome": "Remover Casa",
+    "homeFailed": "Não foi possível ler a localização.",
+    "permission": "Localização: {{status}}",
+    "permissionStatus": {
+      "granted": "permitida",
+      "denied": "não permitida",
+      "blocked": "bloqueada"
+    },
+    "inflation": "Inflação",
+    "inflationStatus": "IPCA até {{month}}",
+    "inflationDefault": "Sem IPCA baixado: usando estimativa padrão de {{rate}}% ao mês",
+    "refresh": "Atualizar IPCA agora",
+    "refreshed": "IPCA atualizado",
+    "refreshFailed": "Não foi possível atualizar o IPCA agora.",
+    "review": "Revisar sugestões",
+    "region": "Região do IPCA",
+    "national": "Brasil",
+    "regionsUnavailable": "Conecte-se à internet para ver as regiões."
   }
 }

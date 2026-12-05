@@ -187,3 +187,9 @@ export function monthFromIndex(index: number): string {
   const month = index - year * 12 + 1;
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
 }
+
+/** A month (YYYY-MM) for UI presentation: MM/YYYY in every supported locale. */
+export function formatMonthDisplay(month: string): string {
+  const [year, value] = month.split('-');
+  return year && value ? `${value}/${year}` : month;
+}

@@ -84,5 +84,117 @@
     "save": "Save prices",
     "saved_one": "{{count}} price noted",
     "saved_other": "{{count}} prices noted"
+  },
+  "segment": {
+    "products": "Products",
+    "markets": "Markets"
+  },
+  "measure": {
+    "label": "Sold by",
+    "un": "Unit",
+    "kg": "Weight (kg)",
+    "l": "Volume (L)",
+    "package": "Package content",
+    "packageHint": "Optional. Lets prices be compared per kg or liter.",
+    "packageNotSet": "Not set",
+    "packageClear": "Remove content",
+    "packageUnit": "Content unit",
+    "invalidPackage": "Enter a content greater than zero."
+  },
+  "ipca": {
+    "label": "Price index (IPCA)",
+    "useCategory": "Use the category's",
+    "suggested": "Suggestion: {{name}}",
+    "pickerTitle": "Price index (IPCA)",
+    "searchPlaceholder": "Search the IPCA (e.g.: tomate)",
+    "noResults": "Nothing found.",
+    "noClassification": "The IPCA list was not downloaded yet. It is downloaded when there is internet.",
+    "level": {
+      "general": "General",
+      "group": "Group",
+      "subgroup": "Subgroup",
+      "item": "Item",
+      "subitem": "Subitem"
+    }
+  },
+  "list": {
+    "empty": "No markets yet",
+    "emptyHint": "Markets appear when you choose where a purchase was made.",
+    "loadError": "Could not load the markets.",
+    "visits_one": "{{count}} purchase",
+    "visits_other": "{{count}} purchases",
+    "lastVisit": "last on {{date}}",
+    "distance": "{{distance}} away",
+    "cheapest": "Cheapest",
+    "versus": "Compared to {{market}}: {{verdict}} (±{{margin}}%)",
+    "notComparable": "Not comparable yet",
+    "notComparableHint": "{{count}} of {{minimum}} products shared with other markets. Use \"Note price without buying\" here to compare.",
+    "honestNote": "With about a year of purchases, only differences from 5–10% show up reliably."
+  },
+  "detail": {
+    "searchPlaceholder": "Search product",
+    "empty": "No prices recorded at this market.",
+    "lastHere": "Last: {{price}} · {{date}}",
+    "expected": "Expected today: {{price}}",
+    "bestPrice": "Best price",
+    "estimated": "Estimated",
+    "rename": "Rename",
+    "renameTitle": "Rename market",
+    "delete": "Delete market",
+    "deleteConfirm": "Delete \"{{name}}\"?",
+    "deleteHint": "Purchases and prices stay saved, without a market."
+  },
+  "history": {
+    "title": "Prices by market",
+    "empty": "No prices recorded yet.",
+    "noMarket": "No market",
+    "shelfCheck": "Noted without buying",
+    "quantity": "Qty {{quantity}}",
+    "condition": {
+      "loyalty": "Loyalty",
+      "multibuy": "Multi-buy",
+      "wholesale": "Wholesale"
+    }
+  },
+  "review": {
+    "title": "Review price indexes",
+    "coverage": "{{product}} products by subitem · {{category}} by category · {{aggregate}} by the general index",
+    "suggestions": "Suggestions",
+    "empty": "No pending suggestions.",
+    "confirm": "Confirm",
+    "change": "Change",
+    "ignore": "Ignore",
+    "categories": "Categories",
+    "notMapped": "No index (uses the general one)"
+  },
+  "settings": {
+    "title": "Markets and prices",
+    "radius": "\"Near you\" radius",
+    "radiusOption": "{{meters}} m",
+    "osm": "Suggest nearby shops (OpenStreetMap)",
+    "osmHint": "Sends your approximate position (about 50 m) to OpenStreetMap during a purchase.",
+    "home": "Home",
+    "homeHint": "At home the app never makes a one-tap market suggestion.",
+    "homeSet": "Home is set",
+    "homeNotSet": "Home is not set",
+    "markHome": "Mark current position as Home",
+    "clearHome": "Remove Home",
+    "homeFailed": "Could not read the location.",
+    "permission": "Location: {{status}}",
+    "permissionStatus": {
+      "granted": "allowed",
+      "denied": "not allowed",
+      "blocked": "blocked"
+    },
+    "inflation": "Inflation",
+    "inflationStatus": "IPCA up to {{month}}",
+    "inflationDefault": "No IPCA downloaded: using the default estimate of {{rate}}% a month",
+    "refresh": "Update IPCA now",
+    "refreshed": "IPCA updated",
+    "refreshFailed": "Could not update the IPCA now.",
+    "review": "Review suggestions",
+    "region": "IPCA region",
+    "national": "Brazil",
+    "regionsUnavailable": "Connect to the internet to see the regions."
   }
 }

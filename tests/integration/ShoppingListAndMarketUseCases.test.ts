@@ -212,6 +212,7 @@ describe('price insight use cases', () => {
     const prices = await services.markets.getMarketPrices.execute('A', 'BRL');
     expect(prices).toHaveLength(6);
     expect(prices.every((price) => price.isBestPrice)).toBe(true);
+    expect(prices.every((price) => Number.isInteger(price.shelfPriceInMinorUnits))).toBe(true);
   });
 
   it('flags a misplaced comma and asks about a probable promotion in the cart', async () => {
@@ -297,5 +298,35 @@ describe('IPCA mapping use cases', () => {
     });
     expect((await services.markets.searchIpcaNodes.execute('banana')).map((node) => node.name)).toEqual(['Banana-prata', "Banana-d'água"]);
     expect((await services.markets.suggestProductIpcaNode.execute('Banana prata'))?.id).toBe('7201');
+    expect((await services.markets.getIpcaNodes.execute()).length).toBeGreaterThan(0);
+  });
+});
+
+describe('product measure and market settings', () => {
+  it('saves how a product is sold and refits prices with it', async () => {
+    const { services, productRepo, repos } = await setup();
+    await productRepo.saveProduct(product('rice'));
+    await repos.priceRecordRepo.save(shelf('rice', 'A', '2026-11-10', 2500));
+    const before = await services.priceModels.get('BRL');
+
+    const updated = await services.markets.setProductMeasure.execute('rice', { measureUnit: 'un', packageSize: 5, packageUnit: 'kg' });
+    expect(updated).toMatchObject({ measureUnit: 'un', packageSize: 5, packageUnit: 'kg' });
+    expect(await services.priceModels.get('BRL')).not.toBe(before);
+
+    // Sold by weight: no package.
+    expect(await services.markets.setProductMeasure.execute('rice', { measureUnit: 'kg', packageSize: 5, packageUnit: 'kg' }))
+      .toMatchObject({ measureUnit: 'kg', packageSize: null, packageUnit: null });
+    await expect(services.markets.setProductMeasure.execute('rice', { measureUnit: 'un', packageSize: 0, packageUnit: 'g' }))
+      .rejects.toMatchObject({ code: 'INVALID_PACKAGE' });
+  });
+
+  it('refits prices when the IPCA region changes', async () => {
+    const { services } = await setup();
+    const before = await services.priceModels.get('BRL');
+    await services.markets.updateSettings.execute({ nearbyRadiusMeters: 300 });
+    expect(await services.priceModels.get('BRL')).toBe(before);
+    await services.markets.updateSettings.execute({ ipcaRegion: 'N7:3501' });
+    expect(await services.priceModels.get('BRL')).not.toBe(before);
+    expect((await services.markets.getSettings.execute()).ipcaRegion).toBe('N7:3501');
   });
 });

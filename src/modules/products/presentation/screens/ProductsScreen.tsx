@@ -10,7 +10,9 @@ import {
   TextInput,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ProductsStackParamList } from '../../../../app/navigation/types';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useProductsStore } from '../useProductsStore';
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
@@ -32,11 +34,25 @@ import TrashIcon from 'react-native-bootstrap-icons/icons/trash';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
 import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQuickAddButton';
 import { ProductFormModal } from '../components/ProductFormModal';
+import { SegmentedControl } from '../../../../shared/components/SegmentedControl';
+import { IpcaNodePickerModal } from '../../../markets/presentation/components/IpcaNodePickerModal';
+import { MarketsList } from '../../../markets/presentation/components/MarketsList';
+import { ProductPricingFields } from '../../../markets/presentation/components/ProductPricingFields';
+import { useIpcaNodes } from '../../../markets/presentation/hooks/useIpcaNodes';
+import { useProductPricingForm } from '../../../markets/presentation/hooks/useProductPricingForm';
+import { IpcaNode } from '../../../../core/pricing/IpcaTree';
+
+type CatalogSegment = 'products' | 'markets';
 
 export const ProductsScreen: React.FC = () => {
-  const { t, i18n } = useTranslation(['products', 'common']);
+  const { t, i18n } = useTranslation(['products', 'common', 'markets']);
   const services = useAppServices();
   const { currency } = useCurrency();
+  const navigation = useNavigation<NativeStackNavigationProp<ProductsStackParamList>>();
+  const pricing = useProductPricingForm();
+  const ipcaNodes = useIpcaNodes();
+  const [segment, setSegment] = useState<CatalogSegment>('products');
+  const [suggestedIpcaNode, setSuggestedIpcaNode] = useState<IpcaNode | null>(null);
 
   const {
     products,
@@ -94,6 +110,7 @@ export const ProductsScreen: React.FC = () => {
     setFormCategoryId(findUncategorizedCategory(categories)?.id ?? '');
     setFormPriceInCents(null);
     setFormError(null);
+    pricing.reset(null);
     setIsAddModalOpen(true);
   };
 
@@ -104,7 +121,14 @@ export const ProductsScreen: React.FC = () => {
     setFormCategoryId(product.categoryId);
     setFormPriceInCents(product.lastPriceInCents ?? null);
     setFormError(null);
+    pricing.reset(product);
     setIsAddModalOpen(true);
+  };
+
+  const openIpcaPicker = () => {
+    setSuggestedIpcaNode(null);
+    void services.markets.suggestProductIpcaNode.execute(formName).then(setSuggestedIpcaNode).catch(() => undefined);
+    pricing.setPickerOpen(true);
   };
 
   useEffect(() => {
@@ -124,10 +148,16 @@ export const ProductsScreen: React.FC = () => {
     }
 
     const priceCents = formPriceInCents;
+    const pricingError = pricing.validate();
+    if (pricingError) {
+      setFormError(pricingError);
+      return;
+    }
 
     try {
+      let saved: Product;
       if (editingProduct) {
-        await updateProduct(services, {
+        saved = await updateProduct(services, {
           id: editingProduct.id,
           name: formName,
           categoryId: formCategoryId,
@@ -137,13 +167,15 @@ export const ProductsScreen: React.FC = () => {
             : editingProduct.lastPriceCurrencyCode,
         });
       } else {
-        await createProduct(services, {
+        saved = await createProduct(services, {
           name: formName,
           categoryId: formCategoryId,
           initialPriceInCents: priceCents,
           initialPriceCurrencyCode: currency,
         });
       }
+      await pricing.save(saved.id);
+      await loadProducts(services);
       setIsAddModalOpen(false);
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : t('saveError'));
@@ -255,6 +287,18 @@ export const ProductsScreen: React.FC = () => {
         subtitle={t('subtitle', { ns: 'products' })}
       />
 
+      <SegmentedControl<CatalogSegment>
+        options={[
+          { value: 'products', label: t('segment.products', { ns: 'markets' }) },
+          { value: 'markets', label: t('segment.markets', { ns: 'markets' }) },
+        ]}
+        value={segment}
+        onChange={setSegment}
+        style={styles.segment}
+      />
+
+      {segment === 'markets' ? <MarketsList currency={currency} /> : (
+      <>
       {/* Search Input */}
       <View style={styles.searchContainer}>
         <AppInput
@@ -310,10 +354,12 @@ export const ProductsScreen: React.FC = () => {
         accessibilityLabel={t('addProduct', { ns: 'products' })}
         onPress={openAddModal}
       />
+      </>
+      )}
 
       {/* Shared product form; purchase quick-add extends this same component. */}
       <ProductFormModal
-        visible={isAddModalOpen && !isCategoryModalOpen}
+        visible={isAddModalOpen && !isCategoryModalOpen && !pricing.isPickerOpen}
         title={editingProduct ? t('editProduct') : t('addProduct')}
         name={formName}
         onChangeName={setFormName}
@@ -332,6 +378,20 @@ export const ProductsScreen: React.FC = () => {
         onAddCategory={() => {
           setNewCatName('');
           setIsCategoryModalOpen(true);
+        }}
+      >
+        <ProductPricingFields form={pricing} nodes={ipcaNodes} onOpenPicker={openIpcaPicker} />
+      </ProductFormModal>
+
+      <IpcaNodePickerModal
+        visible={isAddModalOpen && pricing.isPickerOpen}
+        suggested={suggestedIpcaNode}
+        hasClassification={ipcaNodes.size > 0}
+        inheritLabel={t('ipca.useCategory', { ns: 'markets' })}
+        onClose={() => pricing.setPickerOpen(false)}
+        onPick={(node) => {
+          pricing.change({ ipcaCategoryId: node?.id ?? null });
+          pricing.setPickerOpen(false);
         }}
       />
 
@@ -392,6 +452,17 @@ export const ProductsScreen: React.FC = () => {
         title={`${t('priceHistory', { ns: 'products' })}: ${historyProduct?.name}`}
         onClose={() => setHistoryProduct(null)}
       >
+        <AppButton
+          title={t('history.title', { ns: 'markets' })}
+          variant="secondary"
+          size="sm"
+          onPress={() => {
+            const product = historyProduct;
+            setHistoryProduct(null);
+            if (product) navigation.navigate('ProductPriceHistory', { productId: product.id });
+          }}
+          style={styles.marketHistoryButton}
+        />
         {priceHistory.length === 0 ? (
           <Text style={styles.noHistoryText}>{t('noPriceHistory', { ns: 'products' })}</Text>
         ) : (
@@ -416,6 +487,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  segment: {
+    marginHorizontal: theme.layout.screenGutter,
+    marginBottom: theme.spacing.sm,
+  },
+  marketHistoryButton: {
+    minHeight: 48,
+    marginBottom: theme.spacing.sm,
   },
   searchContainer: {
     paddingHorizontal: theme.spacing.md,

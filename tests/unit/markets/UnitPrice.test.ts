@@ -1,5 +1,6 @@
 import {
   arePackagesComparable,
+  cleanProductMeasure,
   isPossibleShrinkflation,
   normalizeUnitPrice,
   packageContent,
@@ -70,5 +71,20 @@ describe('package comparability and shrinkflation', () => {
     expect(priceVarianceClass('l')).toBe('variable');
     expect(priceVarianceClass('un')).toBe('packaged');
     expect(priceVarianceClass(undefined)).toBe('packaged');
+  });
+});
+
+describe('cleanProductMeasure', () => {
+  it('drops the package of products sold by weight or volume', () => {
+    expect(cleanProductMeasure({ measureUnit: 'kg', packageSize: 500, packageUnit: 'g' })).toEqual({ measureUnit: 'kg', packageSize: null, packageUnit: null });
+    expect(cleanProductMeasure({ measureUnit: 'l', packageSize: null, packageUnit: null })).toEqual({ measureUnit: 'l', packageSize: null, packageUnit: null });
+  });
+
+  it('keeps a complete package and rejects an incomplete or empty one', () => {
+    expect(cleanProductMeasure({ measureUnit: 'un', packageSize: 1.5, packageUnit: 'l' })).toEqual({ measureUnit: 'un', packageSize: 1.5, packageUnit: 'l' });
+    expect(cleanProductMeasure({ measureUnit: 'un', packageSize: null, packageUnit: null })).toEqual({ measureUnit: 'un', packageSize: null, packageUnit: null });
+    expect(() => cleanProductMeasure({ measureUnit: 'un', packageSize: 0, packageUnit: 'g' })).toThrow('Invalid package size');
+    expect(() => cleanProductMeasure({ measureUnit: 'un', packageSize: 500, packageUnit: null })).toThrow('Invalid package size');
+    expect(() => cleanProductMeasure({ measureUnit: 'un', packageSize: Number.NaN, packageUnit: 'g' })).toThrow('Invalid package size');
   });
 });

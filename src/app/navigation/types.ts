@@ -10,6 +10,9 @@ export type PurchaseStackParamList = {
 /** Screens stacked inside the Products tab. */
 export type ProductsStackParamList = {
   ProductsHome: undefined;
+  MarketDetail: { readonly marketId: string };
+  ProductPriceHistory: { readonly productId: string };
+  IpcaMappingReview: undefined;
 };
 
 export type RootTabParamList = {

@@ -176,6 +176,8 @@ export interface MarketProductPrice {
   readonly unit: NormalizedUnit;
   readonly lastHere: PriceRecord | null;
   readonly prediction: PricePrediction | null;
+  /** The prediction per package (or per kg/L for products sold by weight). */
+  readonly shelfPriceInMinorUnits: MoneyInMinorUnits | null;
   /** Cheapest expected price among at least two markets. */
   readonly isBestPrice: boolean;
 }
@@ -207,6 +209,7 @@ export class GetMarketPricesUseCase {
           unit,
           lastHere: here.find((record) => record.productId === product.id) ?? null,
           prediction,
+          shelfPriceInMinorUnits: prediction ? shelfPrice(prediction, product) : null,
           isBestPrice: best?.marketId === marketId,
         };
       });

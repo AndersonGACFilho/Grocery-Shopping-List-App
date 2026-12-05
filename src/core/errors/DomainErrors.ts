@@ -36,6 +36,12 @@ export class InvalidBudgetError extends DomainError {
   }
 }
 
+export class InvalidPackageError extends DomainError {
+  constructor(size: number | null) {
+    super(`Invalid package size: ${size}. A package needs a size greater than 0 and a unit.`, 'INVALID_PACKAGE');
+  }
+}
+
 export class InvalidNameError extends DomainError {
   constructor(entityName: string) {
     super(`${entityName} name cannot be blank or empty.`, 'INVALID_NAME');

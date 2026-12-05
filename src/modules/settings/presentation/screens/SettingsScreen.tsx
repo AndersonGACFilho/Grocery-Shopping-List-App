@@ -30,6 +30,7 @@ import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput
 import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import { useUsageGuide } from '../../../../app/providers/UsageGuideProvider';
+import { MarketSettingsCard } from '../../../markets/presentation/components/MarketSettingsCard';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
@@ -277,6 +278,8 @@ export const SettingsScreen: React.FC = () => {
             style={styles.saveBtn}
           />
         </AppCard>
+
+        <MarketSettingsCard />
 
         {/* Backup and Inter-Device Sync */}
         <AppCard>
