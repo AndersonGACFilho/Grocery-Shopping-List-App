@@ -8,7 +8,8 @@ Manages:
 - Prospective cycle change rules.
 - Triggering JSON backup exports and import preview modals.
 - The "Markets and prices" card (`MarketSettingsCard`):
-  - nearby radius (100/150/300 m);
+  - GPS recognition radius (100/150/300 m), used only to recognize the shop the user is in;
+  - comparison radius (5/15/30 km, no limit, or custom 1–200 km; default 15 km): markets farther away appear under "Other places" and are never recommended;
   - OpenStreetMap suggestions;
   - Home (set from the current position, or cleared);
   - location permission status;

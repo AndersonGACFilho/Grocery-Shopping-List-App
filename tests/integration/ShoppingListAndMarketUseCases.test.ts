@@ -1,6 +1,7 @@
 import { FixedClock } from '../../src/core/date/AppClock';
 import { monthFromIndex, monthIndex } from '../../src/core/date/LocalDate';
 import { PriceRecord, Product } from '../../src/core/domain/entities';
+import { UNRESTRICTED_AREA } from '../../src/core/domain/MarketProximity';
 import { MemoryDatabaseDriver } from '../../src/infrastructure/database/driver/MemoryDatabaseDriver';
 import { runMigrations } from '../../src/infrastructure/database/migrations/migrations';
 import { SqlitePlannedPurchaseRepository } from '../../src/infrastructure/database/repositories/SqlitePlannedPurchaseRepository';
@@ -188,14 +189,15 @@ describe('price insight use cases', () => {
 
   it('ranks market levels, the best market per product and list totals', async () => {
     const { services } = await withHistory();
-    const levels = await services.markets.getMarketLevels.execute('BRL');
-    const a = levels.find((level) => level.marketId === 'A');
-    const b = levels.find((level) => level.marketId === 'B');
+    const overview = await services.markets.getMarketsOverview.execute('BRL', UNRESTRICTED_AREA);
+    expect(overview.elsewhere).toEqual([]);
+    const a = overview.nearby.find((entry) => entry.market.id === 'A')?.level;
+    const b = overview.nearby.find((entry) => entry.market.id === 'B')?.level;
     expect(a).toMatchObject({ comparable: true, isCheapest: true, versusCheapest: null });
     expect(b?.versusCheapest?.verdict).toBe('more_expensive');
     expect(Math.exp(b?.versusCheapest?.deltaLog ?? 0)).toBeCloseTo(1.1, 1);
 
-    const insights = await services.markets.getProductPriceInsights.execute({ productIds: ['p0'], marketId: 'B', currency: 'BRL' });
+    const insights = await services.markets.getProductPriceInsights.execute({ productIds: ['p0'], marketId: 'B', currency: 'BRL', area: UNRESTRICTED_AREA });
     const insight = insights.get('p0');
     expect(insight?.best?.marketId).toBe('A');
     expect(insight?.best?.versusCurrent?.verdict).toBe('cheaper');
@@ -205,11 +207,12 @@ describe('price insight use cases', () => {
     expect(Number.isInteger(insight?.referenceShelfPriceInMinorUnits)).toBe(true);
     expect(insight?.best?.shelfPriceInMinorUnits).toBeLessThan(insight?.referenceShelfPriceInMinorUnits ?? 0);
 
-    const totals = await services.shoppingLists.compareListAcrossMarkets.execute([{ productId: 'p0', quantity: 2 }, { productId: 'p1', quantity: 1 }], 'BRL');
-    expect(totals.map((total) => total.marketId)).toEqual(['A', 'B']);
-    expect(totals[1]?.versusCheapest?.verdict).toBe('more_expensive');
+    const totals = await services.shoppingLists.compareListAcrossMarkets.execute([{ productId: 'p0', quantity: 2 }, { productId: 'p1', quantity: 1 }], 'BRL', UNRESTRICTED_AREA);
+    expect(totals.nearby.map((total) => total.marketId)).toEqual(['A', 'B']);
+    expect(totals.nearby[1]?.versusCheapest?.verdict).toBe('more_expensive');
+    expect(totals.elsewhere).toEqual([]);
 
-    const prices = await services.markets.getMarketPrices.execute('A', 'BRL');
+    const { prices } = await services.markets.getMarketPrices.execute('A', 'BRL', UNRESTRICTED_AREA);
     expect(prices).toHaveLength(6);
     expect(prices.every((price) => price.isBestPrice)).toBe(true);
     expect(prices.every((price) => Number.isInteger(price.shelfPriceInMinorUnits))).toBe(true);
@@ -266,6 +269,101 @@ describe('price insight use cases', () => {
     }
     expect(await services.markets.getAnchorItems.execute('A')).toEqual(['coffee', 'banana']);
     expect(await services.markets.getAnchorItems.execute('A', new Set(['coffee']))).toEqual(['banana']);
+  });
+});
+
+describe('comparison area', () => {
+  const HOME = { latitude: -30.0346, longitude: -51.2177 };
+  /** A and B about 1 and 3 km from Home; C about 30 km away and 20% cheaper. */
+  const LOCATIONS = {
+    A: { latitude: HOME.latitude + 0.009, longitude: HOME.longitude },
+    B: { latitude: HOME.latitude - 0.027, longitude: HOME.longitude },
+    C: { latitude: HOME.latitude + 0.27, longitude: HOME.longitude },
+  } as const;
+  const FACTOR = { A: 1, B: 1.1, C: 0.8 } as const;
+
+  async function withDistantCheaperMarket() {
+    const context = await setup();
+    for (let index = 0; index < 6; index += 1) await context.productRepo.saveProduct(product(`p${index}`));
+    for (const id of ['A', 'B', 'C'] as const) {
+      await context.repos.marketRepo.save({ id, name: `Mercado ${id}`, ...LOCATIONS[id], osmId: null, createdAt: 'a', updatedAt: 'a' });
+    }
+    const base = [1000, 2000, 500, 800, 1500, 3000];
+    const records: PriceRecord[] = [];
+    for (let offset = 12; offset >= 1; offset -= 1) {
+      const month = monthFromIndex(monthIndex(TODAY) - offset);
+      const marketId = (['A', 'B', 'C'] as const)[offset % 3] ?? 'A';
+      base.forEach((price, index) => {
+        const noise = 1 + 0.01 * (((index + offset) % 3) - 1);
+        records.push(shelf(`p${index}`, marketId, `${month}-10`, Math.round(price * FACTOR[marketId] * noise)));
+      });
+    }
+    await context.repos.priceRecordRepo.saveMany(records);
+    await context.services.markets.updateSettings.execute({ home: { center: HOME, radiusMeters: 60 } });
+    return context;
+  }
+
+  it('resolves the area from the session position, Home and the saved radius', async () => {
+    const { services, clock } = await withDistantCheaperMarket();
+    expect(await services.markets.getComparisonArea.execute({ sessionPosition: null })).toEqual({
+      reference: { point: HOME, source: 'home' },
+      radiusKm: 15,
+    });
+    const here = { ...LOCATIONS.C, accuracyMeters: 15, capturedAt: clock.now().toISOString() };
+    expect((await services.markets.getComparisonArea.execute({ sessionPosition: here })).reference?.source).toBe('session');
+
+    await services.markets.updateSettings.execute({ comparisonRadiusKm: null });
+    expect((await services.markets.getComparisonArea.execute({ sessionPosition: null })).radiusKm).toBeNull();
+    await services.markets.updateSettings.execute({ comparisonRadiusKm: 500 });
+    expect((await services.markets.getSettings.execute()).comparisonRadiusKm).toBe(15);
+  });
+
+  it('never recommends a cheaper market outside the radius, which still feeds the model', async () => {
+    const { services } = await withDistantCheaperMarket();
+    const area = await services.markets.getComparisonArea.execute({ sessionPosition: null });
+
+    // The model is fitted on every market: C is linked and the cheapest of all.
+    const model = await services.priceModels.get('BRL');
+    expect(model.fit.markets()).toEqual(expect.arrayContaining(['A', 'B', 'C']));
+    const levelOf = (marketId: string) => model.fit.marketLevels.get(marketId) ?? 0;
+    expect(levelOf('C')).toBeLessThan(levelOf('A'));
+
+    const insight = (await services.markets.getProductPriceInsights.execute({ productIds: ['p0'], marketId: null, currency: 'BRL', area })).get('p0');
+    expect(insight?.best?.marketId).toBe('A');
+    expect(insight?.otherMarketsCount).toBe(2);
+
+    const overview = await services.markets.getMarketsOverview.execute('BRL', area);
+    expect(overview.nearby.map((entry) => entry.market.id).sort()).toEqual(['A', 'B']);
+    expect(overview.nearby.find((entry) => entry.market.id === 'A')?.level?.isCheapest).toBe(true);
+    expect(overview.elsewhere).toEqual([expect.objectContaining({ level: null, market: expect.objectContaining({ id: 'C' }) })]);
+    expect((overview.elsewhere[0]?.distanceMeters ?? 0) / 1000).toBeCloseTo(30, 0);
+
+    const totals = await services.shoppingLists.compareListAcrossMarkets.execute([{ productId: 'p0', quantity: 1 }, { productId: 'p1', quantity: 2 }], 'BRL', area);
+    expect(totals.nearby.map((total) => total.marketId)).toEqual(['A', 'B']);
+    expect(totals.elsewhere.map((total) => total.marketId)).toEqual(['C']);
+    expect(totals.elsewhere[0]).not.toHaveProperty('versusCheapest');
+    expect(totals.elsewhere[0]?.totalInMinorUnits).toBeLessThan(totals.nearby[0]?.totalInMinorUnits ?? 0);
+
+    const atC = await services.markets.getMarketPrices.execute('C', 'BRL', area);
+    expect(atC.nearby).toBe(false);
+    expect(atC.prices.some((price) => price.isBestPrice)).toBe(false);
+    expect((await services.markets.getMarketPrices.execute('A', 'BRL', area)).prices.every((price) => price.isBestPrice)).toBe(true);
+
+    const history = await services.markets.getProductMarketPriceHistory.execute('p0', area);
+    expect(history.nearby.map((group) => group.marketId).sort()).toEqual(['A', 'B']);
+    expect(history.elsewhere.map((group) => group.marketId)).toEqual(['C']);
+  });
+
+  it('changes the recommendation at once with "No limit", without refitting the model', async () => {
+    const { services } = await withDistantCheaperMarket();
+    const model = await services.priceModels.get('BRL');
+    await services.markets.updateSettings.execute({ comparisonRadiusKm: null });
+    expect(await services.priceModels.get('BRL')).toBe(model);
+
+    const area = await services.markets.getComparisonArea.execute({ sessionPosition: null });
+    const insight = (await services.markets.getProductPriceInsights.execute({ productIds: ['p0'], marketId: null, currency: 'BRL', area })).get('p0');
+    expect(insight?.best?.marketId).toBe('C');
+    expect((await services.markets.getMarketsOverview.execute('BRL', area)).elsewhere).toEqual([]);
   });
 });
 

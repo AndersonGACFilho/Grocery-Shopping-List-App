@@ -146,4 +146,4 @@ The purchase in progress, restored after a restart.
 - **`cart_session`**: a single row `id = 'current'` with the list, market, position and accuracy, `purchase_date`, `currency_code` and the pending `lookup_id`.
 
 ### `app_settings`
-Key/value settings of the markets module: nearby radius, OSM consent, Home, IPCA region, ignored IPCA suggestions, promotion answers.
+Key/value settings of the markets module: GPS recognition radius, comparison radius (`markets.comparisonRadiusKm`: kilometers or `unlimited`), OSM consent, Home, IPCA region, ignored IPCA suggestions, promotion answers.

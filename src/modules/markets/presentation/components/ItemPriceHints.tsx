@@ -9,7 +9,7 @@ import { AppBadge, AppBadgeProps } from '../../../../shared/components/AppBadge'
 import { AppButton } from '../../../../shared/components/AppButton';
 import { theme } from '../../../../shared/theme/theme';
 import { ProductPriceInsight, TripPriceCheck } from '../../application/PriceInsightUseCases';
-import { describeComparison } from '../priceVerdict';
+import { BestMarketLine } from './BestMarketLine';
 
 const SIGNAL_BADGES: Partial<Record<PriceSignal, { readonly key: string; readonly variant: NonNullable<AppBadgeProps['variant']> }>> = {
   probable_promotion: { key: 'promotion.probable', variant: 'accent' },
@@ -63,10 +63,8 @@ export const ItemPriceHints: React.FC<ItemPriceHintsProps> = ({
     </View>
   );
 
-  const best = insight?.best ?? null;
   const last = insight?.lastHere ?? insight?.lastAnywhere ?? null;
   const lastPromotion = insight?.lastPromotion && insight.lastPromotion.id !== last?.id ? insight.lastPromotion : null;
-  const verdict = best?.versusCurrent ? describeComparison(best.versusCurrent, t) : null;
 
   return (
     <View style={styles.container}>
@@ -111,14 +109,7 @@ export const ItemPriceHints: React.FC<ItemPriceHintsProps> = ({
               {insight.reference?.estimated ? ` · ${t('insights.estimated')}` : ''}
             </Text>
           )}
-          {best && best.marketId === currentMarketId && <Text style={styles.good}>{t('insights.bestHere')}</Text>}
-          {best && best.marketId !== currentMarketId && (
-            <Text style={styles.text}>
-              {t('insights.best', { market: marketName(best.marketId), price: money(best.shelfPriceInMinorUnits) })}
-              {insight.otherMarketsCount > 1 ? ` · ${t('insights.otherMarkets', { count: insight.otherMarketsCount - 1 })}` : ''}
-              {verdict ? ` · ${verdict.label}` : ''}
-            </Text>
-          )}
+          <BestMarketLine insight={insight} marketNames={marketNames} currency={currency} currentMarketId={currentMarketId} />
           {lastPromotion && (
             <Text style={styles.text}>
               {t('insights.lastPromotion', {
@@ -150,10 +141,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: theme.colors.textSecondary,
     ...theme.typography.caption,
-  },
-  good: {
-    color: theme.colors.primaryDark,
-    ...theme.typography.captionMedium,
   },
   warning: {
     alignSelf: 'flex-start',

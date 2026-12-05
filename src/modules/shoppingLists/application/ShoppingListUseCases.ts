@@ -2,8 +2,10 @@ import { AppClock } from '../../../core/date/AppClock';
 import { PurchaseWithItems, ShoppingList, ShoppingListItem } from '../../../core/domain/entities';
 import { emptyCartSession } from '../../../core/domain/Cart';
 import { FrequentItem, SuggestedList, frequentItems, lastPurchase, suggestLists } from '../../../core/domain/ListSuggestions';
+import { ComparisonArea, Elsewhere, MarketPlacements, groupByProximity } from '../../../core/domain/MarketProximity';
 import {
   CartRepository,
+  MarketRepository,
   PlannedPurchaseRepository,
   ProductRepository,
   PurchaseRepository,
@@ -243,12 +245,36 @@ export class GetPurchaseRecommendationsUseCase {
   }
 }
 
-/** Expected cost of a list at each market, with how much of it is estimated. */
-export class CompareListAcrossMarketsUseCase {
-  constructor(private readonly models: PriceModelSource, private readonly productRepo: ProductRepository) {}
+/** A list total at a market outside the comparison area: for reference, never compared or recommended. */
+export type OtherPlaceListTotal = Elsewhere<Omit<MarketListTotal, 'versusCheapest'>>;
 
-  async execute(items: ReadonlyArray<ShoppingListItemInput>, currency: CurrencyCode): Promise<MarketListTotal[]> {
-    const [model, products] = await Promise.all([this.models.get(currency), this.productRepo.getAllProducts()]);
+export interface ListTotalsByProximity {
+  /** Cheapest first; the only markets compared and offered for "Start shopping". */
+  readonly nearby: ReadonlyArray<MarketListTotal>;
+  /** "Other places", nearest first. */
+  readonly elsewhere: ReadonlyArray<OtherPlaceListTotal>;
+}
+
+const NO_TOTALS: ListTotalsByProximity = { nearby: [], elsewhere: [] };
+
+/**
+ * Expected cost of a list at each market, with how much of it is estimated.
+ * Every market's prices come from the same model; the cheapest is chosen
+ * among the nearby markets only.
+ */
+export class CompareListAcrossMarketsUseCase {
+  constructor(
+    private readonly models: PriceModelSource,
+    private readonly productRepo: ProductRepository,
+    private readonly marketRepo: Pick<MarketRepository, 'getAll'>,
+  ) {}
+
+  async execute(items: ReadonlyArray<ShoppingListItemInput>, currency: CurrencyCode, area: ComparisonArea): Promise<ListTotalsByProximity> {
+    const [model, products, markets] = await Promise.all([
+      this.models.get(currency),
+      this.productRepo.getAllProducts(),
+      this.marketRepo.getAll(),
+    ]);
     const productsById = new Map(products.map((product) => [product.id, product]));
     const lines = items.flatMap((item) => {
       const product = productsById.get(item.productId);
@@ -259,7 +285,20 @@ export class CompareListAcrossMarketsUseCase {
         contentFactor: contentFactorOf(product),
       }];
     });
-    if (lines.length === 0) return [];
-    return estimateListTotals(model.fit, lines, model.fit.markets(), model.deflatorErrorVariance);
+    if (lines.length === 0) return NO_TOTALS;
+    const placements = new MarketPlacements(area, markets);
+    const marketIds = model.fit.markets();
+    const nearby = estimateListTotals(model.fit, lines, marketIds.filter((id) => placements.isNearby(id)), model.deflatorErrorVariance);
+    const others = estimateListTotals(model.fit, lines, marketIds.filter((id) => !placements.isNearby(id)), model.deflatorErrorVariance)
+      .map((total): Omit<MarketListTotal, 'versusCheapest'> => ({
+        marketId: total.marketId,
+        totalInMinorUnits: total.totalInMinorUnits,
+        observedCount: total.observedCount,
+        estimatedCount: total.estimatedCount,
+        missingCount: total.missingCount,
+        estimatedShare: total.estimatedShare,
+        mostlyEstimated: total.mostlyEstimated,
+      }));
+    return { nearby, elsewhere: groupByProximity(others, (total) => total.marketId, placements).elsewhere };
   }
 }

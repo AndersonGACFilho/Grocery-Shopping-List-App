@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { CurrencyCode } from '../../../../core/money/Money';
 import { ProductPriceInsight, TripPriceCheck, TripPriceInput } from '../../application/PriceInsightUseCases';
+import { useProductPriceInsights } from './useProductPriceInsights';
 
 /** Typed prices are checked once typing pauses. */
 const CHECK_DELAY_MS = 400;
@@ -24,25 +25,9 @@ export function usePurchasePriceHints(input: {
   const services = useAppServices();
   const { cartItems, productIds, marketId, currency } = input;
   const [checks, setChecks] = useState<ReadonlyMap<string, TripPriceCheck>>(new Map());
-  const [insights, setInsights] = useState<ReadonlyMap<string, ProductPriceInsight>>(new Map());
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((value) => value + 1), []);
-  const productKey = productIds.join('|');
-
-  useEffect(() => {
-    let active = true;
-    const ids = productKey ? productKey.split('|') : [];
-    if (ids.length === 0) {
-      setInsights(new Map());
-      return undefined;
-    }
-    void services.markets.getProductPriceInsights.execute({ productIds: ids, marketId, currency })
-      .then((result) => active && setInsights(result))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [currency, marketId, productKey, services, version]);
+  const insights = useProductPriceInsights({ productIds, marketId, currency, version });
 
   useEffect(() => {
     let active = true;
