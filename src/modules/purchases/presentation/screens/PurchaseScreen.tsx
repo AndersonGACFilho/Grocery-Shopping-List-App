@@ -434,7 +434,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       });
       await finalize(services, currentCurrency, probablePromotions);
       marketAskedRef.current = false;
-      void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
+      void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined)
+        .then(() => services.reconvertPendingPurchasesUseCase.execute())
+        .catch(() => undefined);
       void services.markets.processLookupQueue.execute().then(marketQuestions.reload).catch(() => undefined);
       priceHints.refresh();
       setIsConfirmModalOpen(false);

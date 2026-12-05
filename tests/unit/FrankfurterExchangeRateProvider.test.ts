@@ -104,9 +104,9 @@ describe('offline conversion message end to end', () => {
   };
 
   it.each([
-    ['no network', (async () => { throw new TypeError('Network request failed'); }) as Fetcher, 'conversionUnavailableOffline'],
-    ['timeout', hangingFetcher, 'conversionUnavailableOffline'],
-    ['HTTP 503', (async () => jsonResponse(503, {})) as Fetcher, 'conversionUnavailable'],
+    ['no network', (async () => { throw new TypeError('Network request failed'); }) as Fetcher, 'conversionPendingOffline'],
+    ['timeout', hangingFetcher, 'conversionPendingOffline'],
+    ['HTTP 503', (async () => jsonResponse(503, {})) as Fetcher, 'conversionPending'],
     ['HTTP 404', (async () => jsonResponse(404, {})) as Fetcher, 'conversionUnavailableUnsupportedPair'],
   ])('shows the right history message for %s', async (_label, fetcher, expectedKey) => {
     const resolver = new ResolveExchangeRateUseCase(provider(fetcher, 10), emptyRepository, now);
@@ -121,5 +121,40 @@ describe('offline conversion message end to end', () => {
     const legacy = { async getRate(): Promise<ExchangeRateSnapshot> { throw new Error('offline'); } };
     const resolution = await new ResolveExchangeRateUseCase(legacy, emptyRepository, now).execute('USD', 'BRL');
     expect(resolution.reason).toBe('offline');
+  });
+});
+
+describe('FrankfurterExchangeRateProvider historical quotes', () => {
+  it('requests the purchase date and keeps the business day the provider answers with', async () => {
+    const fetcher = jest.fn<Promise<FetchResponse>, Parameters<Fetcher>>(async () => jsonResponse(200, { date: '2026-08-28', rates: { BRL: 5.31 } }));
+
+    // 2026-08-30 is a Sunday: Frankfurter answers with Friday's quote.
+    const snapshot = await provider(fetcher).getHistoricalRate('USD', 'BRL', '2026-08-30');
+
+    expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.frankfurter.app/2026-08-30?base=USD&symbols=BRL');
+    expect(snapshot).toEqual({
+      sourceCurrency: 'USD',
+      targetCurrency: 'BRL',
+      rate: '5.31',
+      referenceDate: '2026-08-28',
+      fetchedAt: '2026-08-28T09:00:00.000Z',
+      provider: 'Frankfurter',
+      source: 'remote',
+    });
+  });
+
+  it.each([
+    ['no network', (async () => { throw new TypeError('Network request failed'); }) as Fetcher, 'offline'],
+    ['HTTP 404', (async () => jsonResponse(404, {})) as Fetcher, 'unsupported_pair'],
+    ['HTTP 503', (async () => jsonResponse(503, {})) as Fetcher, 'provider_unavailable'],
+    ['missing rate', (async () => jsonResponse(200, { date: '2026-08-28', rates: {} })) as Fetcher, 'invalid_response'],
+  ])('classifies %s like the latest quote', async (_label, fetcher, reason) => {
+    await expect(reasonOf(provider(fetcher).getHistoricalRate('USD', 'BRL', '2026-08-28'))).resolves.toBe(reason);
+  });
+
+  it('rejects a malformed date before any request', async () => {
+    const fetcher = jest.fn<Promise<FetchResponse>, Parameters<Fetcher>>();
+    await expect(provider(fetcher).getHistoricalRate('USD', 'BRL', 'latest')).rejects.toThrow(RangeError);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

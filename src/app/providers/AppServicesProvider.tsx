@@ -58,7 +58,9 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
         if (mounted) setShowInitialSetup(initialSetupComplete !== 'true');
         setServices(srv);
         setIsInitializing(false);
-        void srv.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
+        void srv.resolveExchangeRateUseCase.refreshAll().catch(() => undefined)
+          .then(() => srv.reconvertPendingPurchasesUseCase.execute())
+          .catch(() => undefined);
         void srv.markets.refreshInflationIndex.execute().catch(() => undefined);
       })
       .catch((err) => {
