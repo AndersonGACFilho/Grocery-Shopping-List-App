@@ -431,18 +431,17 @@ export const SettingsScreen: React.FC = () => {
           <View>
             <Text style={styles.resultHeader}>{t('importSuccess', { ns: 'settings' })}</Text>
             <View style={styles.previewBox}>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.purchasesImported} compras adicionadas
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.duplicatesIgnored} compras duplicadas ignoradas
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.productsCreated} novos produtos criados
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.categoriesCreated} novas categorias criadas
-              </Text>
+              {([
+                [importResult.purchasesImported, 'resultPurchases'],
+                [importResult.duplicatesIgnored, 'resultDuplicates'],
+                [importResult.productsCreated, 'resultProducts'],
+                [importResult.categoriesCreated, 'resultCategories'],
+                [importResult.marketsCreated, 'newMarkets'],
+                [importResult.shoppingListsCreated, 'newShoppingLists'],
+                [importResult.priceRecordsImported, 'newPriceRecords'],
+              ] as const).map(([count, key]) => (
+                <Text key={key} style={styles.previewRow}>✓ {count} {t(key, { ns: 'settings' })}</Text>
+              ))}
             </View>
             <AppButton
               title={t('actions.close', { ns: 'common' })}
@@ -465,6 +464,13 @@ export const SettingsScreen: React.FC = () => {
               <Text style={styles.previewRow}>
                 • {importPreview.newCategoriesCount} {t('newCategories', { ns: 'settings' })}
               </Text>
+              {([
+                [importPreview.newMarketsCount, 'newMarkets'],
+                [importPreview.newShoppingListsCount, 'newShoppingLists'],
+                [importPreview.newPriceRecordsCount, 'newPriceRecords'],
+              ] as const).filter(([count]) => count > 0).map(([count, key]) => (
+                <Text key={key} style={styles.previewRow}>• {count} {t(key, { ns: 'settings' })}</Text>
+              ))}
               <Text style={styles.previewRow}>
                 • {t('period', { ns: 'settings' })}:{' '}
                 {formatDateDisplay(importPreview.dateRange.earliestDate)} →{' '}

@@ -236,20 +236,27 @@ export async function createAppServices(
   const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo, purchasePriceCleanup);
   const exportCycleXlsxUseCase = new ExportCycleXlsxUseCase(getCycleDetailsUseCase, xlsxExporter);
 
+  const backupMarketData = {
+    markets: marketRepos.marketRepo,
+    shoppingLists: marketRepos.shoppingListRepo,
+    priceRecords: marketRepos.priceRecordRepo,
+  };
   const exportBackupJsonUseCase = new ExportBackupJsonUseCase(
     jsonExporter,
     categoryRepo,
     productRepo,
     purchaseRepo,
     clock,
-    walletRepo
+    walletRepo,
+    backupMarketData,
   );
   const previewImportUseCase = new PreviewImportUseCase(
     jsonImporter,
     categoryRepo,
     productRepo,
     purchaseRepo,
-    walletRepo
+    walletRepo,
+    backupMarketData,
   );
   const executeImportUseCase = new ExecuteImportUseCase(
     driver,
@@ -259,7 +266,9 @@ export async function createAppServices(
     purchaseRepo,
     cycleRepo,
     walletRepo,
-    clock
+    clock,
+    backupMarketData,
+    marketServices.priceModels,
   );
   const applyRetentionPolicyUseCase = new ApplyRetentionPolicyUseCase(cycleRepo, walletRepo, clock);
 

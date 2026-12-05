@@ -1,5 +1,5 @@
 import { Category, Product, PurchaseWithItems } from '../../core/domain/entities';
-import { BackupData, CURRENT_BACKUP_SCHEMA_VERSION } from '../../core/domain/backup/BackupTypes';
+import { BackupData, BackupMarketData, CURRENT_BACKUP_SCHEMA_VERSION } from '../../core/domain/backup/BackupTypes';
 import { LocalDate } from '../../core/date/LocalDate';
 import { CurrencyCode } from '../../core/money/Money';
 
@@ -17,6 +17,7 @@ export class JsonBackupExporter {
     sourceInstanceId: string,
     today: LocalDate,
     defaultCurrency?: CurrencyCode,
+    marketData: BackupMarketData = {},
   ): JsonExportResult {
     const data: BackupData = {
       schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
@@ -27,6 +28,9 @@ export class JsonBackupExporter {
       categories,
       products,
       purchases,
+      markets: marketData.markets ?? [],
+      shoppingLists: marketData.shoppingLists ?? [],
+      priceRecords: marketData.priceRecords ?? [],
     };
 
     const jsonString = JSON.stringify(data, null, 2);

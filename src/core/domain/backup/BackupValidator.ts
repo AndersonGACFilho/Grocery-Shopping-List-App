@@ -8,6 +8,7 @@ import {
 } from '../../errors/DomainErrors';
 import { isValidUuid } from '../../uuid/uuid';
 import { CURRENCY_METADATA, DEFAULT_CURRENCY, isCurrencyCode } from '../../money/Money';
+import { validateMarketBackupData } from './MarketDataValidator';
 
 /**
  * Validates parsed JSON backup structure, schema version, and required fields.
@@ -68,6 +69,7 @@ export function validateBackupData(data: unknown): BackupData {
   // boundary so the rest of the application can rely on an explicit currency.
   const normalized = {
     ...obj,
+    ...validateMarketBackupData(obj),
     purchases: (obj['purchases'] as Array<Record<string, unknown>>).map((purchase) => {
       const originalCurrency = purchase.originalCurrency ?? purchase.currencyCode ?? DEFAULT_CURRENCY;
       const cycleCurrency = purchase.cycleCurrency ?? DEFAULT_CURRENCY;

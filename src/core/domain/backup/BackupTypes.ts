@@ -1,7 +1,7 @@
-import { Category, Product, PurchaseWithItems } from '../entities';
+import { Category, Market, PriceRecord, Product, PurchaseWithItems, ShoppingList } from '../entities';
 import { CurrencyCode, MoneyInCents } from '../../money/Money';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 3;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 4;
 
 export interface BackupMetadata {
   readonly schemaVersion: number;
@@ -15,7 +15,14 @@ export interface BackupData extends BackupMetadata {
   readonly categories: ReadonlyArray<Category>;
   readonly products: ReadonlyArray<Product>;
   readonly purchases: ReadonlyArray<PurchaseWithItems>;
+  /** Schema v4+. Absent in older backups, which then carry no market data. */
+  readonly markets?: ReadonlyArray<Market>;
+  readonly shoppingLists?: ReadonlyArray<ShoppingList>;
+  readonly priceRecords?: ReadonlyArray<PriceRecord>;
 }
+
+/** The schema v4 sections: markets, shopping lists and price history. */
+export type BackupMarketData = Pick<BackupData, 'markets' | 'shoppingLists' | 'priceRecords'>;
 
 export interface ImportPreviewSummary {
   readonly totalPurchasesInBackup: number;
@@ -24,6 +31,9 @@ export interface ImportPreviewSummary {
   readonly totalProductsInBackup: number;
   readonly newProductsCount: number;
   readonly newCategoriesCount: number;
+  readonly newMarketsCount: number;
+  readonly newShoppingListsCount: number;
+  readonly newPriceRecordsCount: number;
   readonly dateRange: {
     readonly earliestDate: string | null;
     readonly latestDate: string | null;
@@ -37,5 +47,8 @@ export interface ImportExecutionResult {
   readonly duplicatesIgnored: number;
   readonly productsCreated: number;
   readonly categoriesCreated: number;
+  readonly marketsCreated: number;
+  readonly shoppingListsCreated: number;
+  readonly priceRecordsImported: number;
   readonly affectedCycleIds: ReadonlyArray<string>;
 }

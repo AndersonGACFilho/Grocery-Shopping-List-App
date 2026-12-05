@@ -4,16 +4,48 @@ import {
   PurchaseRepository,
   CycleRepository,
   WalletRepository,
+  MarketRepository,
+  ShoppingListRepository,
+  PriceRecordRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { DatabaseDriver } from '../../../infrastructure/database/driver/DatabaseDriver';
 import { JsonBackupExporter, JsonExportResult } from '../../../infrastructure/backup/JsonBackupExporter';
 import { JsonBackupImporter } from '../../../infrastructure/backup/JsonBackupImporter';
 import { AppClock } from '../../../core/date/AppClock';
 import { buildImportMergePlan } from '../../../core/domain/backup/ImportMergePlan';
+import { ExistingMarketData, NO_MARKET_DATA } from '../../../core/domain/backup/MarketDataMergePlan';
 import {
+  BackupMarketData,
   ImportPreviewSummary,
   ImportExecutionResult,
 } from '../../../core/domain/backup/BackupTypes';
+
+/** Where the schema v4 sections (markets, lists, price history) live. */
+export interface BackupMarketDataStore {
+  readonly markets: Pick<MarketRepository, 'getAll' | 'save'>;
+  readonly shoppingLists: Pick<ShoppingListRepository, 'getAll' | 'save'>;
+  readonly priceRecords: Pick<PriceRecordRepository, 'getAll' | 'saveMany'>;
+}
+
+async function readMarketData(store: BackupMarketDataStore | undefined): Promise<BackupMarketData> {
+  if (!store) return {};
+  const [markets, shoppingLists, priceRecords] = await Promise.all([
+    store.markets.getAll(),
+    store.shoppingLists.getAll(),
+    store.priceRecords.getAll(),
+  ]);
+  return { markets, shoppingLists, priceRecords };
+}
+
+async function readExistingMarketData(store: BackupMarketDataStore | undefined): Promise<ExistingMarketData> {
+  if (!store) return NO_MARKET_DATA;
+  const data = await readMarketData(store);
+  return {
+    markets: data.markets ?? [],
+    shoppingListIds: new Set((data.shoppingLists ?? []).map((list) => list.id)),
+    priceRecordIds: new Set((data.priceRecords ?? []).map((record) => record.id)),
+  };
+}
 
 export class ExportBackupJsonUseCase {
   constructor(
@@ -23,6 +55,7 @@ export class ExportBackupJsonUseCase {
     private purchaseRepo: PurchaseRepository,
     private clock: AppClock,
     private walletRepo?: WalletRepository,
+    private marketData?: BackupMarketDataStore,
   ) {}
 
   async execute(sourceInstanceId: string = 'app-instance'): Promise<JsonExportResult> {
@@ -30,9 +63,10 @@ export class ExportBackupJsonUseCase {
     const products = await this.productRepo.getAllProducts();
     const purchases = await this.purchaseRepo.getAllPurchases();
     const wallet = await this.walletRepo?.getWallet();
+    const marketData = await readMarketData(this.marketData);
     const today = this.clock.today();
 
-    return this.exporter.exportBackup(categories, products, purchases, sourceInstanceId, today, wallet?.currencyCode);
+    return this.exporter.exportBackup(categories, products, purchases, sourceInstanceId, today, wallet?.currencyCode, marketData);
   }
 }
 
@@ -42,7 +76,8 @@ export class PreviewImportUseCase {
     private categoryRepo: CategoryRepository,
     private productRepo: ProductRepository,
     private purchaseRepo: PurchaseRepository,
-    private walletRepo: WalletRepository
+    private walletRepo: WalletRepository,
+    private marketData?: BackupMarketDataStore,
   ) {}
 
   async execute(jsonString: string): Promise<ImportPreviewSummary> {
@@ -59,7 +94,8 @@ export class PreviewImportUseCase {
       categories,
       products,
       existingUuids,
-      cycleStartDay
+      cycleStartDay,
+      await readExistingMarketData(this.marketData),
     );
 
     return plan.preview;
@@ -75,7 +111,10 @@ export class ExecuteImportUseCase {
     private purchaseRepo: PurchaseRepository,
     private cycleRepo: CycleRepository,
     private walletRepo: WalletRepository,
-    private clock: AppClock
+    private clock: AppClock,
+    private marketData?: BackupMarketDataStore,
+    /** Cached price models are rebuilt after imported prices land. */
+    private priceModels?: { invalidate(): void },
   ) {}
 
   async execute(jsonString: string): Promise<ImportExecutionResult> {
@@ -103,7 +142,8 @@ export class ExecuteImportUseCase {
       categories,
       products,
       existingUuids,
-      wallet.cycleStartDay
+      wallet.cycleStartDay,
+      await readExistingMarketData(this.marketData),
     );
 
     // Execute atomic merge transaction
@@ -145,15 +185,31 @@ export class ExecuteImportUseCase {
         }
       }
 
-      // 5. Insert unique purchases and items
+      // 5. Insert new markets before the purchases that point to them
+      const marketData = this.marketData;
+      if (marketData) {
+        for (const market of plan.marketsToInsert) await marketData.markets.save(market);
+      }
+
+      // 6. Insert unique purchases and items
       await this.purchaseRepo.savePurchasesWithItems(plan.purchasesToInsert);
+
+      // 7. Insert shopping lists and price history
+      if (marketData) {
+        for (const list of plan.shoppingListsToInsert) await marketData.shoppingLists.save(list);
+        await marketData.priceRecords.saveMany(plan.priceRecordsToInsert);
+      }
     });
+    if (this.marketData && plan.priceRecordsToInsert.length > 0) this.priceModels?.invalidate();
 
     return {
       purchasesImported: plan.purchasesToInsert.length,
       duplicatesIgnored: plan.duplicatePurchaseIds.length,
       productsCreated: plan.productsToInsert.length,
       categoriesCreated: plan.categoriesToInsert.length,
+      marketsCreated: this.marketData ? plan.marketsToInsert.length : 0,
+      shoppingListsCreated: this.marketData ? plan.shoppingListsToInsert.length : 0,
+      priceRecordsImported: this.marketData ? plan.priceRecordsToInsert.length : 0,
       affectedCycleIds: plan.affectedCycleIds,
     };
   }
