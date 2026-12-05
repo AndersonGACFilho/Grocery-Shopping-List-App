@@ -104,9 +104,9 @@ describe('offline conversion message end to end', () => {
   };
 
   it.each([
-    ['no network', (async () => { throw new TypeError('Network request failed'); }) as Fetcher, 'conversionUnavailableOffline'],
-    ['timeout', hangingFetcher, 'conversionUnavailableOffline'],
-    ['HTTP 503', (async () => jsonResponse(503, {})) as Fetcher, 'conversionUnavailable'],
+    ['no network', (async () => { throw new TypeError('Network request failed'); }) as Fetcher, 'conversionPendingOffline'],
+    ['timeout', hangingFetcher, 'conversionPendingOffline'],
+    ['HTTP 503', (async () => jsonResponse(503, {})) as Fetcher, 'conversionPending'],
     ['HTTP 404', (async () => jsonResponse(404, {})) as Fetcher, 'conversionUnavailableUnsupportedPair'],
   ])('shows the right history message for %s', async (_label, fetcher, expectedKey) => {
     const resolver = new ResolveExchangeRateUseCase(provider(fetcher, 10), emptyRepository, now);

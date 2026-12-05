@@ -24,6 +24,7 @@ import { SqliteExchangeRateRepository } from '../../infrastructure/database/repo
 import { SqlitePlannedPurchaseRepository } from '../../infrastructure/database/repositories/SqlitePlannedPurchaseRepository';
 import { FrankfurterExchangeRateProvider } from '../../infrastructure/exchange/FrankfurterExchangeRateProvider';
 import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../modules/exchange/application/ExchangeRateUseCases';
+import { ReconvertPendingPurchasesUseCase } from '../../modules/exchange/application/ReconvertPendingPurchasesUseCase';
 import { ExchangeRateRepository } from '../../core/exchange/ExchangeRate';
 
 // Use Cases
@@ -95,6 +96,7 @@ export interface AppServices {
   readonly buildPurchaseProductSectionsUseCase: BuildPurchaseProductSectionsUseCase;
   readonly changePurchaseCurrencyUseCase: ChangePurchaseCurrencyUseCase;
   readonly resolveExchangeRateUseCase: ResolveExchangeRateUseCase;
+  readonly reconvertPendingPurchasesUseCase: ReconvertPendingPurchasesUseCase;
   readonly getCycleHistoryUseCase: GetCycleHistoryUseCase;
   readonly getCycleDetailsUseCase: GetCycleDetailsUseCase;
   readonly deletePurchaseUseCase: DeletePurchaseUseCase;
@@ -129,7 +131,9 @@ export async function createAppServices(
   const purchaseRepo = new SqlitePurchaseRepository(driver);
   const plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
   const exchangeRateRepo = new SqliteExchangeRateRepository(driver);
-  const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
+  const exchangeProvider = new FrankfurterExchangeRateProvider(undefined, () => clock.now());
+  const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(exchangeProvider, exchangeRateRepo, () => clock.now());
+  const reconvertPendingPurchasesUseCase = new ReconvertPendingPurchasesUseCase(purchaseRepo, exchangeProvider, new CurrencyConverter());
 
   // Exporters & Importers
   const xlsxExporter = new XlsxCycleExporter();
@@ -253,6 +257,7 @@ export async function createAppServices(
     buildPurchaseProductSectionsUseCase,
     changePurchaseCurrencyUseCase,
     resolveExchangeRateUseCase,
+    reconvertPendingPurchasesUseCase,
     getCycleHistoryUseCase,
     getCycleDetailsUseCase,
     deletePurchaseUseCase,

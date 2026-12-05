@@ -358,7 +358,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const handleFinalize = async () => {
     try {
       await finalize(services, currentCurrency);
-      void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
+      void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined)
+        .then(() => services.reconvertPendingPurchasesUseCase.execute())
+        .catch(() => undefined);
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);

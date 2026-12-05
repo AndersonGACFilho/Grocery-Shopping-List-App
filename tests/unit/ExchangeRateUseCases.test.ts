@@ -1,5 +1,10 @@
-import { ExchangeUnavailableReason, isRetryableExchangeFailure } from '../../src/core/exchange/ExchangeRate';
-import { ExchangeRateProvider, ExchangeRateRepository, ExchangeRateSnapshot } from '../../src/core/exchange/ExchangeRate';
+import {
+  ExchangeRateProvider,
+  ExchangeRateRepository,
+  ExchangeRateSnapshot,
+  ExchangeUnavailableReason,
+  isRetryableExchangeFailure,
+} from '../../src/core/exchange/ExchangeRate';
 import { CurrencyCode, convertMoney, formatMoney } from '../../src/core/money/Money';
 import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../src/modules/exchange/application/ExchangeRateUseCases';
 import { presentExchangeStatus } from '../../src/modules/exchange/presentation/ExchangeStatusPresenter';
@@ -108,9 +113,9 @@ describe('multi-currency exchange policy', () => {
   });
 
   it('maps unavailable exchange states to presentation keys without UI logic', () => {
-    expect(presentExchangeStatus('unavailable', 'offline')).toBe('conversionUnavailableOffline');
+    expect(presentExchangeStatus('unavailable', 'offline')).toBe('conversionPendingOffline');
     expect(presentExchangeStatus('unavailable', 'unsupported_pair')).toBe('conversionUnavailableUnsupportedPair');
-    expect(presentExchangeStatus('unavailable', 'provider_unavailable')).toBe('conversionUnavailable');
+    expect(presentExchangeStatus('unavailable', 'provider_unavailable')).toBe('conversionPending');
     expect(presentExchangeStatus('converted', null)).toBeNull();
   });
 });
