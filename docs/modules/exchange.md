@@ -28,7 +28,7 @@ Defined in `src/core/exchange/ExchangeRate.ts`:
 1. Same source and target currency → `resolved`, no HTTP call.
 2. Otherwise request the remote quote; on success it is saved to the cache and returned (`source: 'remote'`).
 3. On failure, fall back to the cached quote **only if it was fetched on the current local calendar day**; it is returned with `source: 'cache'`.
-4. Otherwise return `unavailable` with a reason derived from the error. Exchange failures are never thrown to callers.
+4. Otherwise return `unavailable` with the reason of the `ExchangeProviderError` (providers that throw a plain `Error` whose message is a known reason are still honoured; anything else becomes `provider_unavailable`). Exchange failures are never thrown to callers.
 
 ### Conversion arithmetic
 `convertMoney` (in `core/money`) multiplies integer minor units by the decimal rate using `BigInt`, adjusts for each currency's fraction digits and rounds half-up deterministically. Any invalid rate or overflow yields an `unavailable` conversion with reason `invalid_response`.
@@ -36,7 +36,18 @@ Defined in `src/core/exchange/ExchangeRate.ts`:
 ### Remote provider
 `FrankfurterExchangeRateProvider` is the only class that knows HTTP:
 - `GET https://api.frankfurter.app/latest?base=<SRC>&symbols=<TGT,...>` with a 5-second timeout.
-- `404`/`422` → `unsupported_pair`; other non-2xx, network errors or timeout → `provider_unavailable`; malformed body → `invalid_response`.
+- Failures are raised as `ExchangeProviderError` carrying a typed `reason`:
+
+| Situation | Reason | History message key |
+|---|---|---|
+| Request never got an HTTP response (no network, DNS, socket, platform network error) | `offline` | `conversionUnavailableOffline` |
+| Timeout (while connecting or while reading the body) | `offline` | `conversionUnavailableOffline` |
+| HTTP `404` / `422` | `unsupported_pair` | `conversionUnavailableUnsupportedPair` |
+| Any other HTTP error (`5xx`, `429`, ...) | `provider_unavailable` | `conversionUnavailable` |
+| Malformed or non-JSON body, missing rate | `invalid_response` | `conversionUnavailable` |
+
+- Timeouts are reported as `offline` on purpose: on a phone inside a store, a request that cannot complete in 5 seconds is a connectivity problem from the user's point of view, and a separate reason would add a persisted/backup value and a message that says the same thing.
+- The app has no connectivity checker; classification relies only on how the request failed.
 - Rates that are not plain positive decimals are discarded.
 
 ## 4. Public API & Use Cases
@@ -67,6 +78,7 @@ Introduced by migration `005_purchase_exchange_snapshots`:
 - **`purchases`** snapshot columns (owned by `purchases`): `cycle_currency_code`, `original_total_in_minor_units`, `converted_total_in_minor_units`, `exchange_conversion_status`, `exchange_unavailable_reason` and `exchange_rate_*` (rate, currencies, reference date, fetched at, provider, source).
 
 ## 6. Testing
+- Unit: `tests/unit/FrankfurterExchangeRateProvider.test.ts` — failure classification (no network, DNS, socket, timeout, 5xx, 429, 404/422, malformed body, success) and the resulting history message key end to end.
 - Unit: `tests/unit/ExchangeRateUseCases.test.ts` — formatting precision, deterministic conversion, remote/cache policy, stale and previous-day cache rejection, bulk refresh, identical currencies and status presentation.
 - Integration: `tests/integration/FinalizePurchaseExchange.test.ts` — a foreign-currency purchase is persisted even when the exchange is unavailable.
 

@@ -9,6 +9,17 @@ export type ExchangeUnavailableReason =
   | 'invalid_response'
   | 'unknown';
 
+/**
+ * Typed failure raised by exchange-rate providers. The reason is part of the
+ * domain so the resolver never has to infer it from free-form messages.
+ */
+export class ExchangeProviderError extends Error {
+  constructor(readonly reason: ExchangeUnavailableReason) {
+    super(reason);
+    this.name = 'ExchangeProviderError';
+  }
+}
+
 export interface ExchangeRateSnapshot {
   readonly sourceCurrency: CurrencyCode;
   readonly targetCurrency: CurrencyCode;

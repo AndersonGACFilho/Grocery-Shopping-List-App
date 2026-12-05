@@ -1,5 +1,6 @@
 import {
   ExchangeConversion,
+  ExchangeProviderError,
   ExchangeRateProvider,
   ExchangeRateRepository,
   ExchangeResolution,
@@ -14,11 +15,15 @@ function wasFetchedToday(fetchedAt: string, now: Date): boolean {
   return LocalDate.fromDate(fetchedDate).toString() === LocalDate.fromDate(now).toString();
 }
 
+const KNOWN_REASONS: ReadonlySet<string> = new Set<ExchangeUnavailableReason>([
+  'offline', 'provider_unavailable', 'unsupported_pair', 'rate_unavailable', 'invalid_response', 'unknown',
+]);
+
 function reasonFromError(error: unknown): ExchangeUnavailableReason {
-  if (error instanceof Error) {
-    if (error.message === 'unsupported_pair') return 'unsupported_pair';
-    if (error.message === 'invalid_response') return 'invalid_response';
-    if (error.message === 'offline') return 'offline';
+  if (error instanceof ExchangeProviderError) return error.reason;
+  // Legacy providers signal the reason through the error message.
+  if (error instanceof Error && KNOWN_REASONS.has(error.message)) {
+    return error.message as ExchangeUnavailableReason;
   }
   return 'provider_unavailable';
 }
