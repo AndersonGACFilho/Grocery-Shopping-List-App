@@ -1,0 +1,9 @@
+{
+  "verdict": {
+    "cheaper": "~{{percent}}% mais barato",
+    "more_expensive": "~{{percent}}% mais caro",
+    "equivalent": "Preço equivalente",
+    "inconclusive": "Inconclusivo — poucos dados",
+    "not_comparable": "Ainda não dá para comparar"
+  }
+}

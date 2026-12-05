@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createRootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
 import { useUiScale } from '../../../../app/providers/UiScaleProvider';
@@ -22,6 +22,7 @@ import { useCategoriesStore } from '../../../categories/presentation/useCategori
 import { useWalletStore } from '../../../wallet/presentation/useWalletStore';
 import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
+import { AppBadge } from '../../../../shared/components/AppBadge';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
@@ -42,6 +43,8 @@ import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQuickAddButton';
 import { PurchaseQuickAddProductModal, PurchaseQuickAddValues } from '../components/PurchaseQuickAddProductModal';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
+import { PurchaseListSection } from '../../../shoppingLists/presentation/components/PurchaseListSection';
+import { usePurchaseListContext } from '../../../shoppingLists/presentation/hooks/usePurchaseListContext';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
@@ -69,12 +72,20 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     setCurrentCurrency,
     restoredItemCount,
     acknowledgeRestore,
+    session,
   } = usePurchaseDraftStore();
   const showSnackbar = useSnackbarStore((state) => state.show);
 
   const { products, loadProducts, createProduct } = useProductsStore();
   const { categories, loadCategories } = useCategoriesStore();
   const { wallet, currentCycle, summary, loadWallet } = useWalletStore();
+  const listContext = usePurchaseListContext(session.shoppingListId, items.size === 0);
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const productsInCart = useMemo(() => new Set(items.keys()), [items]);
+  const listedProductIds = useMemo(
+    () => (listContext.listInUse ? new Set(listContext.listInUse.items.map((item) => item.productId)) : null),
+    [listContext.listInUse],
+  );
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
@@ -206,6 +217,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   };
 
   useEffect(() => { void loadPurchaseSections(); }, [services, products]);
+  // A list used from another screen fills the planned items.
+  useFocusEffect(useCallback(() => { void loadPurchaseSections(); }, [services]));
+
+  const handleListChanged = () => {
+    void loadPurchaseSections();
+    listContext.reload();
+  };
 
   useEffect(() => {
     const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
@@ -527,6 +545,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text style={[styles.productName, isSelected && styles.productNameSelected]}>
                 {displayName}
               </Text>
+              {isSelected && listedProductIds && !listedProductIds.has(item.id) && (
+                <AppBadge label={t('outsideList', { ns: 'lists' })} variant="warning" />
+              )}
               {showItemCategory && (
                 <Text style={styles.productCategory}>
                   {categoryNameById.get(item.categoryId) ?? ''}
@@ -596,6 +617,17 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     );
   };
 
+  const listHeader = (
+    <PurchaseListSection
+      listInUse={listContext.listInUse}
+      recommendations={listContext.recommendations}
+      productsById={productsById}
+      productsInCart={productsInCart}
+      onAddProduct={(product) => toggleProduct(product)}
+      onChanged={handleListChanged}
+    />
+  );
+
   return (
     <View style={styles.container}>
       <AppHeader
@@ -635,6 +667,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       )}
 
       {sections.length === 0 ? (
+        <View style={styles.emptyState}>
+        <View style={styles.emptyStateHeader}>{listHeader}</View>
         <EmptyStateView
           message={
             products.length === 0
@@ -647,6 +681,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               : undefined
           }
         />
+        </View>
       ) : (
         <View
           ref={listViewportRef}
@@ -660,6 +695,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             }}
             scrollEventThrottle={16}
             sections={sections}
+          ListHeaderComponent={listHeader}
           keyExtractor={(item) => item.product.id}
           renderItem={({ item, index, section }) =>
             renderProductRow(item, section.sectionIndex, index, section.showItemCategory)
@@ -860,6 +896,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  emptyState: {
+    flex: 1,
+  },
+  emptyStateHeader: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+  },
   currencyPicker: {
     marginHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.sm,
@@ -1004,7 +1047,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    columnGap: theme.spacing.xs,
   },
   productNameContainer: {
     flexGrow: 1,

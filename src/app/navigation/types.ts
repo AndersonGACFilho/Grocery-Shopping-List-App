@@ -3,6 +3,8 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 /** Screens stacked inside the Purchase tab. */
 export type PurchaseStackParamList = {
   PurchaseHome: undefined;
+  ShoppingLists: undefined;
+  ShoppingListEditor: { readonly listId: string };
 };
 
 /** Screens stacked inside the Products tab. */
