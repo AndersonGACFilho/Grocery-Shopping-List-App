@@ -56,7 +56,7 @@ async function createLegacyDatabase(version: number): Promise<MemoryDatabaseDriv
 }
 
 describe('incremental SQLite schema upgrades', () => {
-  it.each([1, 2, 3])('preserves historical records when upgrading v%s directly to the current schema', async (legacyVersion) => {
+  it.each([1, 2, 3, 6])('preserves historical records when upgrading v%s directly to the current schema', async (legacyVersion) => {
     const driver = await createLegacyDatabase(legacyVersion);
 
     await runMigrations(driver);
@@ -68,13 +68,38 @@ describe('incremental SQLite schema upgrades', () => {
     const [item] = await driver.query<Record<string, unknown>>('SELECT * FROM purchase_items WHERE id = ?', [LEGACY_IDS.item]);
     const applied = await driver.query<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version ASC');
 
-    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(wallet).toMatchObject({ id: LEGACY_IDS.wallet, default_budget_in_cents: 120000, currency_code: 'BRL' });
     expect(cycle).toMatchObject({ id: LEGACY_IDS.cycle, budget_in_cents: 120000, currency_code: 'BRL' });
     expect(product).toMatchObject({ id: LEGACY_IDS.product, last_price_in_cents: 2490 });
     expect(await driver.query('SELECT * FROM planned_purchase_items')).toEqual([]);
     expect(purchase).toMatchObject({ id: LEGACY_IDS.purchase, total_in_cents: 5000, currency_code: 'BRL' });
     expect(item).toMatchObject({ id: LEGACY_IDS.item, quantity: 2, unit_price_in_cents: 2500, total_in_cents: 5000 });
+    expect(product).toMatchObject({ measure_unit: 'un', package_size: null, ipca_category_id: null });
+    expect(purchase).toMatchObject({ market_id: null, shopping_list_id: null });
+  });
+
+  it('backfills one price record per legacy purchase item, without a market', async () => {
+    const driver = await createLegacyDatabase(6);
+
+    await runMigrations(driver);
+
+    const records = await driver.query<Record<string, unknown>>('SELECT * FROM price_records');
+    expect(records).toEqual([expect.objectContaining({
+      id: LEGACY_IDS.item,
+      product_id: LEGACY_IDS.product,
+      purchase_id: LEGACY_IDS.purchase,
+      market_id: null,
+      source: 'purchase',
+      unit_price_in_minor_units: 2500,
+      normalized_price_in_minor_units: 2500,
+      normalized_unit: 'un',
+      currency_code: 'BRL',
+      recorded_on: '2026-01-11',
+    })]);
+    for (const table of ['markets', 'shopping_lists', 'shopping_list_items', 'cart_items', 'cart_session', 'market_lookup_queue', 'inflation_index', 'ipca_categories', 'market_corrections', 'app_settings']) {
+      expect(await driver.query(`SELECT * FROM ${table}`)).toEqual([]);
+    }
   });
 
   it('initializes an empty database at the current schema', async () => {
@@ -83,6 +108,6 @@ describe('incremental SQLite schema upgrades', () => {
     await runMigrations(driver);
 
     const applied = await driver.query<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version ASC');
-    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(applied.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });
