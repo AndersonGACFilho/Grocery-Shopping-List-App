@@ -5,6 +5,7 @@ import { AppServices, createAppServices } from '../bootstrap/AppContainer';
 import { theme } from '../../shared/theme/theme';
 import i18n from '../i18n/i18n';
 import { InitialWalletSetupScreen } from '../../modules/settings/presentation/screens/InitialWalletSetupScreen';
+import { usePurchaseDraftStore } from '../../modules/purchases/presentation/usePurchaseDraftStore';
 
 interface AppServicesContextValue {
   readonly services: AppServices;
@@ -50,6 +51,9 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
         if (!mounted) return;
         // Initialize default categories on first boot
         await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
+        // The purchase in progress is back before the first screen renders.
+        await usePurchaseDraftStore.getState().restore(srv.cart)
+          .catch((error: unknown) => console.warn('Failed to restore the purchase in progress', error));
         const initialSetupComplete = await AsyncStorage.getItem(INITIAL_SETUP_KEY);
         if (mounted) setShowInitialSetup(initialSetupComplete !== 'true');
         setServices(srv);

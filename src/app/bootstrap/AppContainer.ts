@@ -42,6 +42,7 @@ import {
   DeleteProductUseCase,
   GetProductPriceHistoryUseCase,
 } from '../../modules/products/application/ProductUseCases';
+import { CartServices, createCartServices } from '../../modules/purchases/application/CartUseCases';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
@@ -111,6 +112,8 @@ export interface AppServices {
   readonly afterPurchaseFinalized: MarketServices['afterPurchaseFinalized'];
   readonly markets: MarketServices['markets'];
   readonly shoppingLists: MarketServices['shoppingLists'];
+  /** Persistent cart of the purchase in progress. */
+  readonly cart: CartServices;
 }
 
 /**
@@ -189,6 +192,7 @@ export async function createAppServices(
       listener: marketServices.afterPurchaseFinalized,
     },
   );
+  const cart = createCartServices(marketRepos.cartRepo, productRepo, clock, marketServices.shoppingLists.stopUsingList);
   const getPlannedPurchaseItemsUseCase = new GetPlannedPurchaseItemsUseCase(plannedPurchaseRepo);
   const savePlannedPurchaseItemUseCase = new SavePlannedPurchaseItemUseCase(plannedPurchaseRepo, () => clock.now());
   const removePlannedPurchaseItemUseCase = new RemovePlannedPurchaseItemUseCase(plannedPurchaseRepo);
@@ -283,5 +287,6 @@ export async function createAppServices(
     applyRetentionPolicyUseCase,
     marketRepos,
     ...marketServices,
+    cart,
   };
 }

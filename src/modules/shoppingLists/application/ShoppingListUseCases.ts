@@ -1,5 +1,6 @@
 import { AppClock } from '../../../core/date/AppClock';
 import { PurchaseWithItems, ShoppingList, ShoppingListItem } from '../../../core/domain/entities';
+import { emptyCartSession } from '../../../core/domain/Cart';
 import { FrequentItem, SuggestedList, frequentItems, lastPurchase, suggestLists } from '../../../core/domain/ListSuggestions';
 import {
   CartRepository,
@@ -191,15 +192,7 @@ export class UseListForShoppingUseCase {
         updatedAt: now,
       });
     }
-    await this.cartRepo.saveSession({
-      shoppingListId: list.id,
-      marketId: previous?.marketId ?? null,
-      position: previous?.position ?? null,
-      purchaseDate: previous?.purchaseDate ?? null,
-      currencyCode: previous?.currencyCode ?? null,
-      lookupId: previous?.lookupId ?? null,
-      startedAt: previous?.startedAt ?? now,
-    });
+    await this.cartRepo.saveSession({ ...(previous ?? emptyCartSession(now)), shoppingListId: list.id });
     const shopping = { ...list, status: 'shopping' as const, updatedAt: now };
     await this.listRepo.save(shopping);
     return shopping;
