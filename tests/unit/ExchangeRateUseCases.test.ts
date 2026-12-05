@@ -1,3 +1,4 @@
+import { ExchangeUnavailableReason, isRetryableExchangeFailure } from '../../src/core/exchange/ExchangeRate';
 import { ExchangeRateProvider, ExchangeRateRepository, ExchangeRateSnapshot } from '../../src/core/exchange/ExchangeRate';
 import { CurrencyCode, convertMoney, formatMoney } from '../../src/core/money/Money';
 import { CurrencyConverter, ResolveExchangeRateUseCase } from '../../src/modules/exchange/application/ExchangeRateUseCases';
@@ -111,5 +112,12 @@ describe('multi-currency exchange policy', () => {
     expect(presentExchangeStatus('unavailable', 'unsupported_pair')).toBe('conversionUnavailableUnsupportedPair');
     expect(presentExchangeStatus('unavailable', 'provider_unavailable')).toBe('conversionUnavailable');
     expect(presentExchangeStatus('converted', null)).toBeNull();
+  });
+});
+
+describe('isRetryableExchangeFailure', () => {
+  it('retries every failure except an unsupported currency pair', () => {
+    expect(['offline', 'provider_unavailable', 'rate_unavailable', 'invalid_response', 'unknown', null, undefined].every((reason) => isRetryableExchangeFailure(reason as ExchangeUnavailableReason | null | undefined))).toBe(true);
+    expect(isRetryableExchangeFailure('unsupported_pair')).toBe(false);
   });
 });

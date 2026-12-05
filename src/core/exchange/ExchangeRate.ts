@@ -41,6 +41,22 @@ export interface ExchangeRateProvider {
   getRates?(sourceCurrency: CurrencyCode, targetCurrencies: readonly CurrencyCode[]): Promise<ReadonlyArray<ExchangeRateSnapshot>>;
 }
 
+/**
+ * Quotes for a past date. Providers return the last published quote on or
+ * before that date (a weekend or holiday yields the previous business day),
+ * reported in the snapshot's `referenceDate`.
+ */
+export interface HistoricalExchangeRateProvider {
+  getHistoricalRate(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode, date: string): Promise<ExchangeRateSnapshot>;
+}
+
+const PERMANENT_FAILURES: ReadonlySet<ExchangeUnavailableReason> = new Set<ExchangeUnavailableReason>(['unsupported_pair']);
+
+/** A failed conversion worth trying again later (everything but an unsupported pair). */
+export function isRetryableExchangeFailure(reason: ExchangeUnavailableReason | null | undefined): boolean {
+  return !reason || !PERMANENT_FAILURES.has(reason);
+}
+
 export interface ExchangeRateRepository {
   getLatest(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeRateSnapshot | null>;
   save(snapshot: ExchangeRateSnapshot): Promise<void>;
