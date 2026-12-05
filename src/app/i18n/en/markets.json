@@ -169,7 +169,7 @@
   },
   "settings": {
     "title": "Markets and prices",
-    "radius": "\"Near you\" radius",
+    "radius": "Store recognition radius (GPS)",
     "radiusOption": "{{meters}} m",
     "osm": "Suggest nearby shops (OpenStreetMap)",
     "osmHint": "Sends your approximate position (about 50 m) to OpenStreetMap during a purchase.",
@@ -195,6 +195,27 @@
     "review": "Review suggestions",
     "region": "IPCA region",
     "national": "Brazil",
-    "regionsUnavailable": "Connect to the internet to see the regions."
+    "regionsUnavailable": "Connect to the internet to see the regions.",
+    "comparisonRadius": "Comparison radius",
+    "comparisonRadiusHint": "Markets farther than this appear under 'Other places' and are not recommended.",
+    "comparisonRadiusOption": "{{km}} km",
+    "comparisonRadiusUnlimited": "No limit",
+    "comparisonRadiusCustom": "Custom",
+    "comparisonRadiusCustomLabel": "Radius in km (1 to 200)",
+    "comparisonRadiusInvalid": "Use a whole number from 1 to 200 km.",
+    "comparisonRadiusApply": "Apply"
+  },
+  "proximity": {
+    "elsewhere": "Other places",
+    "elsewhereHint": "Outside the comparison radius: shown for reference, never recommended.",
+    "outsideArea": "Outside the comparison radius ({{distance}} away): its prices are shown but it is never recommended.",
+    "unlimited": "Comparing every market, with no distance limit.",
+    "noReference": "No reference position yet: every market is compared.",
+    "area": {
+      "session": "Comparing markets up to {{radius}} km from where you are.",
+      "home": "Comparing markets up to {{radius}} km from Home.",
+      "recent_purchases": "Comparing markets up to {{radius}} km from where you usually shop."
+    },
+    "bestNearby": "Best nearby price"
   }
 }

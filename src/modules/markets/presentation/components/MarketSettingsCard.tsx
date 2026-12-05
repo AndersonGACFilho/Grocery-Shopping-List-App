@@ -18,6 +18,8 @@ import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarSto
 import { theme } from '../../../../shared/theme/theme';
 import { IpcaCoverage } from '../../application/IpcaMappingUseCases';
 import { HOME_RADIUS_METERS, MarketSettings, NEARBY_RADIUS_OPTIONS, NearbyRadius } from '../../application/MarketSettingsUseCases';
+import { useComparisonAreaStore } from '../useComparisonAreaStore';
+import { ComparisonRadiusSetting } from './ComparisonRadiusSetting';
 
 /** Settings card "Markets and prices". */
 export const MarketSettingsCard: React.FC = () => {
@@ -40,8 +42,12 @@ export const MarketSettingsCard: React.FC = () => {
 
   useFocusEffect(load);
 
+  const invalidateComparisonArea = useComparisonAreaStore((state) => state.invalidate);
+
   const update = async (changes: Partial<MarketSettings>) => {
     await services.markets.updateSettings.execute(changes);
+    // The radius and Home move the comparison area: comparison screens refresh at once (no refit).
+    if (changes.comparisonRadiusKm !== undefined || changes.home !== undefined) invalidateComparisonArea();
     load();
   };
 
@@ -93,6 +99,8 @@ export const MarketSettingsCard: React.FC = () => {
         onChange={(value) => void update({ nearbyRadiusMeters: Number(value) as NearbyRadius })}
         accessibilityLabel={t('settings.radius')}
       />
+
+      <ComparisonRadiusSetting value={settings.comparisonRadiusKm} onChange={(comparisonRadiusKm) => void update({ comparisonRadiusKm })} />
 
       <View style={styles.switchRow}>
         <View style={styles.switchText}>

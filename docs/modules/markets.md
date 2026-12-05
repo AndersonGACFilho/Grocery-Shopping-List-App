@@ -203,6 +203,8 @@ For markets A and B: `Δ = π_A − π_B`. The SE includes the model covariance 
 
 **Honest message:** with about a year of monthly purchases, only differences of ~5–10% are detectable. Differences of 2–3% show as "equivalent" or "inconclusive".
 
+**Only nearby markets are recommended** (see 5.9). The model and every prediction use all markets; only the choice of "best" and "cheapest" is restricted to the comparison area.
+
 ### 5.6 Typing checks (`EntryValidator.ts`)
 
 Deterministic checks against the reference (the model's expected price, or the last price). Nothing is discarded: the user only confirms.
@@ -241,13 +243,53 @@ Deterministic checks against the reference (the model's expected price, or the l
 
 Buying at each store what is cheap there makes every store look cheap (selection bias). During a purchase, "Note a price without buying" offers up to 8 of the user's most bought products without a price at that market this month, packaged ones first. They become `shelf_check` records that link markets together. The Markets screen suggests this when a market is "not comparable yet".
 
-### 5.9 Evidence status of the parameters
+### 5.9 Comparison area: recommend only nearby markets (`core/domain/MarketProximity.ts`)
+
+A market 40 km away can be cheaper, but it is not a useful recommendation for the weekly trip. So recommendations are limited to the markets around the user (in practice, the same city), using **distance, not city names**: there is no city data offline, and a city border says little about how far a trip is.
+
+**The fit is never restricted.** The CPD model, the deflator and κ always use **every market of the currency**. A distant market linked to the nearby ones by shared products still improves the estimates of their levels (more connections, smaller standard errors), and a nearby market may only be comparable *through* a distant one. Restricting the data would throw that information away. The area is applied **after** the model, in the use cases, so changing it never refits anything.
+
+**Reference point**, in this order (`chooseReferencePoint`):
+
+1. the position of the purchase in progress, if it was read less than 3 hours ago;
+2. Home, if set;
+3. the coordinate-wise median of the positions of the purchases of the last 6 months;
+4. none: nothing is filtered and every market is compared.
+
+**Placement of each market** (`placeMarket`):
+
+- within `radius` of the reference point → **nearby**;
+- **without coordinates** → nearby (it was most likely registered locally, by hand);
+- farther than `radius` → **other places**, with its distance;
+- radius "No limit" → every market is nearby (distances are still shown).
+
+**What the area filters** (display and recommendation only):
+
+| Where | Nearby markets | Other places |
+|---|---|---|
+| Item line "Best: market Z ≈ R$ Y · +N markets" (purchase, list editor, product price history) | candidates for best | never best, not counted in +N |
+| List totals per market (list editor) | compared, cheapest marked, "Start shopping at…" | separate "Other places" block with distance and total; no verdict, no start button |
+| Markets screen | price level, "Cheapest", comparison with the cheapest nearby | "Other places" section, sorted by distance, no level |
+| Market detail | "Best price" badges | a note explains it is outside the radius; no "Best price" badge |
+| Product price history | sections per market | sections after an "Other places" header, with distance |
+
+**Setting:** "Comparison radius" in the Markets and prices card: 5 / 15 / 30 km, "No limit", or a custom whole number from 1 to 200 km. The default is 15 km. Stored as `markets.comparisonRadiusKm` (`unlimited` or kilometers); a missing or invalid value reads as 15 km. It is separate from `markets.nearbyRadiusMeters`, which only recognizes the shop the user is in by GPS (4.2). Changing the radius or Home refreshes the comparison screens at once through `useComparisonAreaStore`, without refitting the model.
+
+| Parameter | Value |
+|---|---|
+| Default radius | 15 km |
+| Shortcuts | 5, 15, 30 km, No limit |
+| Custom range | 1–200 km (whole numbers) |
+| Session position considered recent | 3 hours |
+| Purchase positions window | 6 months |
+
+### 5.10 Evidence status of the parameters
 
 - The **outlier rules** (fixed 2.5×/0.4× ratio, MAD × 1.4826 with a floor) were checked against their primary sources during the research.
 - The CPD formulation, the IPCA deflator and κ follow the literature below, but could not be checked against primary sources from the development environment.
 - Every parameter is therefore a documented default in `pricingConfig.ts`, meant to be calibrated with real data.
 
-### 5.10 References
+### 5.11 References
 
 - Rao, D. S. P. (2004). *The Country-Product-Dummy method: a stochastic approach to the computation of purchasing power parities in the ICP.*
 - Diewert, W. E. (2005). *Weighted country product dummy variable regressions and index number formulae.* Review of Income and Wealth.
@@ -267,8 +309,10 @@ Buying at each store what is cheap there makes every store look cheap (selection
 - **Markets:** `GetMarketsUseCase`, `CreateMarketUseCase`, `RenameMarketUseCase`, `DeleteMarketUseCase` (prices and purchases are kept, without market), `SuggestMarketsUseCase`, `ConfirmPurchaseMarketUseCase`, `RejectMarketSuggestionUseCase`, `LearnMarketLocation`.
 - **Lookup queue:** `FindSessionPlacesUseCase`, `ProcessMarketLookupQueueUseCase`, `GetMarketQuestionsUseCase`, `AnswerMarketQuestionUseCase`, `DiscardSessionLookupUseCase`.
 - **Prices:**
-  - `GetProductPriceInsightsUseCase` (last here/anywhere, reference today, best market, last promotion);
-  - `GetMarketLevelsUseCase`, `GetMarketPricesUseCase`, `GetProductMarketPriceHistoryUseCase`;
+  - `GetComparisonAreaUseCase` (reference point and radius, see 5.9);
+  - `GetProductPriceInsightsUseCase` (last here/anywhere, reference today, best nearby market, last promotion);
+  - `GetMarketsOverviewUseCase` (nearby markets with their levels, then other places), `GetMarketPricesUseCase`, `GetProductMarketPriceHistoryUseCase`;
+  - all of them take the comparison area and return "nearby" and "other places" apart; presentation never computes distances;
   - `CheckTripPricesUseCase` (typing and promotion signals for the cart), `GetAnchorItemsUseCase`.
 - **Recording:** `RecordShelfPriceUseCase`, `AnswerPromotionQuestionUseCase`, `ResolveProbablePromotionsUseCase`, `AfterPurchaseFinalizedUseCase`.
 - **IPCA:**
@@ -276,7 +320,7 @@ Buying at each store what is cheap there makes every store look cheap (selection
   - `SuggestIpcaMappingsUseCase`, `IgnoreIpcaSuggestionUseCase`;
   - `GetIpcaNodesUseCase`, `SearchIpcaNodesUseCase`, `SuggestProductIpcaNodeUseCase`;
   - `SetProductIpcaCategoryUseCase`, `SetProductMeasureUseCase`, `SetCategoryIpcaCategoryUseCase`, `GetIpcaCoverageUseCase`.
-- **Settings:** `GetMarketSettingsUseCase`, `UpdateMarketSettingsUseCase` (radius, OSM consent, Home, IPCA region).
+- **Settings:** `GetMarketSettingsUseCase`, `UpdateMarketSettingsUseCase` (GPS recognition radius, comparison radius, OSM consent, Home, IPCA region).
 
 Everything is composed in `createMarketServices()` (`src/app/bootstrap/createMarketServices.ts`) and exposed as `services.markets.*`.
 
@@ -285,16 +329,16 @@ Everything is composed in `createMarketServices()` (`src/app/bootstrap/createMar
 - **Purchase tab:**
   - market chip with the one-tap suggestion, and the market sheet;
   - location explainer;
-  - per-item hints: last price here, reference today, best market, promotion chip and question, typing warnings, shrinkflation;
+  - per-item hints: last price here, reference today, best nearby market, promotion chip and question, typing warnings, shrinkflation;
   - "Note a price without buying";
   - the market question card for queued lookups.
 - **Products tab:** a "Products | Markets" switch.
-  - **Markets list:** price level with interval, distance, last visit, and "not comparable yet" with the anchor-item hint.
-  - **Market detail:** prices with search; "best price", "promotion" and "estimated" badges.
-  - **Product price history** by market.
+  - **Markets list:** which area is compared, then the nearby markets with price level and interval, distance, last visit and "not comparable yet" with the anchor-item hint; then "Other places" by distance.
+  - **Market detail:** prices with search; "best price", "promotion" and "estimated" badges; a note when the market is outside the comparison radius.
+  - **Product price history:** best nearby price, then the prices by market, with "Other places" last.
   - **Product form:** sold by, package content and IPCA node picker.
 - **Settings, "Markets and prices" card:**
-  - nearby radius, OSM consent, Home, location permission status;
+  - GPS recognition radius, comparison radius (5/15/30 km, No limit, custom 1–200 km), OSM consent, Home, location permission status;
   - IPCA status, region, refresh and review of suggestions (`IpcaMappingReviewScreen`).
 
 ## 8. Persistence
@@ -307,7 +351,7 @@ Tables from migration 007: `markets`, `market_corrections`, `price_records`, `in
 
 ## 9. Testing
 
-- **Unit, markets:** `tests/unit/markets/` (`UnitPrice`, `MarketRanker`, `Places`, `Geo`, `PriceRecordFactory`).
+- **Unit, markets:** `tests/unit/markets/` (`UnitPrice`, `MarketRanker`, `MarketProximity`, `Places`, `Geo`, `PriceRecordFactory`). `MarketProximity` covers the order of the reference point, markets without coordinates, "No limit" and the radius setting.
 - **Unit, pricing:** `tests/unit/pricing/` (`Deflator`, `IpcaTreeAndMatcher`, `CpdModel`, `EntryAndPromotion`). Covered cases:
   - the deflator chain and its fallbacks;
   - the IPCA matcher;
@@ -317,4 +361,4 @@ Tables from migration 007: `markets`, `market_corrections`, `price_records`, `in
   - comparison verdicts and bootstrap;
   - typing checks, within-trip centering, the one-sided promotion test, the V filter and F1 recalibration.
 - **Providers (with fixtures):** `tests/unit/inflation/IbgeInflationIndexProvider.test.ts`, `tests/unit/markets/OverpassPlacesProvider.test.ts`.
-- **Integration:** `tests/integration/ShoppingListAndMarketUseCases.test.ts`, `MarketLookupQueue.test.ts`, `FinalizePurchaseWithMarkets.test.ts`, `RefreshInflationIndex.test.ts`, `MarketRepositories.test.ts`.
+- **Integration:** `tests/integration/ShoppingListAndMarketUseCases.test.ts`, `MarketLookupQueue.test.ts`, `FinalizePurchaseWithMarkets.test.ts`, `RefreshInflationIndex.test.ts`, `MarketRepositories.test.ts`. The comparison area case: a market 30 km away and 20% cheaper stays in the fit (cheapest level of all) but is never the best price, the cheapest market or a list total to start shopping at; with "No limit" it becomes the best without refitting.

@@ -54,7 +54,7 @@ Decision record: [ADR 023](../adr/023-shopping-lists-markets-and-price-model.md)
 | `SaveCartAsListUseCase` | Save the cart in progress as a list. |
 | `UseListForShoppingUseCase` / `StopUsingListUseCase` | Attach or detach a list to the purchase in progress. |
 | `GetPurchaseRecommendationsUseCase` | Lists, last purchase and frequent items for the empty cart. |
-| `CompareListAcrossMarketsUseCase` | Σ quantity × predicted price at each market, with the estimated share and the interval. |
+| `CompareListAcrossMarketsUseCase` | Σ quantity × predicted price at each market, with the estimated share and the interval. Takes the comparison area: nearby markets are compared and the cheapest is marked; markets outside the radius come apart as "Other places", with their distance and no verdict (see [Markets § 5.9](markets.md#59-comparison-area-recommend-only-nearby-markets-coredomainmarketproximityts)). |
 
 ## 5. Presentation
 
@@ -71,8 +71,9 @@ Decision record: [ADR 023](../adr/023-shopping-lists-markets-and-price-model.md)
 - **`ShoppingListEditorScreen`:**
   - name, product search with "create product";
   - quantity steppers, swipe to remove with Undo;
-  - per-market totals (`MarketTotalsCard`), ordered and showing the estimated share;
-  - "Start shopping", either directly or at a given market. Starting at a market also sets it on the cart session.
+  - the best nearby price of each item ("Best: market Z ≈ R$ Y · +N markets");
+  - per-market totals (`MarketTotalsCard`) for the nearby markets, ordered and showing the estimated share, then "Other places" with distance and total only;
+  - "Start shopping", either directly or at a given nearby market. Starting at a market also sets it on the cart session.
 
 ## 6. Persistence
 

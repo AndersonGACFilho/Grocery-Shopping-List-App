@@ -16,8 +16,10 @@ import { AppModal } from '../../../../shared/components/AppModal';
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { NameInputModal } from '../../../../shared/components/NameInputModal';
 import { theme } from '../../../../shared/theme/theme';
+import { formatDistance } from '../../../../shared/utils/formatDistance';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
-import { MarketProductPrice } from '../../application/PriceInsightUseCases';
+import { MarketPrices } from '../../application/PriceInsightUseCases';
+import { useComparisonArea } from '../hooks/useComparisonArea';
 
 export const MarketDetailScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['markets', 'common']);
@@ -27,25 +29,28 @@ export const MarketDetailScreen: React.FC = () => {
   const { params } = useRoute<RouteProp<ProductsStackParamList, 'MarketDetail'>>();
   const { products, loadProducts } = useProductsStore();
   const [market, setMarket] = useState<Market | null>(null);
-  const [prices, setPrices] = useState<ReadonlyArray<MarketProductPrice>>([]);
+  const area = useComparisonArea();
+  const [marketPrices, setMarketPrices] = useState<MarketPrices | null>(null);
   const [query, setQuery] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    void Promise.all([services.markets.getMarkets.execute(), services.markets.getMarketPrices.execute(params.marketId, currency)])
-      .then(([markets, marketPrices]) => {
-        if (!active) return;
-        setMarket(markets.find((summary) => summary.market.id === params.marketId)?.market ?? null);
-        setPrices(marketPrices);
-      })
-      .catch(() => undefined);
+    if (area) {
+      void Promise.all([services.markets.getMarkets.execute(), services.markets.getMarketPrices.execute(params.marketId, currency, area)])
+        .then(([markets, loaded]) => {
+          if (!active) return;
+          setMarket(markets.find((summary) => summary.market.id === params.marketId)?.market ?? null);
+          setMarketPrices(loaded);
+        })
+        .catch(() => undefined);
+    }
     if (products.length === 0) void loadProducts(services);
     return () => {
       active = false;
     };
-  }, [currency, loadProducts, params.marketId, products.length, services]));
+  }, [area, currency, loadProducts, params.marketId, products.length, services]));
 
   useEffect(() => {
     if (market) navigation.setOptions({ title: market.name });
@@ -53,7 +58,7 @@ export const MarketDetailScreen: React.FC = () => {
 
   const names = new Map(products.map((product) => [product.id, product.name]));
   const search = query.trim().toLocaleLowerCase();
-  const visible = prices
+  const visible = (marketPrices?.prices ?? [])
     .map((price) => ({ price, name: names.get(price.productId) ?? '' }))
     .filter(({ name }) => name && (!search || name.toLocaleLowerCase().includes(search)))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -83,6 +88,9 @@ export const MarketDetailScreen: React.FC = () => {
               <AppButton title={t('detail.rename')} variant="secondary" size="sm" onPress={() => setIsRenaming(true)} style={styles.action} />
               <AppButton title={t('detail.delete')} variant="ghost" size="sm" onPress={() => setIsDeleting(true)} style={styles.action} />
             </View>
+            {marketPrices && !marketPrices.nearby && marketPrices.distanceMeters !== null && (
+              <Text style={styles.notice}>{t('proximity.outsideArea', { distance: formatDistance(marketPrices.distanceMeters, i18n.language) })}</Text>
+            )}
             <AppInput value={query} onChangeText={setQuery} placeholder={t('detail.searchPlaceholder')} clearable />
           </View>
         )}
@@ -182,6 +190,13 @@ const styles = StyleSheet.create({
   },
   detail: {
     color: theme.colors.textSecondary,
+    ...theme.typography.caption,
+  },
+  notice: {
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.surfaceMuted,
+    color: theme.colors.textPrimary,
     ...theme.typography.caption,
   },
 });

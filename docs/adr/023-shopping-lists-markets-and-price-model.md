@@ -50,6 +50,22 @@ Every observed price becomes a `price_record` (purchase or "note a price without
 
 All parameters live in `src/core/pricing/pricingConfig.ts`. The method, formulas and references are in [docs/modules/markets.md](../modules/markets.md).
 
+### Only nearby markets are recommended; the model uses all of them
+
+A cheaper market in another city is not a useful recommendation, so "best price", "cheapest", list totals with "Start shopping at…" and the market ranking consider only the markets within a **comparison radius** of a reference point. The reference point is the recent position of the purchase in progress, else Home, else the median position of the purchases of the last six months; without any of them nothing is filtered.
+
+- The radius is set by the user: 5 / 15 / 30 km, no limit, or 1–200 km. The default is 15 km.
+- The filter uses distance, not city names: no city data is available offline, and distance is what makes a trip worthwhile.
+- A market without coordinates counts as nearby, because it was most likely registered locally.
+- Markets outside the radius are listed under "Other places" with their distance and are never recommended.
+
+The filter is applied **only to what is shown and recommended**. The CPD fit, the deflator and κ keep every market of the currency, because:
+
+- distant markets linked by shared products tighten the estimates of the nearby ones;
+- a nearby market may only be comparable through a distant one.
+
+Filtering the data would make the estimates worse and would refit the model whenever the user moved. Applying the area after the fit keeps the model stable and makes a change of radius instant.
+
 ### Rejected alternatives
 
 - **Mean and standard deviation per product × market**: one or two samples per pair, and the market is confounded with the month.
@@ -57,6 +73,8 @@ All parameters live in `src/core/pricing/pricingConfig.ts`. The method, formulas
 - **A single constant inflation rate**: errors of ~5 p.p. in six months. Produce moves 20% in a month when the aggregate moves 0.5%.
 - **Automatic market assignment by GPS**: the mini market downstairs is at the same place as home, so a purchase registered at home would be misattributed.
 - **Searching only `shop=supermarket`**: misses convenience stores, greengrocers, butchers and fairs, and still cannot know unnamed places.
+- **Fitting the model only on nearby markets**: fewer links between markets, wider intervals, and a refit at every change of position or radius.
+- **Grouping markets by city name**: needs geocoding (online), and city borders do not reflect travel distance.
 
 ## Consequences
 
@@ -74,6 +92,7 @@ All parameters live in `src/core/pricing/pricingConfig.ts`. The method, formulas
 | List suggestions and frequent items | `core/domain/ListSuggestions.ts` |
 | Unit price normalization and shrinkflation | `core/domain/UnitPrice.ts` |
 | Market ranking | `core/domain/MarketRanker.ts` |
+| Comparison area (reference point, nearby or other places) | `core/domain/MarketProximity.ts`, `GetComparisonAreaUseCase` |
 | Price model pipeline | `core/pricing/*` (`PriceModel`, `Deflator`, `PersonalInflation`, `CpdModel`, `StoreComparison`, `PromotionDetector`, `EntryValidator`) |
 | Cached model per currency | `PriceModelService` |
 | Lists | `modules/shoppingLists/application/ShoppingListUseCases.ts` |

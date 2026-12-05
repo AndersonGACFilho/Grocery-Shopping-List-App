@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Product, ShoppingList } from '../../../../core/domain/entities';
-import { MarketListTotal } from '../../../../core/pricing/StoreComparison';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import { PurchaseStackParamList } from '../../../../app/navigation/types';
@@ -18,12 +17,16 @@ import { findUncategorizedCategory } from '../../../categories/application/Categ
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
 import { matchesPurchaseCatalogSearch } from '../../../purchases/application/PurchaseCatalogSearch';
-import { ShoppingListItemInput } from '../../application/ShoppingListUseCases';
+import { ListTotalsByProximity, ShoppingListItemInput } from '../../application/ShoppingListUseCases';
 import { MarketTotalsCard } from '../components/MarketTotalsCard';
+import { BestMarketLine } from '../../../markets/presentation/components/BestMarketLine';
+import { useComparisonArea } from '../../../markets/presentation/hooks/useComparisonArea';
 import { useMarketNames } from '../../../markets/presentation/hooks/useMarketNames';
+import { useProductPriceInsights } from '../../../markets/presentation/hooks/useProductPriceInsights';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
 
 const MAX_SEARCH_RESULTS = 8;
+const NO_TOTALS: ListTotalsByProximity = { nearby: [], elsewhere: [] };
 
 const itemsOf = (list: ShoppingList): ShoppingListItemInput[] =>
   [...list.items].sort((a, b) => a.position - b.position).map(({ productId, quantity }) => ({ productId, quantity }));
@@ -38,12 +41,13 @@ export const ShoppingListEditorScreen: React.FC = () => {
   const { categories, loadCategories } = useCategoriesStore();
   const startShopping = useStartShoppingWithList();
   const { names: marketNames } = useMarketNames();
+  const area = useComparisonArea();
 
   const [list, setList] = useState<ShoppingList | null>(null);
   const [name, setName] = useState('');
   const [items, setItems] = useState<ShoppingListItemInput[]>([]);
   const [query, setQuery] = useState('');
-  const [totals, setTotals] = useState<ReadonlyArray<MarketListTotal>>([]);
+  const [totals, setTotals] = useState<ListTotalsByProximity>(NO_TOTALS);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
@@ -68,16 +72,19 @@ export const ShoppingListEditorScreen: React.FC = () => {
   useEffect(() => {
     let active = true;
     if (items.length === 0) {
-      setTotals([]);
+      setTotals(NO_TOTALS);
       return undefined;
     }
-    void services.shoppingLists.compareListAcrossMarkets.execute(items, currency)
+    if (!area) return undefined;
+    void services.shoppingLists.compareListAcrossMarkets.execute(items, currency, area)
       .then((result) => active && setTotals(result))
-      .catch(() => active && setTotals([]));
+      .catch(() => active && setTotals(NO_TOTALS));
     return () => {
       active = false;
     };
-  }, [currency, items, services]);
+  }, [area, currency, items, services]);
+
+  const insights = useProductPriceInsights({ productIds: items.map((item) => item.productId), marketId: null, currency });
 
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const inList = useMemo(() => new Set(items.map((item) => item.productId)), [items]);
@@ -173,7 +180,10 @@ export const ShoppingListEditorScreen: React.FC = () => {
           {items.map((item, index) => (
             <SwipeableRow key={item.productId} onRemove={() => remove(index)} removeLabel={t('actions.remove', { ns: 'common' })}>
               <View style={styles.item}>
-                <Text style={styles.itemName}>{productsById.get(item.productId)?.name ?? '—'}</Text>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName}>{productsById.get(item.productId)?.name ?? '—'}</Text>
+                  <BestMarketLine insight={insights.get(item.productId) ?? null} marketNames={marketNames} currency={currency} />
+                </View>
                 <AppQuantityStepper
                   value={item.quantity}
                   minimum={0.001}
@@ -189,7 +199,13 @@ export const ShoppingListEditorScreen: React.FC = () => {
 
       {items.length > 0 && (
         <>
-          <MarketTotalsCard totals={totals} marketNames={marketNames} currency={currency} onStartAt={(marketId) => void startShopping(list.id, marketId)} />
+          <MarketTotalsCard
+            totals={totals}
+            area={area}
+            marketNames={marketNames}
+            currency={currency}
+            onStartAt={(marketId) => void startShopping(list.id, marketId)}
+          />
           <AppButton title={t('startShopping')} onPress={() => void startShopping(list.id)} style={styles.start} />
         </>
       )}
@@ -263,10 +279,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
   },
-  itemName: {
+  itemInfo: {
     flexShrink: 1,
     flexBasis: 140,
     flexGrow: 1,
+    gap: 2,
+  },
+  itemName: {
     color: theme.colors.textPrimary,
     ...theme.typography.bodyMedium,
   },

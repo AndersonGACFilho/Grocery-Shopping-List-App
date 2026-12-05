@@ -38,6 +38,7 @@ import {
   SuggestIpcaMappingsUseCase,
   SuggestProductIpcaNodeUseCase,
 } from '../../modules/markets/application/IpcaMappingUseCases';
+import { GetComparisonAreaUseCase } from '../../modules/markets/application/ComparisonAreaUseCases';
 import { GetIpcaRegionsUseCase, RefreshInflationIndexUseCase } from '../../modules/markets/application/InflationIndexUseCases';
 import {
   AnswerMarketQuestionUseCase,
@@ -60,7 +61,7 @@ import {
 import {
   CheckTripPricesUseCase,
   GetAnchorItemsUseCase,
-  GetMarketLevelsUseCase,
+  GetMarketsOverviewUseCase,
   GetMarketPricesUseCase,
   GetProductMarketPriceHistoryUseCase,
   GetProductPriceInsightsUseCase,
@@ -132,6 +133,7 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
   const inflationProvider = gateways.inflationProvider ?? OFFLINE_INFLATION_INDEX_PROVIDER;
   const placesProvider = gateways.placesProvider ?? OFFLINE_PLACES_PROVIDER;
   const getMarketSettings = new GetMarketSettingsUseCase(repos.settingsRepo);
+  const getMarkets = new GetMarketsUseCase(repos.marketRepo, purchaseRepo);
   const priceModels = new PriceModelService(repos.priceRecordRepo, productRepo, categoryRepo, repos.inflationIndexRepo, getMarketSettings, clock);
   const promotionAnswers = new PromotionAnswerStore(repos.settingsRepo);
   const probablePromotions = new ProbablePromotionStore(repos.settingsRepo);
@@ -155,7 +157,8 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
     markets: {
       getSettings: getMarketSettings,
       updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo, priceModels),
-      getMarkets: new GetMarketsUseCase(repos.marketRepo, purchaseRepo),
+      getMarkets,
+      getComparisonArea: new GetComparisonAreaUseCase(getMarketSettings, purchaseRepo, clock),
       createMarket,
       renameMarket: new RenameMarketUseCase(repos.marketRepo, clock),
       deleteMarket: new DeleteMarketUseCase(driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels),
@@ -169,10 +172,10 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       getMarketQuestions: new GetMarketQuestionsUseCase(repos.marketLookupQueueRepo, purchaseRepo, suggestMarkets),
       answerMarketQuestion: new AnswerMarketQuestionUseCase(repos.marketLookupQueueRepo, createMarket, confirmPurchaseMarket),
       discardSessionLookup: new DiscardSessionLookupUseCase(repos.cartRepo, repos.marketLookupQueueRepo),
-      getProductPriceInsights: new GetProductPriceInsightsUseCase(priceModels, repos.priceRecordRepo, productRepo),
-      getMarketLevels: new GetMarketLevelsUseCase(priceModels),
-      getMarketPrices: new GetMarketPricesUseCase(priceModels, repos.priceRecordRepo, productRepo),
-      getProductMarketPriceHistory: new GetProductMarketPriceHistoryUseCase(repos.priceRecordRepo),
+      getProductPriceInsights: new GetProductPriceInsightsUseCase(priceModels, repos.priceRecordRepo, productRepo, repos.marketRepo),
+      getMarketsOverview: new GetMarketsOverviewUseCase(priceModels, getMarkets),
+      getMarketPrices: new GetMarketPricesUseCase(priceModels, repos.priceRecordRepo, productRepo, repos.marketRepo),
+      getProductMarketPriceHistory: new GetProductMarketPriceHistoryUseCase(repos.priceRecordRepo, repos.marketRepo),
       checkTripPrices: new CheckTripPricesUseCase(priceModels, productRepo, promotionAnswers),
       getAnchorItems: new GetAnchorItemsUseCase(purchaseRepo, repos.priceRecordRepo, productRepo, clock),
       recordShelfPrice: new RecordShelfPriceUseCase(repos.priceRecordRepo, productRepo, repos.marketRepo, priceModels, clock),
@@ -204,7 +207,7 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       useListForShopping: new UseListForShoppingUseCase(repos.shoppingListRepo, plannedPurchaseRepo, repos.cartRepo, clock),
       stopUsingList: new StopUsingListUseCase(repos.shoppingListRepo, repos.cartRepo, clock),
       getRecommendations: new GetPurchaseRecommendationsUseCase(repos.shoppingListRepo, purchaseRepo, plannedPurchaseRepo, repos.cartRepo),
-      compareListAcrossMarkets: new CompareListAcrossMarketsUseCase(priceModels, productRepo),
+      compareListAcrossMarkets: new CompareListAcrossMarketsUseCase(priceModels, productRepo, repos.marketRepo),
     },
   };
 }
