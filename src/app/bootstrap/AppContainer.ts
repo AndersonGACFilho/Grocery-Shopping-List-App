@@ -108,6 +108,7 @@ export interface AppServices {
   // Shopping lists, markets and prices
   readonly marketRepos: MarketRepositories;
   readonly priceModels: MarketServices['priceModels'];
+  readonly afterPurchaseFinalized: MarketServices['afterPurchaseFinalized'];
   readonly markets: MarketServices['markets'];
   readonly shoppingLists: MarketServices['shoppingLists'];
 }
@@ -181,6 +182,12 @@ export async function createAppServices(
     resolveExchangeRateUseCase,
     new CurrencyConverter(),
     plannedPurchaseRepo,
+    {
+      priceRecordRepository: marketRepos.priceRecordRepo,
+      shoppingListRepository: marketRepos.shoppingListRepo,
+      cartRepository: marketRepos.cartRepo,
+      listener: marketServices.afterPurchaseFinalized,
+    },
   );
   const getPlannedPurchaseItemsUseCase = new GetPlannedPurchaseItemsUseCase(plannedPurchaseRepo);
   const savePlannedPurchaseItemUseCase = new SavePlannedPurchaseItemUseCase(plannedPurchaseRepo, () => clock.now());
@@ -201,8 +208,9 @@ export async function createAppServices(
     productRepo,
     categoryRepo
   );
-  const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo);
-  const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo);
+  const purchasePriceCleanup = { priceRecordRepository: marketRepos.priceRecordRepo, invalidator: marketServices.priceModels };
+  const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo, purchasePriceCleanup);
+  const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo, purchasePriceCleanup);
   const exportCycleXlsxUseCase = new ExportCycleXlsxUseCase(getCycleDetailsUseCase, xlsxExporter);
 
   const exportBackupJsonUseCase = new ExportBackupJsonUseCase(

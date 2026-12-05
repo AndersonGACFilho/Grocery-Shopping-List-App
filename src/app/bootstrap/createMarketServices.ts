@@ -40,6 +40,7 @@ import {
   CreateMarketUseCase,
   DeleteMarketUseCase,
   GetMarketsUseCase,
+  LearnMarketLocation,
   RejectMarketSuggestionUseCase,
   RenameMarketUseCase,
   SuggestMarketsUseCase,
@@ -54,6 +55,7 @@ import {
 } from '../../modules/markets/application/PriceInsightUseCases';
 import { PriceModelService } from '../../modules/markets/application/PriceModelService';
 import {
+  AfterPurchaseFinalizedUseCase,
   AnswerPromotionQuestionUseCase,
   RecordShelfPriceUseCase,
   ResolveProbablePromotionsUseCase,
@@ -115,9 +117,16 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
   const probablePromotions = new ProbablePromotionStore(repos.settingsRepo);
   const ignoredIpca = new IgnoredIpcaSuggestionStore(repos.settingsRepo);
   const createList = new CreateShoppingListUseCase(repos.shoppingListRepo, clock);
+  const resolveProbablePromotions = new ResolveProbablePromotionsUseCase(repos.priceRecordRepo, probablePromotions, priceModels, clock);
+  const afterPurchaseFinalized = new AfterPurchaseFinalizedUseCase(
+    resolveProbablePromotions,
+    new LearnMarketLocation(repos.marketRepo, purchaseRepo, clock),
+    priceModels,
+  );
 
   return {
     priceModels,
+    afterPurchaseFinalized,
     markets: {
       getSettings: getMarketSettings,
       updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo),
@@ -136,7 +145,7 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       getAnchorItems: new GetAnchorItemsUseCase(purchaseRepo, repos.priceRecordRepo, productRepo, clock),
       recordShelfPrice: new RecordShelfPriceUseCase(repos.priceRecordRepo, productRepo, repos.marketRepo, priceModels, clock),
       answerPromotionQuestion: new AnswerPromotionQuestionUseCase(repos.priceRecordRepo, promotionAnswers, probablePromotions, priceModels),
-      resolveProbablePromotions: new ResolveProbablePromotionsUseCase(repos.priceRecordRepo, probablePromotions, priceModels, clock),
+      resolveProbablePromotions,
       suggestIpcaMappings: new SuggestIpcaMappingsUseCase(productRepo, categoryRepo, repos.inflationIndexRepo, ignoredIpca),
       suggestProductIpcaNode: new SuggestProductIpcaNodeUseCase(repos.inflationIndexRepo),
       ignoreIpcaSuggestion: new IgnoreIpcaSuggestionUseCase(ignoredIpca),

@@ -12,6 +12,8 @@ import { CurrencyCode, MoneyInMinorUnits } from '../../../core/money/Money';
 import { confirmPromotion } from '../../../core/pricing/PromotionDetector';
 import { PRICING_CONFIG } from '../../../core/pricing/pricingConfig';
 import { generateUuid } from '../../../core/uuid/uuid';
+import { PurchaseFinalizedListener } from '../../purchases/application/FinalizePurchaseUseCase';
+import { LearnMarketLocation } from './MarketUseCases';
 import { PriceModelInvalidator } from './PriceModelService';
 import { ProbablePromotion, ProbablePromotionStore, PromotionAnswerStore } from './PromotionStores';
 
@@ -137,5 +139,33 @@ export class ResolveProbablePromotionsUseCase {
     }
     if (kept.length !== pending.length) await this.probable.replaceAll(kept);
     if (changed) this.invalidator.invalidate();
+  }
+}
+
+/**
+ * Follow-up after a purchase is saved: resolve older probable promotions with
+ * the new prices (V filter), remember the new unanswered ones, learn the
+ * market position and refresh the price model.
+ */
+export class AfterPurchaseFinalizedUseCase implements PurchaseFinalizedListener {
+  constructor(
+    private readonly probablePromotions: ResolveProbablePromotionsUseCase,
+    private readonly learnLocation: LearnMarketLocation,
+    private readonly invalidator: PriceModelInvalidator,
+  ) {}
+
+  async onPurchaseFinalized(event: Parameters<PurchaseFinalizedListener['onPurchaseFinalized']>[0]): Promise<void> {
+    this.invalidator.invalidate();
+    await this.probablePromotions.execute();
+    const marketId = event.purchase.marketId;
+    if (marketId) {
+      await this.probablePromotions.remember(event.priceRecords.flatMap((record) => {
+        const reference = event.probablePromotions.get(record.productId);
+        return reference === undefined || record.promotionFlag !== null
+          ? []
+          : [{ recordId: record.id, productId: record.productId, marketId, recordedOn: record.recordedOn, lowLogPrice: Math.log(record.normalizedPriceInMinorUnits), referenceLogPrice: reference }];
+      }));
+      if (event.purchase.latitude != null) await this.learnLocation.execute(marketId);
+    }
   }
 }

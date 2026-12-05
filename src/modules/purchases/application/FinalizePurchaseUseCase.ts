@@ -4,9 +4,13 @@ import {
   CycleRepository,
   WalletRepository,
   PlannedPurchaseRepository,
+  PriceRecordRepository,
+  ShoppingListRepository,
+  CartRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { DatabaseDriver } from '../../../infrastructure/database/driver/DatabaseDriver';
-import { PurchaseWithItems, PurchaseItem } from '../../../core/domain/entities';
+import { GeoFix, PriceCondition, PriceRecord, PurchaseWithItems, PurchaseItem, Product } from '../../../core/domain/entities';
+import { priceRecordFromPurchaseItem } from '../../../core/domain/PriceRecordFactory';
 import { AppClock } from '../../../core/date/AppClock';
 import { LocalDate } from '../../../core/date/LocalDate';
 import { resolveBillingCycleDates, generateCycleId } from '../../../core/domain/CycleResolver';
@@ -20,6 +24,11 @@ export interface FinalizePurchaseItemDto {
   readonly productId: string;
   readonly quantity: number;
   readonly unitPriceInCents: MoneyInCents;
+  /** Manual promotion flag: null = not informed. */
+  readonly promotionFlag?: boolean | null;
+  readonly priceCondition?: PriceCondition | null;
+  /** Normalized log reference when the price was flagged as a probable promotion and not answered. */
+  readonly probablePromotionReferenceLog?: number | null;
 }
 
 export interface FinalizePurchaseDto {
@@ -28,6 +37,30 @@ export interface FinalizePurchaseDto {
   readonly items: ReadonlyArray<FinalizePurchaseItemDto>;
   readonly sourceInstanceId?: string;
   readonly currencyCode?: CurrencyCode;
+  /** List in use; items outside it are recorded as unplanned. */
+  readonly shoppingListId?: string | null;
+  /** Market confirmed by the user. */
+  readonly marketId?: string | null;
+  /** Position read during the session, kept to learn market positions. */
+  readonly position?: GeoFix | null;
+}
+
+/** Runs after a purchase and its prices are saved (model refresh, market learning...). */
+export interface PurchaseFinalizedListener {
+  onPurchaseFinalized(event: {
+    readonly purchase: PurchaseWithItems;
+    readonly priceRecords: ReadonlyArray<PriceRecord>;
+    /** Product id → normalized log reference of an unanswered probable promotion. */
+    readonly probablePromotions: ReadonlyMap<string, number>;
+  }): Promise<void>;
+}
+
+/** Optional collaborators for lists, prices and the persistent cart. */
+export interface FinalizePurchaseExtensions {
+  readonly priceRecordRepository?: PriceRecordRepository;
+  readonly shoppingListRepository?: ShoppingListRepository;
+  readonly cartRepository?: CartRepository;
+  readonly listener?: PurchaseFinalizedListener;
 }
 
 export class FinalizePurchaseUseCase {
@@ -41,6 +74,7 @@ export class FinalizePurchaseUseCase {
     private readonly resolveExchangeRate?: ResolveExchangeRateUseCase,
     private readonly currencyConverter: CurrencyConverter = new CurrencyConverter(),
     private readonly plannedPurchaseRepository?: PlannedPurchaseRepository,
+    private readonly extensions: FinalizePurchaseExtensions = {},
   ) {}
 
   async execute(dto: FinalizePurchaseDto): Promise<PurchaseWithItems> {
@@ -96,6 +130,11 @@ export class FinalizePurchaseUseCase {
 
     const purchaseId = generateUuid();
     const purchaseItems: PurchaseItem[] = [];
+    const products = new Map<string, Product>();
+    const list = dto.shoppingListId && this.extensions.shoppingListRepository
+      ? await this.extensions.shoppingListRepository.getById(dto.shoppingListId)
+      : null;
+    const listedProducts = list ? new Set(list.items.map((item) => item.productId)) : null;
 
     // Verify products and calculate item totals
     for (const itemDto of dto.items) {
@@ -103,6 +142,7 @@ export class FinalizePurchaseUseCase {
       if (!product) {
         throw new ProductNotFoundError(itemDto.productId);
       }
+      products.set(product.id, product);
 
       const totalInCents = calculateItemTotal(itemDto.quantity, itemDto.unitPriceInCents);
 
@@ -113,6 +153,7 @@ export class FinalizePurchaseUseCase {
         quantity: itemDto.quantity,
         unitPriceInCents: itemDto.unitPriceInCents,
         totalInCents,
+        ...(listedProducts ? { isUnplanned: !listedProducts.has(itemDto.productId) } : {}),
       });
     }
 
@@ -133,9 +174,21 @@ export class FinalizePurchaseUseCase {
       exchangeConversionStatus: (dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) === (cycle.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) ? 'not_required' : 'unavailable',
       exchangeUnavailableReason: (dto.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) === (cycle.currencyCode ?? wallet.currencyCode ?? DEFAULT_CURRENCY) ? null : 'rate_unavailable',
       exchangeRateSnapshot: null,
+      shoppingListId: list?.id ?? null,
+      marketId: dto.marketId ?? null,
+      latitude: dto.position?.latitude ?? null,
+      longitude: dto.position?.longitude ?? null,
       createdAt: now.toISOString(),
       items: purchaseItems,
     };
+
+    const detailsByProduct = new Map(dto.items.map((item) => [item.productId, item]));
+    const priceRecords = purchaseItems
+      .filter((item) => item.unitPriceInCents > 0)
+      .map((item) => priceRecordFromPurchaseItem(purchase, item, products.get(item.productId) ?? null, {
+        promotionFlag: detailsByProduct.get(item.productId)?.promotionFlag ?? null,
+        priceCondition: detailsByProduct.get(item.productId)?.priceCondition ?? null,
+      }));
 
     // Execute atomic transaction
     await this.dbDriver.transaction(async () => {
@@ -159,7 +212,28 @@ export class FinalizePurchaseUseCase {
       if (this.plannedPurchaseRepository) {
         await this.plannedPurchaseRepository.deleteAll();
       }
+      const { priceRecordRepository, shoppingListRepository, cartRepository } = this.extensions;
+      if (priceRecordRepository && priceRecords.length > 0) await priceRecordRepository.saveMany(priceRecords);
+      if (list && shoppingListRepository) {
+        await shoppingListRepository.save({
+          ...list,
+          status: 'completed',
+          timesUsed: list.timesUsed + 1,
+          lastUsedAt: now.toISOString(),
+          updatedAt: now.toISOString(),
+        });
+      }
+      if (cartRepository) await cartRepository.clear();
     });
+
+    if (this.extensions.listener && this.extensions.priceRecordRepository) {
+      const probablePromotions = new Map<string, number>();
+      for (const item of dto.items) {
+        if (item.probablePromotionReferenceLog != null && item.promotionFlag == null) probablePromotions.set(item.productId, item.probablePromotionReferenceLog);
+      }
+      // Follow-ups never undo a saved purchase.
+      await this.extensions.listener.onPurchaseFinalized({ purchase, priceRecords, probablePromotions }).catch(() => undefined);
+    }
 
     // Exchange is best-effort and intentionally happens after the original
     // transaction. A network problem can never prevent the purchase itself.

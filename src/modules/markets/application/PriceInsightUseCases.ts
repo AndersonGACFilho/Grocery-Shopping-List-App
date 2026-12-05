@@ -243,6 +243,8 @@ export interface TripPriceCheck {
   readonly entryWarning: EntryWarning | null;
   /** Expected regular shelf price today (per package, or per kg/L by weight). */
   readonly referenceInMinorUnits: MoneyInMinorUnits | null;
+  /** Log of the expected normalized price (kept for the V filter after finalizing). */
+  readonly referenceLogPrice: number | null;
   /** Ask "Was it on sale?" once. */
   readonly askPromotion: boolean;
 }
@@ -306,6 +308,7 @@ export class CheckTripPricesUseCase {
         centeredLogRelative: signal?.centeredLogRelative ?? null,
         entryWarning,
         referenceInMinorUnits: reference ? shelfPrice(reference, product) : null,
+        referenceLogPrice: reference?.logPrice ?? null,
         askPromotion: signal?.signal === 'probable_promotion' && item.promotionFlag === null,
       }];
     }));
