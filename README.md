@@ -177,3 +177,4 @@ cd android && ./gradlew assembleRelease
 - [History](docs/modules/history.md)
 - [Import / Export](docs/modules/import-export.md)
 - [Settings & Internationalization](docs/modules/settings.md)
+- [Exchange Rates & Currency Conversion](docs/modules/exchange.md)
