@@ -35,7 +35,7 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Product Catalog & Price Tracking**: Suggests latest paid price upon item selection and preserves price history across shopping trips.
 - **Cycle Retention Policy**: Retains the active cycle and 6 previous cycles (up to 7 cycles total) while keeping product catalog prices intact indefinitely.
 - **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with localized monetary values, a Currency column, category subtotals, and itemized details. Different currencies are never silently summed.
-- **Locale and Currency**: Detects the device locale/currency on first run, supports manual override in Ajustes, and preserves each purchase's historical currency.
+- **Locale and Currency**: Detects the device locale/currency on first run, supports manual override in Ajustes, and preserves each purchase's historical currency. Foreign-currency purchases saved offline are converted later with the exchange rate of the purchase date.
 - **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment.
 - **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
 - **Accessible Interface Scale**: Settings offers 100%, 115%, and 130% interface scales, persisted locally and applied consistently to screens, dialogs, and navigation.
@@ -113,6 +113,7 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 | [ADR 019](docs/adr/019-stable-cycle-identity-and-explicit-updates.md) | Stable Cycle Identity and Explicit Updates |
 | [ADR 020](docs/adr/020-keyboard-aware-modal-and-selector-flow.md) | Keyboard-Aware Modal and Selector Flow |
 | [ADR 021](docs/adr/021-responsive-product-presentation-and-overflow.md) | Responsive Product Presentation and Overflow |
+| [ADR 022](docs/adr/022-pending-exchange-reconversion.md) | Pending Exchange Reconversion |
 
 ---
 
