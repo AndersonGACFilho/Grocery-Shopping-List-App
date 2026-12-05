@@ -44,6 +44,10 @@ import {
 } from '../../modules/products/application/ProductUseCases';
 import { CartServices, createCartServices } from '../../modules/purchases/application/CartUseCases';
 import { IbgeInflationIndexProvider } from '../../infrastructure/inflation/IbgeInflationIndexProvider';
+import { OverpassPlacesProvider } from '../../infrastructure/places/OverpassPlacesProvider';
+import { DeviceLocationProvider } from '../../infrastructure/location/DeviceLocationProvider';
+import { LocationProvider } from '../../core/domain/Location';
+import { APP_CONFIG } from '../config/appConfig';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
@@ -115,6 +119,8 @@ export interface AppServices {
   readonly shoppingLists: MarketServices['shoppingLists'];
   /** Persistent cart of the purchase in progress. */
   readonly cart: CartServices;
+  /** Device position for the purchase in progress (no background tracking). */
+  readonly location: LocationProvider;
 }
 
 /**
@@ -144,7 +150,10 @@ export async function createAppServices(
   const marketServices = createMarketServices(
     { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo },
     marketRepos,
-    { inflationProvider: new IbgeInflationIndexProvider() },
+    {
+      inflationProvider: new IbgeInflationIndexProvider(),
+      placesProvider: new OverpassPlacesProvider(APP_CONFIG.userAgent),
+    },
   );
   const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
 
@@ -191,10 +200,14 @@ export async function createAppServices(
       priceRecordRepository: marketRepos.priceRecordRepo,
       shoppingListRepository: marketRepos.shoppingListRepo,
       cartRepository: marketRepos.cartRepo,
+      marketLookupRepository: marketRepos.marketLookupQueueRepo,
       listener: marketServices.afterPurchaseFinalized,
     },
   );
-  const cart = createCartServices(marketRepos.cartRepo, productRepo, clock, marketServices.shoppingLists.stopUsingList);
+  const cart = createCartServices(marketRepos.cartRepo, productRepo, clock, [
+    marketServices.shoppingLists.stopUsingList,
+    marketServices.markets.discardSessionLookup,
+  ]);
   const getPlannedPurchaseItemsUseCase = new GetPlannedPurchaseItemsUseCase(plannedPurchaseRepo);
   const savePlannedPurchaseItemUseCase = new SavePlannedPurchaseItemUseCase(plannedPurchaseRepo, () => clock.now());
   const removePlannedPurchaseItemUseCase = new RemovePlannedPurchaseItemUseCase(plannedPurchaseRepo);
@@ -290,5 +303,6 @@ export async function createAppServices(
     marketRepos,
     ...marketServices,
     cart,
+    location: new DeviceLocationProvider(),
   };
 }

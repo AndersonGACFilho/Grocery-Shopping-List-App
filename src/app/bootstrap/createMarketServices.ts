@@ -14,6 +14,7 @@ import {
   ShoppingListRepository,
 } from '../../core/domain/repositories/RepositoryContracts';
 import { InflationIndexProvider, OFFLINE_INFLATION_INDEX_PROVIDER } from '../../core/pricing/InflationIndexProvider';
+import { OFFLINE_PLACES_PROVIDER, PlacesProvider } from '../../core/domain/Places';
 import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
 import { SqliteCartRepository } from '../../infrastructure/database/repositories/SqliteCartRepository';
 import { SqliteInflationIndexRepository } from '../../infrastructure/database/repositories/SqliteInflationIndexRepository';
@@ -36,6 +37,13 @@ import {
   SuggestProductIpcaNodeUseCase,
 } from '../../modules/markets/application/IpcaMappingUseCases';
 import { GetIpcaRegionsUseCase, RefreshInflationIndexUseCase } from '../../modules/markets/application/InflationIndexUseCases';
+import {
+  AnswerMarketQuestionUseCase,
+  DiscardSessionLookupUseCase,
+  FindSessionPlacesUseCase,
+  GetMarketQuestionsUseCase,
+  ProcessMarketLookupQueueUseCase,
+} from '../../modules/markets/application/MarketLookupUseCases';
 import { GetMarketSettingsUseCase, UpdateMarketSettingsUseCase } from '../../modules/markets/application/MarketSettingsUseCases';
 import {
   ConfirmPurchaseMarketUseCase,
@@ -105,6 +113,7 @@ export function createMarketRepositories(driver: DatabaseDriver): MarketReposito
 /** Optional online sources; without them the features work offline only. */
 export interface MarketGateways {
   readonly inflationProvider: InflationIndexProvider;
+  readonly placesProvider: PlacesProvider;
 }
 
 interface CoreDependencies {
@@ -119,6 +128,7 @@ interface CoreDependencies {
 export function createMarketServices(core: CoreDependencies, repos: MarketRepositories, gateways: Partial<MarketGateways> = {}) {
   const { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo } = core;
   const inflationProvider = gateways.inflationProvider ?? OFFLINE_INFLATION_INDEX_PROVIDER;
+  const placesProvider = gateways.placesProvider ?? OFFLINE_PLACES_PROVIDER;
   const getMarketSettings = new GetMarketSettingsUseCase(repos.settingsRepo);
   const priceModels = new PriceModelService(repos.priceRecordRepo, productRepo, categoryRepo, repos.inflationIndexRepo, getMarketSettings, clock);
   const promotionAnswers = new PromotionAnswerStore(repos.settingsRepo);
@@ -126,6 +136,11 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
   const ignoredIpca = new IgnoredIpcaSuggestionStore(repos.settingsRepo);
   const createList = new CreateShoppingListUseCase(repos.shoppingListRepo, clock);
   const resolveProbablePromotions = new ResolveProbablePromotionsUseCase(repos.priceRecordRepo, probablePromotions, priceModels, clock);
+  const createMarket = new CreateMarketUseCase(repos.marketRepo, clock);
+  const confirmPurchaseMarket = new ConfirmPurchaseMarketUseCase(
+    driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels, clock,
+  );
+  const suggestMarkets = new SuggestMarketsUseCase(repos.marketRepo, purchaseRepo, repos.marketCorrectionRepo, getMarketSettings, clock);
   const afterPurchaseFinalized = new AfterPurchaseFinalizedUseCase(
     resolveProbablePromotions,
     new LearnMarketLocation(repos.marketRepo, purchaseRepo, clock),
@@ -139,12 +154,19 @@ export function createMarketServices(core: CoreDependencies, repos: MarketReposi
       getSettings: getMarketSettings,
       updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo),
       getMarkets: new GetMarketsUseCase(repos.marketRepo, purchaseRepo),
-      createMarket: new CreateMarketUseCase(repos.marketRepo, clock),
+      createMarket,
       renameMarket: new RenameMarketUseCase(repos.marketRepo, clock),
       deleteMarket: new DeleteMarketUseCase(driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels),
-      confirmPurchaseMarket: new ConfirmPurchaseMarketUseCase(driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels, clock),
+      confirmPurchaseMarket,
       rejectMarketSuggestion: new RejectMarketSuggestionUseCase(repos.marketCorrectionRepo, clock),
-      suggestMarkets: new SuggestMarketsUseCase(repos.marketRepo, purchaseRepo, repos.marketCorrectionRepo, getMarketSettings, clock),
+      suggestMarkets,
+      findSessionPlaces: new FindSessionPlacesUseCase(placesProvider, repos.marketLookupQueueRepo, getMarketSettings, clock),
+      processLookupQueue: new ProcessMarketLookupQueueUseCase(
+        placesProvider, repos.marketLookupQueueRepo, purchaseRepo, repos.cartRepo, getMarketSettings, clock,
+      ),
+      getMarketQuestions: new GetMarketQuestionsUseCase(repos.marketLookupQueueRepo, purchaseRepo, suggestMarkets),
+      answerMarketQuestion: new AnswerMarketQuestionUseCase(repos.marketLookupQueueRepo, createMarket, confirmPurchaseMarket),
+      discardSessionLookup: new DiscardSessionLookupUseCase(repos.cartRepo, repos.marketLookupQueueRepo),
       getProductPriceInsights: new GetProductPriceInsightsUseCase(priceModels, repos.priceRecordRepo, productRepo),
       getMarketLevels: new GetMarketLevelsUseCase(priceModels),
       getMarketPrices: new GetMarketPricesUseCase(priceModels, repos.priceRecordRepo, productRepo),

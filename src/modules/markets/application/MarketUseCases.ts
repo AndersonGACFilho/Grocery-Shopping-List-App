@@ -199,6 +199,11 @@ export interface SuggestMarketsDto {
   readonly purchaseDate: string | null;
   /** OpenStreetMap shops near the position, when available. */
   readonly osmPlaces?: ReadonlyArray<OsmPlace>;
+  /**
+   * The position was read during the purchase itself (a queued lookup), so it
+   * counts even when the purchase date is in the past.
+   */
+  readonly positionCapturedLive?: boolean;
 }
 
 /** Ranks the user's markets, nearby OSM shops and frequent markets. */
@@ -241,7 +246,7 @@ export class SuggestMarketsUseCase {
     return rankMarkets([...own, ...osm], {
       today,
       position: dto.position,
-      isLivePurchase: (dto.purchaseDate ?? today) === today && dto.position !== null,
+      isLivePurchase: dto.position !== null && (dto.positionCapturedLive ?? (dto.purchaseDate ?? today) === today),
       home: settings.home,
       corrections,
       nearbyRadiusMeters: settings.nearbyRadiusMeters,

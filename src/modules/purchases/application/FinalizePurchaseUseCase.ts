@@ -7,6 +7,7 @@ import {
   PriceRecordRepository,
   ShoppingListRepository,
   CartRepository,
+  MarketLookupQueueRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { DatabaseDriver } from '../../../infrastructure/database/driver/DatabaseDriver';
 import { GeoFix, PriceCondition, PriceRecord, PurchaseWithItems, PurchaseItem, Product } from '../../../core/domain/entities';
@@ -43,6 +44,8 @@ export interface FinalizePurchaseDto {
   readonly marketId?: string | null;
   /** Position read during the session, kept to learn market positions. */
   readonly position?: GeoFix | null;
+  /** Shop lookup queued during the session; it now belongs to this purchase. */
+  readonly lookupId?: string | null;
 }
 
 /** Runs after a purchase and its prices are saved (model refresh, market learning...). */
@@ -60,6 +63,7 @@ export interface FinalizePurchaseExtensions {
   readonly priceRecordRepository?: PriceRecordRepository;
   readonly shoppingListRepository?: ShoppingListRepository;
   readonly cartRepository?: CartRepository;
+  readonly marketLookupRepository?: MarketLookupQueueRepository;
   readonly listener?: PurchaseFinalizedListener;
 }
 
@@ -212,7 +216,7 @@ export class FinalizePurchaseUseCase {
       if (this.plannedPurchaseRepository) {
         await this.plannedPurchaseRepository.deleteAll();
       }
-      const { priceRecordRepository, shoppingListRepository, cartRepository } = this.extensions;
+      const { priceRecordRepository, shoppingListRepository, cartRepository, marketLookupRepository } = this.extensions;
       if (priceRecordRepository && priceRecords.length > 0) await priceRecordRepository.saveMany(priceRecords);
       if (list && shoppingListRepository) {
         await shoppingListRepository.save({
@@ -222,6 +226,12 @@ export class FinalizePurchaseUseCase {
           lastUsedAt: now.toISOString(),
           updatedAt: now.toISOString(),
         });
+      }
+      const lookup = dto.lookupId && marketLookupRepository ? await marketLookupRepository.getById(dto.lookupId) : null;
+      if (lookup && marketLookupRepository) {
+        // A market chosen in the store makes the lookup pointless.
+        if (purchase.marketId) await marketLookupRepository.delete(lookup.id);
+        else await marketLookupRepository.save({ ...lookup, purchaseId: purchase.id });
       }
       if (cartRepository) await cartRepository.clear();
     });

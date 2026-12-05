@@ -359,6 +359,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     try {
       await finalize(services, currentCurrency);
       void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined);
+      void services.markets.processLookupQueue.execute().catch(() => undefined);
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);

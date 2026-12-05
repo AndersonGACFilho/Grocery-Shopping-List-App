@@ -14,7 +14,7 @@ export interface RestoredCart {
 
 export type CartItemInput = Omit<CartItem, 'updatedAt'>;
 
-/** Detaches whatever the purchase in progress was attached to (e.g. the list in use). */
+/** Detaches something the purchase in progress was attached to (the list in use, a queued lookup...). */
 export interface CartSessionDetacher {
   execute(): Promise<void>;
 }
@@ -76,10 +76,10 @@ export class UpdateCartSessionUseCase {
 
 /** Discards the purchase in progress: detaches it, then empties the cart and its session. */
 export class ClearCartUseCase {
-  constructor(private readonly cartRepo: CartRepository, private readonly detacher?: CartSessionDetacher) {}
+  constructor(private readonly cartRepo: CartRepository, private readonly detachers: ReadonlyArray<CartSessionDetacher> = []) {}
 
   async execute(): Promise<void> {
-    if (this.detacher) await this.detacher.execute();
+    for (const detacher of this.detachers) await detacher.execute();
     await this.cartRepo.clear();
   }
 }
@@ -97,13 +97,13 @@ export function createCartServices(
   cartRepo: CartRepository,
   productRepo: ProductRepository,
   clock: AppClock,
-  detacher?: CartSessionDetacher,
+  detachers: ReadonlyArray<CartSessionDetacher> = [],
 ): CartServices {
   return {
     restore: new RestoreCartUseCase(cartRepo, productRepo),
     saveItem: new SaveCartItemUseCase(cartRepo, clock),
     removeItem: new RemoveCartItemUseCase(cartRepo),
     updateSession: new UpdateCartSessionUseCase(cartRepo, clock),
-    clear: new ClearCartUseCase(cartRepo, detacher),
+    clear: new ClearCartUseCase(cartRepo, detachers),
   };
 }

@@ -267,6 +267,7 @@ export const usePurchaseDraftStore = create<PurchaseDraftState>((set, get) => {
           shoppingListId: session.shoppingListId,
           marketId: session.marketId,
           position: session.position,
+          lookupId: session.lookupId,
         });
 
         // The finalize use case already emptied the saved cart.

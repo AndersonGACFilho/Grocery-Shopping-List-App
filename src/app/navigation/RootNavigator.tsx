@@ -14,6 +14,7 @@ import { ProductsScreen } from '../../modules/products/presentation/screens/Prod
 import { PurchaseScreen } from '../../modules/purchases/presentation/screens/PurchaseScreen';
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
+import { useMarketLookupQueue } from '../../modules/markets/presentation/hooks/useMarketLookupQueue';
 import { theme } from '../../shared/theme/theme';
 import { createRootTabBarStyle, getRootTabSceneBottomInset } from './tabBarStyle';
 
@@ -67,6 +68,7 @@ export const RootNavigator: React.FC = () => {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const tabBarStyle = createRootTabBarStyle(bottomInset);
   const sceneBottomInset = getRootTabSceneBottomInset(bottomInset);
+  useMarketLookupQueue();
 
   return (
     <Tab.Navigator

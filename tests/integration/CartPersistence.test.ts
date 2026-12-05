@@ -23,7 +23,7 @@ async function setup() {
   const plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
   const repos = createMarketRepositories(driver);
   const services = createMarketServices({ driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo }, repos);
-  const cart = createCartServices(repos.cartRepo, productRepo, clock, services.shoppingLists.stopUsingList);
+  const cart = createCartServices(repos.cartRepo, productRepo, clock, [services.shoppingLists.stopUsingList, services.markets.discardSessionLookup]);
   await categoryRepo.saveCategory({ id: 'cat', name: 'Mercearia', createdAt: now, updatedAt: now });
   const rice: Product = { id: 'rice', name: 'Arroz', categoryId: 'cat', lastPriceInCents: 2490, createdAt: now, updatedAt: now };
   const beans: Product = { id: 'beans', name: 'Feijão', categoryId: 'cat', lastPriceInCents: 890, createdAt: now, updatedAt: now };
