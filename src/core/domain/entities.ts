@@ -243,3 +243,53 @@ export interface PriceRecord {
   readonly recordedOn: string; // YYYY-MM-DD
   readonly createdAt: string;
 }
+
+/** A product in the cart of the purchase in progress (persisted across restarts). */
+export interface CartItem {
+  readonly productId: string;
+  readonly quantity: number;
+  readonly unitPriceInMinorUnits: MoneyInCents;
+  readonly promotionFlag: boolean | null;
+  readonly priceCondition: PriceCondition | null;
+  readonly updatedAt: string;
+}
+
+/** Context of the purchase in progress: list, market and where it happens. */
+export interface CartSession {
+  readonly shoppingListId: string | null;
+  readonly marketId: string | null;
+  readonly position: GeoFix | null;
+  /** Explicit purchase date; null means today. */
+  readonly purchaseDate: string | null;
+  readonly currencyCode: CurrencyCode | null;
+  /** Pending OpenStreetMap lookup for this session, if any. */
+  readonly lookupId: string | null;
+  readonly startedAt: string;
+}
+
+/** A shop found on OpenStreetMap near a position. */
+export interface OsmPlace {
+  /** OSM element, e.g. `node/123` or `way/456`. */
+  readonly osmId: string;
+  readonly name: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  /** The OSM shop/amenity tag value, e.g. `supermarket`, `convenience`. */
+  readonly kind: string;
+}
+
+export type MarketLookupStatus = 'pending' | 'candidates' | 'resolved' | 'expired';
+
+/** A deferred OpenStreetMap name lookup for a position captured offline. */
+export interface MarketLookup {
+  readonly id: string;
+  readonly purchaseId: string | null;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly accuracy: number;
+  readonly status: MarketLookupStatus;
+  readonly candidates: ReadonlyArray<OsmPlace> | null;
+  readonly attempts: number;
+  readonly nextAttemptAt: string;
+  readonly createdAt: string;
+}

@@ -49,6 +49,7 @@ class FakePurchaseRepository implements PurchaseRepository {
   async deletePurchaseItem() {}
   async getProductPriceHistory() { return []; }
   async updateExchangeConversion() {}
+  async updatePurchaseMarket() {}
 }
 
 const driver = (): DatabaseDriver => ({
