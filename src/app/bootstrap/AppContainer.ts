@@ -328,6 +328,8 @@ export async function createAppServices(
       releases: new GitHubReleaseClient(APP_CONFIG.github, APP_CONFIG.userAgent),
       device: createAppUpdateGateway(APP_CONFIG.version),
       files: new RnfsUpdateFileStore(APP_CONFIG.userAgent),
+      settings: marketRepos.settingsRepo,
+      clock,
     }),
   };
 }

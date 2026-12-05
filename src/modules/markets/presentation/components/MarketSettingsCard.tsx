@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { RootTabParamList } from '../../../../app/navigation/types';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppCard } from '../../../../shared/components/AppCard';
 import { AppModal } from '../../../../shared/components/AppModal';
+import { AppSwitchRow } from '../../../../shared/components/AppSwitchRow';
 import { SegmentedControl } from '../../../../shared/components/SegmentedControl';
 import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { theme } from '../../../../shared/theme/theme';
@@ -94,19 +95,12 @@ export const MarketSettingsCard: React.FC = () => {
         accessibilityLabel={t('settings.radius')}
       />
 
-      <View style={styles.switchRow}>
-        <View style={styles.switchText}>
-          <Text style={styles.label}>{t('settings.osm')}</Text>
-          <Text style={styles.hint}>{t('settings.osmHint')}</Text>
-        </View>
-        <Switch
-          value={settings.osmConsent === true}
-          onValueChange={(osmConsent) => void update({ osmConsent })}
-          accessibilityLabel={t('settings.osm')}
-          trackColor={{ false: theme.colors.border, true: theme.colors.primaryLight }}
-          thumbColor={settings.osmConsent ? theme.colors.primary : theme.colors.surface}
-        />
-      </View>
+      <AppSwitchRow
+        label={t('settings.osm')}
+        hint={t('settings.osmHint')}
+        value={settings.osmConsent === true}
+        onValueChange={(osmConsent) => void update({ osmConsent })}
+      />
 
       <Text style={styles.label}>{t('settings.home')}</Text>
       <Text style={styles.hint}>{settings.home ? t('settings.homeSet') : t('settings.homeNotSet')} · {t('settings.homeHint')}</Text>
@@ -173,16 +167,6 @@ const styles = StyleSheet.create({
   hint: {
     color: theme.colors.textSecondary,
     ...theme.typography.caption,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    minHeight: 48,
-  },
-  switchText: {
-    flex: 1,
-    gap: 2,
   },
   actions: {
     flexDirection: 'row',

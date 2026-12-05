@@ -24,6 +24,8 @@ interface AppUpdateState {
    * failure, and never interrupts a download in progress.
    */
   check: (services: AppServices, options?: { readonly background?: boolean }) => Promise<UpdateCheckResult>;
+  /** Shows the result of a check made elsewhere (the automatic daily check). */
+  receive: (services: AppServices, result: UpdateCheckResult, options?: { readonly background?: boolean }) => void;
   install: (services: AppServices, release: AppRelease) => Promise<void>;
 }
 
@@ -52,14 +54,17 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
   },
 
   check: async (services, options = {}) => {
-    const background = options.background === true;
-    if (!background && !isBusy(get().phase)) set({ phase: { kind: 'checking' } });
+    if (options.background !== true && !isBusy(get().phase)) set({ phase: { kind: 'checking' } });
     const result = await services.updates.checkForUpdate.execute();
+    get().receive(services, result, options);
+    return result;
+  },
+
+  receive: (services, result, options = {}) => {
     set({ installedVersion: result.installedVersion });
     if (result.status === 'up_to_date') void services.updates.discardDownloads.execute();
-    const keepCurrent = isBusy(get().phase) || (background && result.status === 'failed');
+    const keepCurrent = isBusy(get().phase) || (options.background === true && result.status === 'failed');
     if (!keepCurrent) set({ phase: phaseOf(result) });
-    return result;
   },
 
   install: async (services, release) => {

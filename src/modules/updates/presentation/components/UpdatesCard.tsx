@@ -8,6 +8,7 @@ import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppCard } from '../../../../shared/components/AppCard';
 import { AppProgressBar } from '../../../../shared/components/AppProgressBar';
+import { AppSwitchRow } from '../../../../shared/components/AppSwitchRow';
 import { theme } from '../../../../shared/theme/theme';
 import { formatClockTime, plainReleaseNotes } from '../releaseNotes';
 import { UpdatePhase, useAppUpdateStore } from '../useAppUpdateStore';
@@ -22,10 +23,17 @@ export const UpdatesCard: React.FC = () => {
   const services = useAppServices();
   const { installedVersion, phase, loadInstalledVersion, check, install } = useAppUpdateStore();
   const [notesExpanded, setNotesExpanded] = useState(false);
+  const [automaticCheck, setAutomaticCheck] = useState<boolean | null>(null);
 
   useFocusEffect(useCallback(() => {
     void loadInstalledVersion(services);
+    void services.updates.getPreferences.execute().then((preferences) => setAutomaticCheck(preferences.automaticCheck)).catch(() => undefined);
   }, [loadInstalledVersion, services]));
+
+  const changeAutomaticCheck = (enabled: boolean) => {
+    setAutomaticCheck(enabled);
+    void services.updates.setAutomaticCheck.execute(enabled).catch(() => setAutomaticCheck(!enabled));
+  };
 
   const release = releaseOf(phase);
   const canInstall = services.updates.canInstallApks && release?.apk !== null;
@@ -120,6 +128,9 @@ export const UpdatesCard: React.FC = () => {
         disabled={phase.kind === 'checking' || phase.kind === 'downloading'}
         style={styles.action}
       />
+      {automaticCheck !== null && (
+        <AppSwitchRow label={t('autoCheck')} hint={t('autoCheckHint')} value={automaticCheck} onValueChange={changeAutomaticCheck} />
+      )}
     </AppCard>
   );
 };
