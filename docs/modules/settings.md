@@ -7,6 +7,14 @@ Manages:
 - Configuring the wallet name, default cycle budget (in integer cents), and cycle turnover day (1 to 31).
 - Prospective cycle change rules.
 - Triggering JSON backup exports and import preview modals.
+- The "Markets and prices" card (`MarketSettingsCard`):
+  - nearby radius (100/150/300 m);
+  - OpenStreetMap suggestions;
+  - Home (set from the current position, or cleared);
+  - location permission status;
+  - IPCA status, region, refresh and review of suggestions.
+
+  See [Markets](markets.md).
 
 ## 2. Internationalization Module
 - **Engine**: `i18next` + `react-i18next`.

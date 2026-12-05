@@ -22,7 +22,7 @@ The core concept of the application is the **billing cycle**. A user may go groc
 - Two-sheet Excel workbook (`.xlsx`)
 - Comprehensive historical record
 
-The application operates **100% offline** with zero backend, zero authentication, and zero cloud dependency.
+The application operates **100% offline** with zero backend, zero authentication, and zero cloud dependency. A few optional public sources enrich it when a connection exists and never block any flow: exchange rates (Frankfurter), IPCA price indexes (IBGE) and, with consent, nearby shop names (OpenStreetMap).
 
 ---
 
@@ -33,10 +33,14 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Real-Time Shopping Checklist**: Live reactive calculation of item totals, purchase totals, and projected remaining cycle balance while walking through the grocery store.
 - **Decimal Quantities**: Full support for weighted and fractional items (e.g., `1.5 kg`, `0.25 kg`).
 - **Product Catalog & Price Tracking**: Suggests latest paid price upon item selection and preserves price history across shopping trips.
+- **Optional Shopping Lists**: Reusable lists recommended while the cart is empty, alongside "repeat purchase" and frequent items. Buying without a list stays the default. A list's items feed the plan, items bought off the list are marked, and every list shows its expected total at each known market.
+- **Persistent Cart**: The purchase in progress (items, prices, list, market) survives app restarts. Items are removed with a swipe and an Undo snackbar.
+- **Markets by Location, Always Confirmed**: Suggests where the purchase is happening from the user's own markets, the GPS and (with consent) OpenStreetMap, but never records a market without a tap. Offline positions are queued and asked about later.
+- **Honest Price Comparison Between Markets**: Prices are normalized per kg/L/unit, deflated by the most specific IPCA subitem (IBGE public API) and compared with a CPD model built for one purchase a month. Results say "cheaper", "equivalent" or "inconclusive" with uncertainty. Promotions, typing mistakes and shrinkflation are flagged, and "note a price without buying" links markets together.
 - **Cycle Retention Policy**: Retains the active cycle and 6 previous cycles (up to 7 cycles total) while keeping product catalog prices intact indefinitely.
 - **Two-Sheet Excel Export**: Generates `.xlsx` workbooks with localized monetary values, a Currency column, category subtotals, and itemized details. Different currencies are never silently summed.
 - **Locale and Currency**: Detects the device locale/currency on first run, supports manual override in Ajustes, and preserves each purchase's historical currency. Foreign-currency purchases saved offline are converted later with the exchange rate of the purchase date.
-- **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment.
+- **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment. Schema v4 also carries markets, shopping lists and the price history.
 - **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
 - **Accessible Interface Scale**: Settings offers 100%, 115%, and 130% interface scales, persisted locally and applied consistently to screens, dialogs, and navigation.
 
@@ -60,14 +64,16 @@ The application operates **100% offline** with zero backend, zero authentication
 ```text
 src/
 ├── app/                  # Application bootstrap, navigation, i18n, providers
-├── core/                 # Pure domain entities, date, money math, uuid, errors
-├── infrastructure/       # SQLite drivers, repositories, backup, spreadsheet
+├── core/                 # Pure domain entities, date, money math, uuid, errors, pricing model
+├── infrastructure/       # SQLite drivers, repositories, backup, spreadsheet, exchange, IBGE, Overpass
 ├── modules/
 │   ├── wallet/           # Wallet budget, billing cycle turnover, dashboard
 │   ├── cycles/           # Billing cycle boundary logic and retention policy
 │   ├── products/         # Product catalog and price history tracking
 │   ├── categories/       # Category management and localized defaults
-│   ├── purchases/        # Shopping trip checklist and atomic finalization
+│   ├── purchases/        # Shopping trip checklist, persistent cart and atomic finalization
+│   ├── shoppingLists/    # Optional shopping lists, recommendations and list totals per market
+│   ├── markets/          # Market suggestion, price records, IPCA deflator and price comparison
 │   ├── history/          # Cycle aggregation hierarchy and Excel reports
 │   ├── importExport/     # JSON backup export and merge importer
 │   └── settings/         # Language switching and user configurations
@@ -114,6 +120,7 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 | [ADR 020](docs/adr/020-keyboard-aware-modal-and-selector-flow.md) | Keyboard-Aware Modal and Selector Flow |
 | [ADR 021](docs/adr/021-responsive-product-presentation-and-overflow.md) | Responsive Product Presentation and Overflow |
 | [ADR 022](docs/adr/022-pending-exchange-reconversion.md) | Pending Exchange Reconversion |
+| [ADR 023](docs/adr/023-shopping-lists-markets-and-price-model.md) | Shopping Lists, Markets and the Price Comparison Model |
 
 ---
 
@@ -179,3 +186,5 @@ cd android && ./gradlew assembleRelease
 - [Import / Export](docs/modules/import-export.md)
 - [Settings & Internationalization](docs/modules/settings.md)
 - [Exchange Rates & Currency Conversion](docs/modules/exchange.md)
+- [Shopping Lists](docs/modules/shopping-lists.md)
+- [Markets & Price Comparison](docs/modules/markets.md)
