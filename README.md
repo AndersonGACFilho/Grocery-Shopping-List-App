@@ -159,8 +159,21 @@ cd android && ./gradlew assembleRelease
 - [Architecture Diagrams](docs/architecture/diagrams.md)
 - [Database Schema & Indexes](docs/database/schema.md)
 - [Database Relationships](docs/database/relationships.md)
+- [Database Migrations](docs/database/migrations.md)
 - [Backup & Merge Specification](docs/import-export/backup-format.md)
 - [Testing Guide](docs/testing/strategy.md)
 - [Development Setup](docs/development/setup.md)
 - [Android Build Guide](docs/development/build.md)
 - [Android / ADB Troubleshooting](docs/development/android-adb-troubleshooting.md)
+- [Android Release Updates](docs/development/android-updates.md)
+
+### Feature Modules
+
+- [Wallet](docs/modules/wallet.md)
+- [Cycles](docs/modules/cycles.md)
+- [Products](docs/modules/products.md)
+- [Categories](docs/modules/categories.md)
+- [Purchases](docs/modules/purchases.md)
+- [History](docs/modules/history.md)
+- [Import / Export](docs/modules/import-export.md)
+- [Settings & Internationalization](docs/modules/settings.md)
