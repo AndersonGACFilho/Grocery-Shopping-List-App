@@ -93,3 +93,14 @@ export type PriceVarianceClass = 'packaged' | 'variable';
 export function priceVarianceClass(measureUnit: MeasureUnit | undefined): PriceVarianceClass {
   return measureUnit === 'kg' || measureUnit === 'l' ? 'variable' : 'packaged';
 }
+
+/** Unit the product's prices are normalized to (its model item key unit). */
+export function normalizedUnitOf(product: Pick<Product, 'measureUnit' | 'packageSize' | 'packageUnit'>): NormalizedUnit {
+  return normalizeUnitPrice(unitPriceInputFor(product, 1)).normalizedUnit;
+}
+
+/** Normalized units in one shelf unit: package content in kg/L, or 1. */
+export function contentFactorOf(product: Pick<Product, 'measureUnit' | 'packageSize' | 'packageUnit'>): number {
+  if ((product.measureUnit ?? 'un') !== 'un') return 1;
+  return packageContent(product.packageSize ?? null, product.packageUnit ?? null)?.amount ?? 1;
+}

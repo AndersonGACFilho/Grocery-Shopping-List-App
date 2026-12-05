@@ -92,3 +92,15 @@ export class InvalidBackupFormatError extends DomainError {
     super(`Invalid backup file format: ${details}`, 'INVALID_BACKUP_FORMAT');
   }
 }
+
+export class MarketNotFoundError extends DomainError {
+  constructor(marketId: string) {
+    super(`Market with ID '${marketId}' was not found.`, 'MARKET_NOT_FOUND');
+  }
+}
+
+export class ShoppingListNotFoundError extends DomainError {
+  constructor(listId: string) {
+    super(`Shopping list with ID '${listId}' was not found.`, 'SHOPPING_LIST_NOT_FOUND');
+  }
+}

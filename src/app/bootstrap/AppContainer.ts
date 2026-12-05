@@ -60,6 +60,7 @@ import {
   ExecuteImportUseCase,
 } from '../../modules/importExport/application/ImportExportUseCases';
 import { ApplyRetentionPolicyUseCase } from '../../modules/cycles/application/ApplyRetentionPolicyUseCase';
+import { MarketRepositories, MarketServices, createMarketRepositories, createMarketServices } from './createMarketServices';
 
 export interface AppServices {
   readonly clock: AppClock;
@@ -104,6 +105,11 @@ export interface AppServices {
   readonly previewImportUseCase: PreviewImportUseCase;
   readonly executeImportUseCase: ExecuteImportUseCase;
   readonly applyRetentionPolicyUseCase: ApplyRetentionPolicyUseCase;
+  // Shopping lists, markets and prices
+  readonly marketRepos: MarketRepositories;
+  readonly priceModels: MarketServices['priceModels'];
+  readonly markets: MarketServices['markets'];
+  readonly shoppingLists: MarketServices['shoppingLists'];
 }
 
 /**
@@ -129,6 +135,11 @@ export async function createAppServices(
   const purchaseRepo = new SqlitePurchaseRepository(driver);
   const plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
   const exchangeRateRepo = new SqliteExchangeRateRepository(driver);
+  const marketRepos = createMarketRepositories(driver);
+  const marketServices = createMarketServices(
+    { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo },
+    marketRepos,
+  );
   const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(new FrankfurterExchangeRateProvider(), exchangeRateRepo, () => clock.now());
 
   // Exporters & Importers
@@ -262,5 +273,7 @@ export async function createAppServices(
     previewImportUseCase,
     executeImportUseCase,
     applyRetentionPolicyUseCase,
+    marketRepos,
+    ...marketServices,
   };
 }

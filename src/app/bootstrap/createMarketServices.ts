@@ -1,0 +1,165 @@
+import { AppClock } from '../../core/date/AppClock';
+import {
+  CartRepository,
+  CategoryRepository,
+  InflationIndexRepository,
+  MarketCorrectionRepository,
+  MarketLookupQueueRepository,
+  MarketRepository,
+  PlannedPurchaseRepository,
+  PriceRecordRepository,
+  ProductRepository,
+  PurchaseRepository,
+  SettingsRepository,
+  ShoppingListRepository,
+} from '../../core/domain/repositories/RepositoryContracts';
+import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
+import { SqliteCartRepository } from '../../infrastructure/database/repositories/SqliteCartRepository';
+import { SqliteInflationIndexRepository } from '../../infrastructure/database/repositories/SqliteInflationIndexRepository';
+import {
+  SqliteMarketCorrectionRepository,
+  SqliteMarketLookupQueueRepository,
+  SqliteMarketRepository,
+  SqlitePriceRecordRepository,
+} from '../../infrastructure/database/repositories/SqliteMarketRepositories';
+import { SqliteSettingsRepository } from '../../infrastructure/database/repositories/SqliteSettingsRepository';
+import { SqliteShoppingListRepository } from '../../infrastructure/database/repositories/SqliteShoppingListRepository';
+import {
+  GetIpcaCoverageUseCase,
+  IgnoreIpcaSuggestionUseCase,
+  IgnoredIpcaSuggestionStore,
+  SearchIpcaNodesUseCase,
+  SetCategoryIpcaCategoryUseCase,
+  SetProductIpcaCategoryUseCase,
+  SuggestIpcaMappingsUseCase,
+  SuggestProductIpcaNodeUseCase,
+} from '../../modules/markets/application/IpcaMappingUseCases';
+import { GetMarketSettingsUseCase, UpdateMarketSettingsUseCase } from '../../modules/markets/application/MarketSettingsUseCases';
+import {
+  ConfirmPurchaseMarketUseCase,
+  CreateMarketUseCase,
+  DeleteMarketUseCase,
+  GetMarketsUseCase,
+  RejectMarketSuggestionUseCase,
+  RenameMarketUseCase,
+  SuggestMarketsUseCase,
+} from '../../modules/markets/application/MarketUseCases';
+import {
+  CheckTripPricesUseCase,
+  GetAnchorItemsUseCase,
+  GetMarketLevelsUseCase,
+  GetMarketPricesUseCase,
+  GetProductMarketPriceHistoryUseCase,
+  GetProductPriceInsightsUseCase,
+} from '../../modules/markets/application/PriceInsightUseCases';
+import { PriceModelService } from '../../modules/markets/application/PriceModelService';
+import {
+  AnswerPromotionQuestionUseCase,
+  RecordShelfPriceUseCase,
+  ResolveProbablePromotionsUseCase,
+} from '../../modules/markets/application/PriceRecordingUseCases';
+import { ProbablePromotionStore, PromotionAnswerStore } from '../../modules/markets/application/PromotionStores';
+import {
+  CompareListAcrossMarketsUseCase,
+  CreateListFromPurchaseUseCase,
+  CreateShoppingListUseCase,
+  DeleteShoppingListUseCase,
+  DuplicateShoppingListUseCase,
+  GetPurchaseRecommendationsUseCase,
+  GetShoppingListUseCase,
+  GetShoppingListsUseCase,
+  SaveCartAsListUseCase,
+  StopUsingListUseCase,
+  UpdateShoppingListUseCase,
+  UseListForShoppingUseCase,
+} from '../../modules/shoppingLists/application/ShoppingListUseCases';
+
+export interface MarketRepositories {
+  readonly marketRepo: MarketRepository;
+  readonly marketCorrectionRepo: MarketCorrectionRepository;
+  readonly priceRecordRepo: PriceRecordRepository;
+  readonly shoppingListRepo: ShoppingListRepository;
+  readonly cartRepo: CartRepository;
+  readonly inflationIndexRepo: InflationIndexRepository;
+  readonly marketLookupQueueRepo: MarketLookupQueueRepository;
+  readonly settingsRepo: SettingsRepository;
+}
+
+export function createMarketRepositories(driver: DatabaseDriver): MarketRepositories {
+  return {
+    marketRepo: new SqliteMarketRepository(driver),
+    marketCorrectionRepo: new SqliteMarketCorrectionRepository(driver),
+    priceRecordRepo: new SqlitePriceRecordRepository(driver),
+    shoppingListRepo: new SqliteShoppingListRepository(driver),
+    cartRepo: new SqliteCartRepository(driver),
+    inflationIndexRepo: new SqliteInflationIndexRepository(driver),
+    marketLookupQueueRepo: new SqliteMarketLookupQueueRepository(driver),
+    settingsRepo: new SqliteSettingsRepository(driver),
+  };
+}
+
+interface CoreDependencies {
+  readonly driver: DatabaseDriver;
+  readonly clock: AppClock;
+  readonly productRepo: ProductRepository;
+  readonly categoryRepo: CategoryRepository;
+  readonly purchaseRepo: PurchaseRepository;
+  readonly plannedPurchaseRepo: PlannedPurchaseRepository;
+}
+
+export function createMarketServices(core: CoreDependencies, repos: MarketRepositories) {
+  const { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo } = core;
+  const getMarketSettings = new GetMarketSettingsUseCase(repos.settingsRepo);
+  const priceModels = new PriceModelService(repos.priceRecordRepo, productRepo, categoryRepo, repos.inflationIndexRepo, getMarketSettings, clock);
+  const promotionAnswers = new PromotionAnswerStore(repos.settingsRepo);
+  const probablePromotions = new ProbablePromotionStore(repos.settingsRepo);
+  const ignoredIpca = new IgnoredIpcaSuggestionStore(repos.settingsRepo);
+  const createList = new CreateShoppingListUseCase(repos.shoppingListRepo, clock);
+
+  return {
+    priceModels,
+    markets: {
+      getSettings: getMarketSettings,
+      updateSettings: new UpdateMarketSettingsUseCase(repos.settingsRepo),
+      getMarkets: new GetMarketsUseCase(repos.marketRepo, purchaseRepo),
+      createMarket: new CreateMarketUseCase(repos.marketRepo, clock),
+      renameMarket: new RenameMarketUseCase(repos.marketRepo, clock),
+      deleteMarket: new DeleteMarketUseCase(driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels),
+      confirmPurchaseMarket: new ConfirmPurchaseMarketUseCase(driver, repos.marketRepo, purchaseRepo, repos.priceRecordRepo, repos.marketCorrectionRepo, priceModels, clock),
+      rejectMarketSuggestion: new RejectMarketSuggestionUseCase(repos.marketCorrectionRepo, clock),
+      suggestMarkets: new SuggestMarketsUseCase(repos.marketRepo, purchaseRepo, repos.marketCorrectionRepo, getMarketSettings, clock),
+      getProductPriceInsights: new GetProductPriceInsightsUseCase(priceModels, repos.priceRecordRepo, productRepo),
+      getMarketLevels: new GetMarketLevelsUseCase(priceModels),
+      getMarketPrices: new GetMarketPricesUseCase(priceModels, repos.priceRecordRepo, productRepo),
+      getProductMarketPriceHistory: new GetProductMarketPriceHistoryUseCase(repos.priceRecordRepo),
+      checkTripPrices: new CheckTripPricesUseCase(priceModels, productRepo, promotionAnswers),
+      getAnchorItems: new GetAnchorItemsUseCase(purchaseRepo, repos.priceRecordRepo, productRepo, clock),
+      recordShelfPrice: new RecordShelfPriceUseCase(repos.priceRecordRepo, productRepo, repos.marketRepo, priceModels, clock),
+      answerPromotionQuestion: new AnswerPromotionQuestionUseCase(repos.priceRecordRepo, promotionAnswers, probablePromotions, priceModels),
+      resolveProbablePromotions: new ResolveProbablePromotionsUseCase(repos.priceRecordRepo, probablePromotions, priceModels, clock),
+      suggestIpcaMappings: new SuggestIpcaMappingsUseCase(productRepo, categoryRepo, repos.inflationIndexRepo, ignoredIpca),
+      suggestProductIpcaNode: new SuggestProductIpcaNodeUseCase(repos.inflationIndexRepo),
+      ignoreIpcaSuggestion: new IgnoreIpcaSuggestionUseCase(ignoredIpca),
+      searchIpcaNodes: new SearchIpcaNodesUseCase(repos.inflationIndexRepo),
+      setProductIpcaCategory: new SetProductIpcaCategoryUseCase(productRepo, priceModels, clock),
+      setCategoryIpcaCategory: new SetCategoryIpcaCategoryUseCase(categoryRepo, priceModels, clock),
+      getIpcaCoverage: new GetIpcaCoverageUseCase(productRepo, categoryRepo, repos.inflationIndexRepo),
+    },
+    shoppingLists: {
+      getLists: new GetShoppingListsUseCase(repos.shoppingListRepo),
+      getList: new GetShoppingListUseCase(repos.shoppingListRepo),
+      createList,
+      updateList: new UpdateShoppingListUseCase(repos.shoppingListRepo, clock),
+      duplicateList: new DuplicateShoppingListUseCase(repos.shoppingListRepo, createList),
+      deleteList: new DeleteShoppingListUseCase(repos.shoppingListRepo, repos.cartRepo),
+      createListFromPurchase: new CreateListFromPurchaseUseCase(purchaseRepo, createList),
+      saveCartAsList: new SaveCartAsListUseCase(repos.cartRepo, createList),
+      useListForShopping: new UseListForShoppingUseCase(repos.shoppingListRepo, plannedPurchaseRepo, repos.cartRepo, clock),
+      stopUsingList: new StopUsingListUseCase(repos.shoppingListRepo, repos.cartRepo, clock),
+      getRecommendations: new GetPurchaseRecommendationsUseCase(repos.shoppingListRepo, purchaseRepo, plannedPurchaseRepo, repos.cartRepo),
+      compareListAcrossMarkets: new CompareListAcrossMarketsUseCase(priceModels, productRepo),
+    },
+  };
+}
+
+export type MarketServices = ReturnType<typeof createMarketServices>;

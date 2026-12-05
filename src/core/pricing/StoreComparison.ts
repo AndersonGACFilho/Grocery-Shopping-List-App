@@ -41,10 +41,12 @@ export function assessDifference(deltaLog: number, standardError: number): Diffe
   return { deltaLog, standardError: se, low, high, verdict, probabilityACheaper };
 }
 
-const notComparable = (marketA: string, marketB: string): MarketComparison => ({
-  marketA, marketB, deltaLog: 0, standardError: Number.POSITIVE_INFINITY, low: Number.NEGATIVE_INFINITY, high: Number.POSITIVE_INFINITY,
+const NOT_COMPARABLE: DifferenceAssessment = {
+  deltaLog: 0, standardError: Number.POSITIVE_INFINITY, low: Number.NEGATIVE_INFINITY, high: Number.POSITIVE_INFINITY,
   verdict: 'not_comparable', probabilityACheaper: 0.5,
-});
+};
+
+const notComparable = (marketA: string, marketB: string): MarketComparison => ({ marketA, marketB, ...NOT_COMPARABLE });
 
 function deflatorVariance(fit: CpdFit, a: string, b: string, deflatorError: DeflatorErrorVariance): number {
   const monthA = fit.marketMeanMonth(a);
@@ -58,6 +60,29 @@ export function compareMarkets(fit: CpdFit, a: string, b: string, deflatorError:
   const deltaLog = (fit.marketLevels.get(a) ?? 0) - (fit.marketLevels.get(b) ?? 0);
   const variance = fit.differenceVariance(a, b) + deflatorVariance(fit, a, b, deflatorError);
   return { marketA: a, marketB: b, ...assessDifference(deltaLog, Math.sqrt(Math.max(0, variance))) };
+}
+
+/**
+ * One product at two markets: predicted log prices with the market level,
+ * deflator and item × market (BLUP posterior σ²/(n+k)) uncertainty.
+ */
+export function compareProductAcrossMarkets(
+  fit: CpdFit,
+  itemKey: string,
+  a: string,
+  b: string,
+  deflatorError: DeflatorErrorVariance,
+): MarketComparison {
+  const predictionA = fit.predict(itemKey, a);
+  const predictionB = fit.predict(itemKey, b);
+  if (!predictionA || !predictionB || !fit.areComparable(a, b)) return notComparable(a, b);
+  const cellVariance = (marketId: string) => {
+    const cell = fit.cell(itemKey, marketId);
+    const sigma = fit.sigma[cell?.varianceClass ?? 'packaged'];
+    return sigma ** 2 / ((cell?.nEff ?? 0) + fit.k);
+  };
+  const variance = fit.differenceVariance(a, b) + deflatorVariance(fit, a, b, deflatorError) + cellVariance(a) + cellVariance(b);
+  return { marketA: a, marketB: b, ...assessDifference(predictionA.logPrice - predictionB.logPrice, Math.sqrt(Math.max(0, variance))) };
 }
 
 export interface ListLine {
@@ -143,13 +168,13 @@ function compareBaskets(
   marketB: string,
   deflatorError: DeflatorErrorVariance,
 ): DifferenceAssessment {
-  if (!fit.areComparable(marketA, marketB)) return { ...notComparable(marketA, marketB) };
+  if (!fit.areComparable(marketA, marketB)) return NOT_COMPARABLE;
   const pairs = linesA
     .map((line, index) => [line, linesB[index] ?? null] as const)
     .filter((pair): pair is readonly [PricedLine, PricedLine] => pair[0] !== null && pair[1] !== null && pair[1].cost > 0);
   const totalA = pairs.reduce((sum, [line]) => sum + line.cost, 0);
   const totalB = pairs.reduce((sum, [, line]) => sum + line.cost, 0);
-  if (pairs.length === 0 || totalA <= 0 || totalB <= 0) return { ...notComparable(marketA, marketB) };
+  if (pairs.length === 0 || totalA <= 0 || totalB <= 0) return NOT_COMPARABLE;
   const deltaLog = Math.log(totalA / totalB);
 
   const config = PRICING_CONFIG.comparison;
