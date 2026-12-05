@@ -25,9 +25,18 @@ export interface BillingCycle {
 export interface Category {
   readonly id: string;
   readonly name: string;
+  /** IPCA classification node used to deflate this category's prices. */
+  readonly ipcaCategoryId?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
+
+/** How a product is sold: by unit, or by weight/volume at the shelf. */
+export type MeasureUnit = 'un' | 'kg' | 'l';
+/** Declared package content unit for products sold by unit. */
+export type PackageUnit = 'g' | 'kg' | 'ml' | 'l';
+/** Unit every price is normalized to before it is compared. */
+export type NormalizedUnit = 'kg' | 'l' | 'un';
 
 export interface Product {
   readonly id: string;
@@ -36,6 +45,12 @@ export interface Product {
   readonly lastPriceInCents?: MoneyInCents | null;
   readonly lastPriceCurrencyCode?: CurrencyCode | null;
   readonly lastPurchaseDate?: string | null; // YYYY-MM-DD
+  /** Absent on legacy rows and backups: treated as 'un'. */
+  readonly measureUnit?: MeasureUnit;
+  readonly packageSize?: number | null;
+  readonly packageUnit?: PackageUnit | null;
+  /** IPCA classification node chosen for this product (usually a subitem). */
+  readonly ipcaCategoryId?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -72,6 +87,12 @@ export interface Purchase {
   readonly exchangeConversionStatus?: ExchangeConversionStatus;
   readonly exchangeUnavailableReason?: ExchangeUnavailableReason | null;
   readonly exchangeRateSnapshot?: ExchangeRateSnapshot | null;
+  /** Shopping list in use when the purchase was made, if any. */
+  readonly shoppingListId?: string | null;
+  /** Market confirmed by the user; never assigned automatically. */
+  readonly marketId?: string | null;
+  readonly latitude?: number | null;
+  readonly longitude?: number | null;
   readonly createdAt: string;
 }
 
@@ -82,6 +103,8 @@ export interface PurchaseItem {
   readonly quantity: number;
   readonly unitPriceInCents: MoneyInCents;
   readonly totalInCents: MoneyInCents;
+  /** True when the item was added outside the shopping list in use. */
+  readonly isUnplanned?: boolean;
 }
 
 export interface PurchaseWithItems extends Purchase {
@@ -137,4 +160,86 @@ export interface CycleSummary {
     readonly currencyCode: CurrencyCode;
     readonly totalInCents: MoneyInCents;
   }>;
+}
+
+export interface GeoPoint {
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
+export interface GeoFix extends GeoPoint {
+  /** Horizontal accuracy radius in meters reported by the device. */
+  readonly accuracyMeters: number;
+  readonly capturedAt: string;
+}
+
+/** A place where the user buys groceries: supermarket, mini market, fair... */
+export interface Market {
+  readonly id: string;
+  readonly name: string;
+  /** Learned as the median of confirmed purchase positions. */
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  /** OpenStreetMap element (e.g. `node/123`) the market was created from. */
+  readonly osmId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** A position where the user rejected a suggested market. */
+export interface MarketCorrection {
+  readonly id: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly rejectedMarketId: string;
+  readonly createdAt: string;
+}
+
+export type ShoppingListStatus = 'draft' | 'shopping' | 'completed';
+
+export interface ShoppingListItem {
+  readonly id: string;
+  readonly listId: string;
+  readonly productId: string;
+  readonly quantity: number;
+  readonly position: number;
+  readonly createdAt: string;
+}
+
+export interface ShoppingList {
+  readonly id: string;
+  readonly name: string;
+  readonly status: ShoppingListStatus;
+  readonly baseListId: string | null;
+  readonly timesUsed: number;
+  readonly lastUsedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly items: ReadonlyArray<ShoppingListItem>;
+}
+
+export type PriceSource = 'purchase' | 'shelf_check';
+/** Prices that only apply under a condition and never become a reference. */
+export type PriceCondition = 'loyalty' | 'multibuy' | 'wholesale';
+
+/** One observed shelf price, normalized for comparison across markets. */
+export interface PriceRecord {
+  readonly id: string;
+  readonly productId: string;
+  readonly marketId: string | null;
+  readonly purchaseId: string | null;
+  readonly source: PriceSource;
+  readonly unitPriceInMinorUnits: MoneyInCents;
+  readonly currencyCode: CurrencyCode;
+  readonly quantity: number;
+  readonly measureUnit: MeasureUnit;
+  readonly packageSize: number | null;
+  readonly packageUnit: PackageUnit | null;
+  readonly normalizedPriceInMinorUnits: MoneyInCents;
+  readonly normalizedUnit: NormalizedUnit;
+  /** null = not informed, true = promotion, false = confirmed regular price. */
+  readonly promotionFlag: boolean | null;
+  readonly priceCondition: PriceCondition | null;
+  readonly recordedOn: string; // YYYY-MM-DD
+  readonly createdAt: string;
 }

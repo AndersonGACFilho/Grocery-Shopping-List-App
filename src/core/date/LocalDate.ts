@@ -163,3 +163,27 @@ export class LocalDate {
     return new LocalDate(newYear, newMonth, clampedDay);
   }
 }
+
+function utcDayNumber(isoDate: string): number {
+  const date = LocalDate.parse(isoDate);
+  return Date.UTC(date.year, date.month - 1, date.day) / 86_400_000;
+}
+
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(utcDayNumber(to) - utcDayNumber(from));
+}
+
+/** Months since year 0 for a YYYY-MM-DD or YYYY-MM string: a linear month axis. */
+export function monthIndex(isoDateOrMonth: string): number {
+  const match = /^(\d{4})-(\d{2})/.exec(isoDateOrMonth);
+  if (!match) throw new Error(`Invalid month: ${isoDateOrMonth}`);
+  return Number(match[1]) * 12 + Number(match[2]) - 1;
+}
+
+/** Inverse of {@link monthIndex}: YYYY-MM. */
+export function monthFromIndex(index: number): string {
+  const year = Math.floor(index / 12);
+  const month = index - year * 12 + 1;
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+}

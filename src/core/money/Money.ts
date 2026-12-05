@@ -96,6 +96,14 @@ export function multiplyMoney(unitPrice: MoneyInMinorUnits, quantity: number): M
   if (quantity <= 0 || unitPrice <= 0) return 0;
   return Math.round(unitPrice * quantity);
 }
+/**
+ * Rescales an amount by an exact ratio (e.g. price per 500 g → price per kg)
+ * with half-up rounding back to integer minor units.
+ */
+export function scaleMoney(amount: MoneyInMinorUnits, numerator: number, denominator: number): MoneyInMinorUnits {
+  if (amount <= 0 || numerator <= 0 || denominator <= 0) return 0;
+  return Math.round((amount * numerator) / denominator);
+}
 export function calculatePercentage(part: MoneyInMinorUnits, total: MoneyInMinorUnits): number {
   if (total <= 0) return 0;
   return Math.round((part / total) * 10000) / 100;
