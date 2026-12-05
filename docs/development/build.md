@@ -46,7 +46,7 @@ Generated APKs and Gradle output are intentionally ignored by Git.
 The compiled APK runs completely offline without requiring internet access, remote backend connections, or cloud authentication.
 
 ## 5. Continuous Integration (GitHub Actions)
-The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It first completes the `lint` job, then installs dependencies, runs Jest, installs the Android SDK/NDK versions used by the project, builds `assembleRelease`, and uploads `app-release.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
+The workflow `.github/workflows/android-apk.yml` runs for every push to `master` (or manually via **workflow_dispatch**). It first completes the `lint` job, then installs dependencies, runs Jest, computes the app version, installs the Android SDK/NDK versions used by the project, builds `assembleRelease` with that version, and uploads `yur-market-v<version>.apk` as an artifact for 14 days. Download it from **Actions → Android APK → Artifacts** in GitHub.
 
 The workflow requires the permanent protected release keystore configured in
 the repository secrets. It never generates a temporary signing key and refuses
@@ -54,11 +54,18 @@ to build a distributable release APK when the secrets are absent. See
 [Android updates without data loss](android-updates.md) for the secret names,
 versioning policy and the `adb install -r` verification procedure.
 
-After the build and tests succeed on `master`, the workflow automatically creates
-a GitHub Release tagged `v<package-version>-build.<run-number>` and attaches the
-signed `app-release.apk`. Re-running the same workflow updates the existing asset
-instead of creating a duplicate release. The job uses only the workflow's
-`GITHUB_TOKEN` with `contents: write` permission.
+The version comes from the Conventional Commits since the last release tag
+(`scripts/release/nextVersion.js`): breaking → major, `feat` → minor,
+`fix`/`perf` → patch, anything else → no release. When a release is due on
+`master`, the workflow creates the tag and GitHub Release `vX.Y.Z` and attaches
+the signed `yur-market-vX.Y.Z.apk`, which the app's updater installs. Re-running
+the workflow uploads the asset again instead of creating a duplicate release.
+A manual run on `master` can force a `patch`, `minor` or `major` bump; manual
+runs on other branches only build the artifact. Running builds are never
+cancelled, so a release is not cut off halfway. The job uses only the workflow's
+`GITHUB_TOKEN` with `contents: write` permission. See
+[Release process](android-updates.md#release-process) and
+[ADR 024](../adr/024-semantic-versioning-and-in-app-updates.md).
 
 For Metro connection errors, missing devices, or port 8081 conflicts, see [Android / ADB Troubleshooting](android-adb-troubleshooting.md).
 

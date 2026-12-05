@@ -22,7 +22,7 @@ The core concept of the application is the **billing cycle**. A user may go groc
 - Two-sheet Excel workbook (`.xlsx`)
 - Comprehensive historical record
 
-The application operates **100% offline** with zero backend, zero authentication, and zero cloud dependency. A few optional public sources enrich it when a connection exists and never block any flow: exchange rates (Frankfurter), IPCA price indexes (IBGE) and, with consent, nearby shop names (OpenStreetMap).
+The application operates **100% offline** with zero backend, zero authentication, and zero cloud dependency. A few optional public sources enrich it when a connection exists and never block any flow: exchange rates (Frankfurter), IPCA price indexes (IBGE), app updates (GitHub Releases) and, with consent, nearby shop names (OpenStreetMap).
 
 ---
 
@@ -43,6 +43,7 @@ The application operates **100% offline** with zero backend, zero authentication
 - **Idempotent Device-to-Device Sync**: JSON backup export and import with RFC4122 UUID duplicate detection and local cycle reassignment. Schema v4 also carries markets, shopping lists and the price history.
 - **Bilingual Interface (`pt-BR` / `en`) with Strict Domain Integrity**: Interface text translates seamlessly while user-created content (product names, category names, notes) is strictly preserved and never auto-translated.
 - **Accessible Interface Scale**: Settings offers 100%, 115%, and 130% interface scales, persisted locally and applied consistently to screens, dialogs, and navigation.
+- **In-App Updates with Semantic Versions**: Settings → Updates checks the latest GitHub Release, shows what's new, downloads the APK with progress, verifies its SHA-256 and opens Android's installer. All data is kept. An optional daily check announces each new version once. Versions (`MAJOR.MINOR.PATCH`) are computed from the commit types, so a fix and a new feature are told apart.
 
 ---
 
@@ -76,7 +77,8 @@ src/
 │   ├── markets/          # Market suggestion, price records, IPCA deflator and price comparison
 │   ├── history/          # Cycle aggregation hierarchy and Excel reports
 │   ├── importExport/     # JSON backup export and merge importer
-│   └── settings/         # Language switching and user configurations
+│   ├── settings/         # Language switching and user configurations
+│   └── updates/          # Update check, APK download and install from GitHub Releases
 └── shared/               # Reusable UI components, design tokens, formatters
 ```
 
@@ -121,6 +123,7 @@ type MoneyInCents = number; // e.g. R$ 24,90 is stored as 2490
 | [ADR 021](docs/adr/021-responsive-product-presentation-and-overflow.md) | Responsive Product Presentation and Overflow |
 | [ADR 022](docs/adr/022-pending-exchange-reconversion.md) | Pending Exchange Reconversion |
 | [ADR 023](docs/adr/023-shopping-lists-markets-and-price-model.md) | Shopping Lists, Markets and the Price Comparison Model |
+| [ADR 024](docs/adr/024-semantic-versioning-and-in-app-updates.md) | Semantic Versioning from Commits and In-App Updates |
 
 ---
 
@@ -156,6 +159,16 @@ cd android && ./gradlew assembleRelease
 # Output: android/app/build/outputs/apk/release/app-release.apk
 ```
 
+### How to publish a release
+
+Releases are published by CI, never by hand:
+
+1. Merge to `master` using Conventional Commits. `feat!:` or a `BREAKING CHANGE:` footer bumps the major version, `feat:` the minor and `fix:`/`perf:` the patch. Other types (`docs:`, `refactor:`, `test:`, `ci:`, `build:`, `chore:`) build an artifact but publish nothing.
+2. The **Android APK** workflow tests, computes `vX.Y.Z` (`scripts/release/nextVersion.js`), builds the signed APK with `versionName X.Y.Z` and `versionCode MAJOR×1000000 + MINOR×1000 + PATCH`, and publishes the GitHub Release `vX.Y.Z` with `yur-market-vX.Y.Z.apk`.
+3. Installed apps offer it in **Settings → Updates**.
+
+To force a bump, run the workflow manually on `master` and pick `patch`, `minor` or `major`. To preview the next version locally, run `git fetch --tags` and then `node scripts/release/nextVersion.js`. See [Android Release Updates](docs/development/android-updates.md#release-process).
+
 ---
 
 ## 9. Complete Documentation Index
@@ -188,3 +201,4 @@ cd android && ./gradlew assembleRelease
 - [Exchange Rates & Currency Conversion](docs/modules/exchange.md)
 - [Shopping Lists](docs/modules/shopping-lists.md)
 - [Markets & Price Comparison](docs/modules/markets.md)
+- [In-App Updates](docs/modules/updates.md)
