@@ -8,6 +8,8 @@ export type NearbyRadius = typeof NEARBY_RADIUS_OPTIONS[number];
 
 /** Radius around the "Home" point inside which no one-tap suggestion is made. */
 export const HOME_RADIUS_METERS = 60;
+/** A coarser reading (a network position far off) is not kept as Home. */
+export const HOME_MAX_ACCURACY_METERS = 150;
 
 export interface MarketSettings {
   /** Only for recognizing the shop the user is in by GPS. */
