@@ -2,7 +2,8 @@ import { GeoFix } from './entities';
 
 export type LocationPermission = 'granted' | 'denied' | 'blocked';
 
-export type LocationFailureReason = 'permission' | 'unavailable' | 'timeout';
+/** `disabled`: the device location is switched off. */
+export type LocationFailureReason = 'permission' | 'disabled' | 'unavailable' | 'timeout';
 
 export class LocationUnavailableError extends Error {
   constructor(readonly reason: LocationFailureReason) {

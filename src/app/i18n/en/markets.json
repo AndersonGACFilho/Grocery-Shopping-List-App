@@ -180,6 +180,10 @@
     "markHome": "Mark current position as Home",
     "clearHome": "Remove Home",
     "homeFailed": "Could not read the location.",
+    "homePermission": "Allow location for Yur Market in the Android settings.",
+    "homeDisabled": "Turn on the Android Location and try again.",
+    "homeTimeout": "Your position was not found in time. Try near a window or with Wi-Fi on.",
+    "openSettings": "Open settings",
     "permission": "Location: {{status}}",
     "permissionStatus": {
       "granted": "allowed",
