@@ -41,6 +41,7 @@
   "bestMarketNext": "{{market}}: {{verdict}}",
   "bestMarketNone": "Not enough prices of these products yet to point to a market.",
   "pricesByMarketHint": "The list total at each market, at today's prices.",
+  "tapMarketToStart": "Tap a market to start shopping there.",
   "priceBreakdown": "{{observed}} actual + {{estimated}} estimated",
   "missingPrices": "no price: {{count}}",
   "cheapest": "Cheapest",

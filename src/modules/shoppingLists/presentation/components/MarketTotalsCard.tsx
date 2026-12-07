@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import ChevronRightIcon from 'react-native-bootstrap-icons/icons/chevron-right';
 import { useTranslation } from 'react-i18next';
 import { ComparisonArea } from '../../../../core/domain/MarketProximity';
 import { CurrencyCode } from '../../../../core/money/Money';
 import { MarketListTotal } from '../../../../core/pricing/StoreComparison';
 import { AppBadge } from '../../../../shared/components/AppBadge';
-import { AppButton } from '../../../../shared/components/AppButton';
 import { AppCard } from '../../../../shared/components/AppCard';
 import { MoneyText } from '../../../../shared/components/MoneyText';
 import { theme } from '../../../../shared/theme/theme';
@@ -43,6 +43,7 @@ export const MarketTotalsCard: React.FC<MarketTotalsCardProps> = ({ totals, area
     <AppCard style={styles.card}>
       <Text style={styles.title}>{t('pricesByMarket')}</Text>
       <Text style={styles.hint}>{t('pricesByMarketHint')}</Text>
+      {totals.nearby.length > 0 && <Text style={styles.hint}>{t('tapMarketToStart')}</Text>}
       {area && <Text style={styles.hint}>{describeComparisonArea(area, t)}</Text>}
       {totals.nearby.length === 0 ? (
         <Text style={styles.hint}>{t('noMarketData')}</Text>
@@ -50,28 +51,30 @@ export const MarketTotalsCard: React.FC<MarketTotalsCardProps> = ({ totals, area
         const name = marketNames.get(total.marketId) ?? '—';
         const verdict = total.versusCheapest ? describeComparison(total.versusCheapest, t) : null;
         return (
-          <View key={total.marketId} style={styles.row}>
-            <View style={styles.rowHeader}>
-              <Text style={styles.market}>{name}</Text>
-              <MoneyText cents={total.totalInMinorUnits} currency={currency} variant="neutral" style={styles.total} />
+          <Pressable
+            key={total.marketId}
+            onPress={() => onStartAt(total.marketId)}
+            accessibilityRole="button"
+            accessibilityLabel={t('startShoppingAt', { market: name })}
+            style={({ pressed }) => [styles.row, styles.pressableRow, pressed && styles.rowPressed]}
+          >
+            <View style={styles.rowContent}>
+              <View style={styles.rowHeader}>
+                <Text style={styles.market}>{name}</Text>
+                <MoneyText cents={total.totalInMinorUnits} currency={currency} variant="neutral" style={styles.total} />
+              </View>
+              {breakdown(total)}
+              <View style={styles.badges}>
+                {verdict ? (
+                  <Text style={[styles.verdict, { color: TONE_COLOR[verdict.tone] }]}>{verdict.label}</Text>
+                ) : (
+                  <AppBadge label={t('cheapest')} variant="success" />
+                )}
+                {total.mostlyEstimated && <AppBadge label={t('mostlyEstimated')} variant="warning" />}
+              </View>
             </View>
-            {breakdown(total)}
-            <View style={styles.badges}>
-              {verdict ? (
-                <Text style={[styles.verdict, { color: TONE_COLOR[verdict.tone] }]}>{verdict.label}</Text>
-              ) : (
-                <AppBadge label={t('cheapest')} variant="success" />
-              )}
-              {total.mostlyEstimated && <AppBadge label={t('mostlyEstimated')} variant="warning" />}
-            </View>
-            <AppButton
-              title={t('startShoppingAt', { market: name })}
-              size="sm"
-              variant="secondary"
-              onPress={() => onStartAt(total.marketId)}
-              style={styles.start}
-            />
-          </View>
+            <ChevronRightIcon width={16} height={16} fill={theme.colors.textSecondary} pointerEvents="none" />
+          </Pressable>
         );
       })}
       {totals.elsewhere.length > 0 && (
@@ -120,9 +123,24 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
   },
+  pressableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    minHeight: 56,
+    paddingBottom: theme.spacing.sm,
+  },
+  rowPressed: {
+    opacity: 0.6,
+  },
+  rowContent: {
+    flex: 1,
+    gap: theme.spacing.xs,
+  },
   rowHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing.sm,
   },
@@ -146,9 +164,5 @@ const styles = StyleSheet.create({
   },
   verdict: {
     ...theme.typography.captionMedium,
-  },
-  start: {
-    alignSelf: 'flex-start',
-    minHeight: 48,
   },
 });
