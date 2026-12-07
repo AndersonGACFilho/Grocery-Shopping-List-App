@@ -208,8 +208,6 @@ export const SettingsScreen: React.FC = () => {
       />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {__DEV__ && <TestDatabaseCard />}
-
         <AppCard>
           <Text style={styles.sectionTitle}>{t('accessibilitySection', { ns: 'settings' })}</Text>
           <Text style={styles.sectionSubtitle}>{t('interfaceScaleHint', { ns: 'settings' })}</Text>
@@ -341,6 +339,8 @@ export const SettingsScreen: React.FC = () => {
             />
           </AppCard>
         )}
+
+        {__DEV__ && <TestDatabaseCard />}
       </ScrollView>
 
       <AppModal

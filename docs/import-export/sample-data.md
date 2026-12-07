@@ -19,7 +19,7 @@ Prices follow a monthly inflation of about 0.4%, a price level per market (whole
 
 ## Test database (debug builds)
 
-The quickest way to use the sample data: in a **debug build** (`./gradlew installDebug` or `npm run android`), **Settings** starts with a **Test database (debug)** card.
+The quickest way to use the sample data: in a **debug build** (`./gradlew installDebug` or `npm run android`), the end of **Settings** has a **Test database (debug)** card.
 
 - **Use the test database** switches the app to a separate SQLite file, `yur_market_test.db`, and restarts it. Your data stays in `yur_market.db` and is never touched; switching off goes back to it.
 - On first use, the test database is filled with this sample backup through the regular import (`SeedSampleDataUseCase`). After that it is left alone, so what you change while testing stays until you reset it.
