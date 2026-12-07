@@ -35,7 +35,7 @@ export const ShoppingListsScreen: React.FC = () => {
   const createList = async (name: string) => {
     const list = await services.shoppingLists.createList.execute({ name });
     setIsCreating(false);
-    navigation.navigate('ShoppingListEditor', { listId: list.id });
+    navigation.navigate('ShoppingListEditor', { listId: list.id, isNew: true });
   };
 
   const remove = (list: ShoppingList) => {
