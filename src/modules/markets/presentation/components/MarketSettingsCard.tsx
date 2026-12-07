@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 import { formatMonthDisplay } from '../../../../core/date/LocalDate';
-import { LocationPermission } from '../../../../core/domain/Location';
+import { LocationFailureReason, LocationPermission, LocationUnavailableError } from '../../../../core/domain/Location';
 import { IpcaRegion } from '../../../../core/pricing/InflationIndexProvider';
 import { NATIONAL_REGION } from '../../../../core/pricing/Deflator';
 import { PRICING_CONFIG } from '../../../../core/pricing/pricingConfig';
@@ -21,6 +21,14 @@ import { IpcaCoverage } from '../../application/IpcaMappingUseCases';
 import { HOME_RADIUS_METERS, MarketSettings, NEARBY_RADIUS_OPTIONS, NearbyRadius } from '../../application/MarketSettingsUseCases';
 import { useComparisonAreaStore } from '../useComparisonAreaStore';
 import { ComparisonRadiusSetting } from './ComparisonRadiusSetting';
+
+/** Why "Mark as Home" could not read the position, one message per cause. */
+const HOME_FAILURE_KEYS: Record<LocationFailureReason, string> = {
+  permission: 'settings.homePermission',
+  disabled: 'settings.homeDisabled',
+  timeout: 'settings.homeTimeout',
+  unavailable: 'settings.homeFailed',
+};
 
 /** Settings card "Markets and prices". */
 export const MarketSettingsCard: React.FC = () => {
@@ -60,14 +68,26 @@ export const MarketSettingsCard: React.FC = () => {
     load();
   };
 
+  const showHomeFailure = (reason: LocationFailureReason) => {
+    if (reason === 'permission') {
+      showSnackbar({ text: t(HOME_FAILURE_KEYS.permission), actionLabel: t('settings.openSettings'), onAction: () => void Linking.openSettings() });
+      return;
+    }
+    showSnackbar({ text: t(HOME_FAILURE_KEYS[reason]) });
+  };
+
   const markHome = async () => {
     const value = permission === 'granted' ? permission : await services.location.requestPermission().catch((): LocationPermission => 'denied');
     setPermission(value);
-    const fix = value === 'granted' ? await services.location.getCurrentPosition().catch(() => null) : null;
-    if (!fix) {
-      showSnackbar({ text: t('settings.homeFailed') });
+    if (value !== 'granted') {
+      showHomeFailure('permission');
       return;
     }
+    const fix = await services.location.getCurrentPosition().catch((error: unknown) => {
+      showHomeFailure(error instanceof LocationUnavailableError ? error.reason : 'unavailable');
+      return null;
+    });
+    if (!fix) return;
     await update({ home: { center: { latitude: fix.latitude, longitude: fix.longitude }, radiusMeters: HOME_RADIUS_METERS } });
   };
 
