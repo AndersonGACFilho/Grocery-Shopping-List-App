@@ -89,14 +89,15 @@ An "unlisted place" alternative keeps probabilities honest when the user is some
 
 ### 4.4.1 Reading the position (`infrastructure/location/DeviceLocationProvider.ts`)
 
-- A reading **watches** the device location until the first position or the timeout (15 s by default), then stops watching. It asks for high accuracy, which on phones with Google Play Services uses Wi-Fi and cell towers as well as GPS, and accepts a position up to 60 s old.
-- It does not use the library's one-shot `getCurrentPosition`: in `@react-native-community/geolocation` 3.4 the Play Services path fails on the first "location not available" notice, which the fused provider often sends before its first fix (indoors, or with no recent position), and it ignores the timeout.
+- The provider is configured with `locationProvider: 'playServices'`: the fused provider combines Wi-Fi, cell towers and GPS and finds a position indoors. `'auto'` would keep the library's plain Android manager, whose precise mode is **GPS only** and gets no fix indoors in time. Without Google Play Services the library keeps the Android manager.
+- A reading **watches** the device location until the first position or the timeout (15 s by default), then stops watching. For the first 60% of the timeout it asks for a precise position; after that it also accepts a network position (Wi-Fi or cell towers, tens of metres). A position up to 60 s old is accepted.
+- It does not use the library's one-shot `getCurrentPosition`, which fails on the first transient "location not available" notice and, with Play Services, ignores the timeout.
 - How a reading ends (`classifyGeolocationError`):
   - **permission** — the permission was denied: fails at once;
-  - **disabled** — the device Location is switched off: fails at once;
+  - **disabled** — the device Location is switched off (either manager's message): fails at once;
   - **timeout** — no position in time;
   - a transient "not available" notice is ignored while waiting.
-- **"Mark current position as Home"** shows one message per cause: allow the permission (with an "Open settings" action), turn on the Location, or try near a window / with Wi-Fi on. During a purchase a failed reading stays silent and the market is chosen from the list.
+- **"Mark current position as Home"** shows one message per cause: allow the permission (with an "Open settings" action), turn on the Location, or try near a window / with Wi-Fi on. A reading coarser than ±150 m (`HOME_MAX_ACCURACY_METERS`) is not kept as Home. During a purchase a failed reading stays silent and the market is chosen from the list.
 
 ### 4.5 Offline lookup queue (`ProcessMarketLookupQueueUseCase`)
 
@@ -371,5 +372,5 @@ Tables from migration 007: `markets`, `market_corrections`, `price_records`, `in
   - connectivity, sandwich SE, BLUP and k by moments;
   - comparison verdicts and bootstrap;
   - typing checks, within-trip centering, the one-sided promotion test, the V filter and F1 recalibration.
-- **Providers (with fixtures):** `tests/unit/inflation/IbgeInflationIndexProvider.test.ts`, `tests/unit/markets/OverpassPlacesProvider.test.ts`, `tests/unit/markets/DeviceLocationProvider.test.ts` (first position, transient errors ignored, Location off, permission denied, timeout, the watch always cleared).
+- **Providers (with fixtures):** `tests/unit/inflation/IbgeInflationIndexProvider.test.ts`, `tests/unit/markets/OverpassPlacesProvider.test.ts`, `tests/unit/markets/DeviceLocationProvider.test.ts` (fused provider, first position, transient errors ignored, network fallback, Location off, permission denied, timeout, the watch always cleared).
 - **Integration:** `tests/integration/ShoppingListAndMarketUseCases.test.ts`, `MarketLookupQueue.test.ts`, `FinalizePurchaseWithMarkets.test.ts`, `RefreshInflationIndex.test.ts`, `MarketRepositories.test.ts`. The comparison area case: a market 30 km away and 20% cheaper stays in the fit (cheapest level of all) but is never the best price, the cheapest market or a list total to start shopping at; with "No limit" it becomes the best without refitting.

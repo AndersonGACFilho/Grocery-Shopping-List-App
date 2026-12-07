@@ -17,7 +17,7 @@ import { SegmentedControl } from '../../../../shared/components/SegmentedControl
 import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { theme } from '../../../../shared/theme/theme';
 import { IpcaCoverage } from '../../application/IpcaMappingUseCases';
-import { HOME_RADIUS_METERS, MarketSettings, NEARBY_RADIUS_OPTIONS, NearbyRadius } from '../../application/MarketSettingsUseCases';
+import { HOME_MAX_ACCURACY_METERS, HOME_RADIUS_METERS, MarketSettings, NEARBY_RADIUS_OPTIONS, NearbyRadius } from '../../application/MarketSettingsUseCases';
 import { useComparisonAreaStore } from '../useComparisonAreaStore';
 import { ComparisonRadiusSetting } from './ComparisonRadiusSetting';
 
@@ -87,6 +87,10 @@ export const MarketSettingsCard: React.FC = () => {
       return null;
     });
     if (!fix) return;
+    if (fix.accuracyMeters > HOME_MAX_ACCURACY_METERS) {
+      showSnackbar({ text: t('settings.homeImprecise', { meters: Math.round(fix.accuracyMeters) }) });
+      return;
+    }
     await update({ home: { center: { latitude: fix.latitude, longitude: fix.longitude }, radiusMeters: HOME_RADIUS_METERS } });
   };
 
