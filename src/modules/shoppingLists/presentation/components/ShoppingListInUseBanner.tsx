@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ShoppingList } from '../../../../core/domain/entities';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { theme } from '../../../../shared/theme/theme';
+import { useMarketNames } from '../../../markets/presentation/hooks/useMarketNames';
+import { useListMarketTotals } from '../hooks/useListMarketTotals';
+import { ListBestMarket } from './ListBestMarket';
 
 export interface ShoppingListInUseBannerProps {
   readonly list: ShoppingList;
@@ -15,11 +18,14 @@ export interface ShoppingListInUseBannerProps {
 export const ShoppingListInUseBanner: React.FC<ShoppingListInUseBannerProps> = ({ list, productsInCart, onView, onStop }) => {
   const { t } = useTranslation('lists');
   const inCart = list.items.filter((item) => productsInCart.has(item.productId)).length;
+  const { totals, isLoading } = useListMarketTotals(list.items);
+  const { names } = useMarketNames();
 
   return (
     <View style={styles.banner} accessibilityRole="summary">
       <Text style={styles.title}>{t('inUse', { name: list.name })}</Text>
       <Text style={styles.progress}>{t('inUseProgress', { inCart, total: list.items.length })}</Text>
+      {list.items.length > 0 && <ListBestMarket totals={totals} isLoading={isLoading} marketNames={names} />}
       <View style={styles.actions}>
         <AppButton title={t('viewList')} size="sm" variant="secondary" onPress={onView} style={styles.action} />
         <AppButton title={t('stopUsing')} size="sm" variant="ghost" onPress={onStop} style={styles.action} />

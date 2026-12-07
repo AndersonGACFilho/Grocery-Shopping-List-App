@@ -16,6 +16,7 @@ import { ShoppingListRow } from '../components/ShoppingListRow';
 import { useOpenListCopy } from '../hooks/useOpenListCopy';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
 import { useShoppingListsStore } from '../useShoppingListsStore';
+import { useMarketNames } from '../../../markets/presentation/hooks/useMarketNames';
 
 export const ShoppingListsScreen: React.FC = () => {
   const { t } = useTranslation(['lists', 'common']);
@@ -24,6 +25,7 @@ export const ShoppingListsScreen: React.FC = () => {
   const { lists, isLoading, error, hiddenIds, load, hide, unhide } = useShoppingListsStore();
   const startShopping = useStartShoppingWithList();
   const openCopy = useOpenListCopy();
+  const { names: marketNames } = useMarketNames();
   const [isCreating, setIsCreating] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -84,6 +86,7 @@ export const ShoppingListsScreen: React.FC = () => {
               onOpen={() => navigation.navigate('ShoppingListEditor', { listId: item.id })}
               onUse={() => void startShopping(item.id)}
               onUseAsBase={() => void openCopy(item)}
+              marketNames={marketNames}
             />
           </SwipeableRow>
         )}
