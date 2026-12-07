@@ -182,6 +182,7 @@ To force a bump, run the workflow manually on `master` and pick `patch`, `minor`
 - [Database Relationships](docs/database/relationships.md)
 - [Database Migrations](docs/database/migrations.md)
 - [Backup & Merge Specification](docs/import-export/backup-format.md)
+- [Sample Data for Manual Testing](docs/import-export/sample-data.md)
 - [Testing Guide](docs/testing/strategy.md)
 - [Development Setup](docs/development/setup.md)
 - [Android Build Guide](docs/development/build.md)
