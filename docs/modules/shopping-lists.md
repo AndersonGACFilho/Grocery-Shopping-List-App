@@ -65,11 +65,12 @@ Decision record: [ADR 023](../adr/023-shopping-lists-markets-and-price-model.md)
   - frequent item chips;
   - "See all lists".
 - **Purchase tab, list in use:**
-  - `ShoppingListInUseBanner` shows the name, progress, "View list" and "Stop using";
+  - `ShoppingListInUseBanner` shows the name, progress, the best market for the list, "View list" and "Stop using";
   - "Save as list" asks for a name in `NameInputModal`.
-- **`ShoppingListsScreen`** (Purchase stack): all lists with empty, loading and error states.
+- **`ShoppingListsScreen`** (Purchase stack): all lists with empty, loading and error states. Each row shows the best market for that list.
 - **`ShoppingListEditorScreen`:**
-  - name, product search with "create product";
+  - name, then **"Best market for this list"** (`ListBestMarket`): the nearby market with the lowest expected total, how the next one compares ("~7% more expensive", "equivalent", "inconclusive"), a note when most prices are estimated, or "not enough prices yet" when no nearby market can be estimated;
+  - product search with "create product";
   - quantity steppers, swipe to remove with Undo;
   - the best nearby price of each item ("Best: market Z ≈ R$ Y · +N markets");
   - per-market totals (`MarketTotalsCard`) for the nearby markets, ordered and showing the estimated share, then "Other places" with distance and total only;

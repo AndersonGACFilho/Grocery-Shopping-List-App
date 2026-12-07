@@ -18,16 +18,16 @@ import { findUncategorizedCategory } from '../../../categories/application/Categ
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
 import { matchesPurchaseCatalogSearch } from '../../../purchases/application/PurchaseCatalogSearch';
-import { ListTotalsByProximity, ShoppingListItemInput } from '../../application/ShoppingListUseCases';
+import { ShoppingListItemInput } from '../../application/ShoppingListUseCases';
+import { ListBestMarket } from '../components/ListBestMarket';
 import { MarketTotalsCard } from '../components/MarketTotalsCard';
+import { useListMarketTotals } from '../hooks/useListMarketTotals';
 import { BestMarketLine } from '../../../markets/presentation/components/BestMarketLine';
-import { useComparisonArea } from '../../../markets/presentation/hooks/useComparisonArea';
 import { useMarketNames } from '../../../markets/presentation/hooks/useMarketNames';
 import { useProductPriceInsights } from '../../../markets/presentation/hooks/useProductPriceInsights';
 import { useStartShoppingWithList } from '../hooks/useStartShoppingWithList';
 
 const MAX_SEARCH_RESULTS = 8;
-const NO_TOTALS: ListTotalsByProximity = { nearby: [], elsewhere: [] };
 
 const itemsOf = (list: ShoppingList): ShoppingListItemInput[] =>
   [...list.items].sort((a, b) => a.position - b.position).map(({ productId, quantity }) => ({ productId, quantity }));
@@ -42,14 +42,12 @@ export const ShoppingListEditorScreen: React.FC = () => {
   const { categories, loadCategories } = useCategoriesStore();
   const startShopping = useStartShoppingWithList();
   const { names: marketNames } = useMarketNames();
-  const area = useComparisonArea();
   const showSnackbar = useSnackbarStore((state) => state.show);
 
   const [list, setList] = useState<ShoppingList | null>(null);
   const [name, setName] = useState('');
   const [items, setItems] = useState<ShoppingListItemInput[]>([]);
   const [query, setQuery] = useState('');
-  const [totals, setTotals] = useState<ListTotalsByProximity>(NO_TOTALS);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
@@ -71,20 +69,7 @@ export const ShoppingListEditorScreen: React.FC = () => {
     if (list) navigation.setOptions({ title: list.name });
   }, [list, navigation]);
 
-  useEffect(() => {
-    let active = true;
-    if (items.length === 0) {
-      setTotals(NO_TOTALS);
-      return undefined;
-    }
-    if (!area) return undefined;
-    void services.shoppingLists.compareListAcrossMarkets.execute(items, currency, area)
-      .then((result) => active && setTotals(result))
-      .catch(() => active && setTotals(NO_TOTALS));
-    return () => {
-      active = false;
-    };
-  }, [area, currency, items, services]);
+  const { totals, area, isLoading: isLoadingTotals } = useListMarketTotals(items);
 
   const insights = useProductPriceInsights({ productIds: items.map((item) => item.productId), marketId: null, currency });
 
@@ -183,6 +168,8 @@ export const ShoppingListEditorScreen: React.FC = () => {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <AppInput label={t('nameLabel')} value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={80} />
+
+      {items.length > 0 && <ListBestMarket totals={totals} isLoading={isLoadingTotals} marketNames={marketNames} />}
 
       <AppInput
         label={t('addProduct')}

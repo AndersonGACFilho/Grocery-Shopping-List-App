@@ -131,6 +131,17 @@ describe('sample backup (docs/samples/sample-backup-v4.json)', () => {
     expect((await services.markets.getMarketsOverview.execute('BRL', unlimited)).elsewhere).toEqual([]);
   });
 
+  it('points the monthly list to the wholesale store, ahead of the other nearby markets', async () => {
+    const { services, repos } = await importedDevice();
+    const area = await services.markets.getComparisonArea.execute({ sessionPosition: null });
+    const list = (await repos.shoppingListRepo.getAll()).find((entry) => entry.id === 'demo-list-monthly');
+    const items = (list?.items ?? []).map(({ productId, quantity }) => ({ productId, quantity }));
+    const totals = await services.shoppingLists.compareListAcrossMarkets.execute(items, 'BRL', area);
+    expect(totals.nearby[0]?.marketId).toBe('demo-mkt-bento');
+    expect(totals.nearby.map((total) => total.marketId)).toEqual(expect.arrayContaining(PORTO_ALEGRE));
+    expect(totals.elsewhere.map((total) => total.marketId).sort()).toEqual([...ELSEWHERE].sort());
+  });
+
   it('ranks the wholesale store below the neighbourhood store', async () => {
     const { services } = await importedDevice();
     const model = await services.priceModels.get('BRL');
