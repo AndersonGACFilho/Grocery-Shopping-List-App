@@ -67,5 +67,14 @@
   "usageGuideNext": "Próximo",
   "usageGuideBack": "Voltar",
   "usageGuideFinish": "Concluir",
-  "usageGuideStepProgress": "Etapa {{current}} de {{total}}"
+  "usageGuideStepProgress": "Etapa {{current}} de {{total}}",
+  "testDatabase": {
+    "title": "Banco de testes (debug)",
+    "active": "Usando o banco de testes",
+    "hint": "Um banco separado com dados de exemplo: mercados perto do Morro Santana (Porto Alegre) e em Goiânia, compras de junho a dezembro, promoções e listas de compras. Seus dados reais não são tocados. Só aparece no app de desenvolvimento.",
+    "use": "Usar banco de testes",
+    "useHint": "O app reinicia ao trocar.",
+    "reset": "Recarregar dados de teste",
+    "resetHint": "Apaga o banco de testes e carrega os dados de exemplo de novo."
+  }
 }

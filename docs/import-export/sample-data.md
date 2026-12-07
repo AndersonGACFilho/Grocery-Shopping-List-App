@@ -1,6 +1,6 @@
 # Sample Data for Manual Testing
 
-`docs/samples/sample-backup-v4.json` is a schema v4 backup with realistic, fictional data. Import it on a test device to try shopping lists, markets, price comparison and the comparison radius without typing months of purchases by hand.
+`docs/samples/sample-backup-v4.json` is a schema v4 backup with realistic, fictional data. Load it with the test database of a debug build (below), or import it on a test device, to try shopping lists, markets, price comparison and the comparison radius without typing months of purchases by hand.
 
 All values are in BRL, and every market name is fictional.
 
@@ -16,6 +16,18 @@ All values are in BRL, and every market name is fictional.
 | Shopping lists | "Compra do mês" (used 5 times), "Churrasco" (used once), "Limpeza" (draft) and "Compra do mês (dezembro)", a draft based on "Compra do mês" | List suggestions, "Use as base", list totals per market, unplanned items |
 
 Prices follow a monthly inflation of about 0.4%, a price level per market (wholesale about 6% below the supermarket, the neighbourhood store about 4% above, Goiânia cheaper) and a small deterministic noise, larger for fresh produce. Every total is in whole cents.
+
+## Test database (debug builds)
+
+The quickest way to use the sample data: in a **debug build** (`./gradlew installDebug` or `npm run android`), **Settings** starts with a **Test database (debug)** card.
+
+- **Use the test database** switches the app to a separate SQLite file, `yur_market_test.db`, and restarts it. Your data stays in `yur_market.db` and is never touched; switching off goes back to it.
+- On first use, the test database is filled with this sample backup through the regular import (`SeedSampleDataUseCase`). After that it is left alone, so what you change while testing stays until you reset it.
+- **Reload the sample data** deletes the test database and loads the sample again on restart.
+- Everything kept in the database follows the switch: wallet, cycles, market settings (Home, radius), cart and lists. Only device preferences in AsyncStorage (language, interface scale, the first-run setup flag) are shared.
+- Release builds never show the card, always open `yur_market.db`, and do not ship the sample file: it is loaded behind `__DEV__`, which the release bundler removes.
+
+The choice is stored by `src/app/debug/TestDatabaseChoice.ts` and applied at start-up by `AppServicesProvider`.
 
 ## Loading it on a phone
 

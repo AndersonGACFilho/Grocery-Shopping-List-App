@@ -1,4 +1,5 @@
 import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
+import { SeedSampleDataUseCase } from '../../modules/importExport/application/SeedSampleDataUseCase';
 import { PersistentSqliteDriver } from '../../infrastructure/database/driver/PersistentSqliteDriver';
 import { runMigrations } from '../../infrastructure/database/migrations/migrations';
 import {
@@ -116,6 +117,8 @@ export interface AppServices {
   readonly exportBackupJsonUseCase: ExportBackupJsonUseCase;
   readonly previewImportUseCase: PreviewImportUseCase;
   readonly executeImportUseCase: ExecuteImportUseCase;
+  /** Debug builds: fills an empty test database with the sample backup. */
+  readonly seedSampleDataUseCase: SeedSampleDataUseCase;
   readonly applyRetentionPolicyUseCase: ApplyRetentionPolicyUseCase;
   // Shopping lists, markets and prices
   readonly marketRepos: MarketRepositories;
@@ -319,6 +322,7 @@ export async function createAppServices(
     exportBackupJsonUseCase,
     previewImportUseCase,
     executeImportUseCase,
+    seedSampleDataUseCase: new SeedSampleDataUseCase(purchaseRepo, executeImportUseCase),
     applyRetentionPolicyUseCase,
     marketRepos,
     ...marketServices,
