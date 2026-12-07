@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { AppQuantityStepper } from '../../../../shared/components/AppQuantitySte
 import { EmptyStateView } from '../../../../shared/components/EmptyStateView';
 import { SwipeableRow } from '../../../../shared/components/SwipeableRow';
 import { offerUndo } from '../../../../shared/presentation/undo';
+import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { theme } from '../../../../shared/theme/theme';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
@@ -42,6 +43,7 @@ export const ShoppingListEditorScreen: React.FC = () => {
   const startShopping = useStartShoppingWithList();
   const { names: marketNames } = useMarketNames();
   const area = useComparisonArea();
+  const showSnackbar = useSnackbarStore((state) => state.show);
 
   const [list, setList] = useState<ShoppingList | null>(null);
   const [name, setName] = useState('');
@@ -100,11 +102,46 @@ export const ShoppingListEditorScreen: React.FC = () => {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
   };
 
+  /** Saves a changed name; resolves false when it could not be saved. */
+  const persistName = async (): Promise<boolean> => {
+    if (!list || !name.trim() || name.trim() === list.name) return true;
+    try {
+      setList(await services.shoppingLists.updateList.execute({ id: list.id, name }));
+      return true;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  };
+
   const saveName = () => {
-    if (!list || !name.trim() || name.trim() === list.name) return;
-    void services.shoppingLists.updateList.execute({ id: list.id, name })
-      .then(setList)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+    void persistName();
+  };
+
+  // Leaving by the header or the system back button keeps a typed name too.
+  const persistNameRef = useRef(persistName);
+  persistNameRef.current = persistName;
+  const isDiscardingRef = useRef(false);
+  useEffect(() => navigation.addListener('beforeRemove', () => {
+    if (!isDiscardingRef.current) void persistNameRef.current();
+  }), [navigation]);
+
+  /** Items are saved as they change: this keeps the name and goes back to the lists. */
+  const saveAndClose = async () => {
+    if (!(await persistName())) return;
+    showSnackbar({ text: t('saved', { name: name.trim() || list?.name || '' }) });
+    navigation.goBack();
+  };
+
+  const discard = async () => {
+    isDiscardingRef.current = true;
+    try {
+      await services.shoppingLists.deleteList.execute(params.listId);
+      navigation.goBack();
+    } catch (err: unknown) {
+      isDiscardingRef.current = false;
+      setError(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const add = (product: Product) => {
@@ -209,6 +246,13 @@ export const ShoppingListEditorScreen: React.FC = () => {
           <AppButton title={t('startShopping')} onPress={() => void startShopping(list.id)} style={styles.start} />
         </>
       )}
+
+      <View style={styles.actions}>
+        {params.isNew && (
+          <AppButton title={t('discardList')} variant="ghost" onPress={() => void discard()} style={styles.action} />
+        )}
+        <AppButton title={t('saveList')} variant="secondary" onPress={() => void saveAndClose()} style={styles.action} />
+      </View>
     </ScrollView>
   );
 };
@@ -290,6 +334,16 @@ const styles = StyleSheet.create({
     ...theme.typography.bodyMedium,
   },
   start: {
+    minHeight: 48,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  action: {
+    flexGrow: 1,
+    flexBasis: 140,
     minHeight: 48,
   },
 });

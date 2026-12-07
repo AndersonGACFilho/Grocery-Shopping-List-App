@@ -74,6 +74,8 @@ Decision record: [ADR 023](../adr/023-shopping-lists-markets-and-price-model.md)
   - the best nearby price of each item ("Best: market Z ≈ R$ Y · +N markets");
   - per-market totals (`MarketTotalsCard`) for the nearby markets, ordered and showing the estimated share, then "Other places" with distance and total only;
   - "Start shopping", either directly or at a given nearby market. Starting at a market also sets it on the cart session.
+  - items are saved as they change. **"Save list"** keeps the typed name and returns to the lists; leaving by the header or the system back button also keeps it;
+  - a list just created or copied ("Use as base") also shows **"Discard list"**, which deletes it and returns.
 
 ## 6. Persistence
 

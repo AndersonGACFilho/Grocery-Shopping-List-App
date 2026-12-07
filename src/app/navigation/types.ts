@@ -4,7 +4,8 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type PurchaseStackParamList = {
   PurchaseHome: undefined;
   ShoppingLists: undefined;
-  ShoppingListEditor: { readonly listId: string };
+  /** `isNew`: just created (or copied), so it can still be discarded. */
+  ShoppingListEditor: { readonly listId: string; readonly isNew?: boolean };
 };
 
 /** Screens stacked inside the Products tab. */

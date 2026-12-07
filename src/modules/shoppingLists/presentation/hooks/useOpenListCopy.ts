@@ -13,6 +13,6 @@ export function useOpenListCopy(): (list: ShoppingList) => Promise<void> {
 
   return async (list) => {
     const copy = await services.shoppingLists.duplicateList.execute(list.id, t('copyName', { name: list.name }));
-    navigation.navigate('ShoppingListEditor', { listId: copy.id });
+    navigation.navigate('ShoppingListEditor', { listId: copy.id, isNew: true });
   };
 }
