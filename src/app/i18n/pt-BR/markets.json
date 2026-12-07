@@ -183,6 +183,7 @@
     "homePermission": "Permita a localização para o Yur Market nas configurações do Android.",
     "homeDisabled": "Ligue a Localização do Android e tente de novo.",
     "homeTimeout": "Não encontramos sua posição a tempo. Tente perto de uma janela ou com o Wi-Fi ligado.",
+    "homeImprecise": "A posição está imprecisa demais (±{{meters}} m) para marcar Casa. Ligue o Wi-Fi ou tente perto de uma janela.",
     "openSettings": "Abrir configurações",
     "permission": "Localização: {{status}}",
     "permissionStatus": {
