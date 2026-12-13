@@ -67,5 +67,14 @@
   "usageGuideNext": "Next",
   "usageGuideBack": "Back",
   "usageGuideFinish": "Finish",
-  "usageGuideStepProgress": "Step {{current}} of {{total}}"
+  "usageGuideStepProgress": "Step {{current}} of {{total}}",
+  "testDatabase": {
+    "title": "Test database (debug)",
+    "active": "Using the test database",
+    "hint": "A separate database with sample data: markets around Morro Santana (Porto Alegre) and in Goiânia, purchases from June to December, promotions and shopping lists. Your own data is not touched. Shown only in development builds.",
+    "use": "Use the test database",
+    "useHint": "The app restarts when you switch.",
+    "reset": "Reload the sample data",
+    "resetHint": "Deletes the test database and loads the sample data again."
+  }
 }

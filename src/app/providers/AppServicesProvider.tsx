@@ -1,7 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Image, StyleSheet, View, Text } from 'react-native';
+import { ActivityIndicator, DevSettings, Image, StyleSheet, View, Text } from 'react-native';
 import { AppServices, createAppServices } from '../bootstrap/AppContainer';
+import { PersistentSqliteDriver } from '../../infrastructure/database/driver/PersistentSqliteDriver';
+import {
+  clearTestDatabaseReset,
+  readDatabaseChoice,
+  requestTestDatabaseReset,
+  setTestDatabaseEnabled,
+} from '../debug/TestDatabaseChoice';
+import { loadSampleBackupJson } from '../debug/sampleBackup';
 import { theme } from '../../shared/theme/theme';
 import i18n from '../i18n/i18n';
 import { InitialWalletSetupScreen } from '../../modules/settings/presentation/screens/InitialWalletSetupScreen';
@@ -10,6 +18,8 @@ import { usePurchaseDraftStore } from '../../modules/purchases/presentation/useP
 interface AppServicesContextValue {
   readonly services: AppServices;
   readonly reopenInitialSetup: () => Promise<void>;
+  /** Debug builds: the app runs on the separate test database. */
+  readonly isTestDatabase: boolean;
 }
 
 const AppServicesContext = createContext<AppServicesContextValue | null>(null);
@@ -28,6 +38,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
   const [services, setServices] = useState<AppServices | null>(customServices ?? null);
   const [isInitializing, setIsInitializing] = useState(!customServices);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
+  const [isTestDatabase, setIsTestDatabase] = useState(false);
 
   const reopenInitialSetup = async () => {
     await AsyncStorage.removeItem(INITIAL_SETUP_KEY);
@@ -46,11 +57,13 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
       setTimeout(resolve, MINIMUM_SPLASH_DURATION_MS);
     });
 
-    Promise.all([createAppServices(), minimumSplashDuration])
-      .then(async ([srv]) => {
+    Promise.all([openServices(), minimumSplashDuration])
+      .then(async ([{ srv, isTest }]) => {
         if (!mounted) return;
         // Initialize default categories on first boot
         await srv.initializeDefaultCategoriesUseCase.execute(i18n.language || 'pt-BR');
+        if (isTest) await seedTestDatabase(srv);
+        setIsTestDatabase(isTest);
         // The purchase in progress is back before the first screen renders.
         await usePurchaseDraftStore.getState().restore(srv.cart)
           .catch((error: unknown) => console.warn('Failed to restore the purchase in progress', error));
@@ -96,7 +109,7 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
   }
 
   return (
-    <AppServicesContext.Provider value={{ services, reopenInitialSetup }}>
+    <AppServicesContext.Provider value={{ services, reopenInitialSetup, isTestDatabase }}>
       {showInitialSetup ? (
         <InitialWalletSetupScreen
           services={services}
@@ -109,6 +122,50 @@ export const AppServicesProvider: React.FC<AppServicesProviderProps> = ({
     </AppServicesContext.Provider>
   );
 };
+
+/** Opens the database chosen in debug builds (the user's one otherwise). */
+async function openServices(): Promise<{ srv: AppServices; isTest: boolean }> {
+  const choice = await readDatabaseChoice(AsyncStorage, __DEV__);
+  if (choice.resetTestDatabase) {
+    await PersistentSqliteDriver.deleteTestDatabase();
+    await clearTestDatabaseReset(AsyncStorage);
+  }
+  const srv = await createAppServices(await PersistentSqliteDriver.open(choice.file));
+  return { srv, isTest: choice.isTest };
+}
+
+async function seedTestDatabase(srv: AppServices): Promise<void> {
+  const json = loadSampleBackupJson();
+  if (!json) return;
+  await srv.seedSampleDataUseCase.execute(() => json)
+    .catch((error: unknown) => console.warn('Failed to load the sample data into the test database', error));
+}
+
+export interface TestDatabaseControls {
+  readonly isActive: boolean;
+  /** Switches database and restarts the app (debug builds only). */
+  readonly setEnabled: (enabled: boolean) => Promise<void>;
+  /** Deletes the test database and refills it with the sample data on restart. */
+  readonly reset: () => Promise<void>;
+}
+
+export function useTestDatabaseControls(): TestDatabaseControls {
+  const context = useContext(AppServicesContext);
+  if (!context) {
+    throw new Error('useTestDatabaseControls must be used within AppServicesProvider');
+  }
+  return {
+    isActive: context.isTestDatabase,
+    setEnabled: async (enabled) => {
+      await setTestDatabaseEnabled(AsyncStorage, enabled);
+      DevSettings.reload('Switching database');
+    },
+    reset: async () => {
+      await requestTestDatabaseReset(AsyncStorage);
+      DevSettings.reload('Resetting the test database');
+    },
+  };
+}
 
 export function useAppServices(): AppServices {
   const context = useContext(AppServicesContext);

@@ -13,6 +13,7 @@ import { WalletScreen } from '../../modules/wallet/presentation/screens/WalletSc
 import { HistoryScreen } from '../../modules/history/presentation/screens/HistoryScreen';
 import { SettingsScreen } from '../../modules/settings/presentation/screens/SettingsScreen';
 import { useMarketLookupQueue } from '../../modules/markets/presentation/hooks/useMarketLookupQueue';
+import { useAutomaticUpdateCheck } from '../../modules/updates/presentation/hooks/useAutomaticUpdateCheck';
 import { theme } from '../../shared/theme/theme';
 import { AppSnackbar } from '../../shared/components/AppSnackbar';
 import { createRootTabBarStyle, getRootTabSceneBottomInset } from './tabBarStyle';
@@ -65,6 +66,7 @@ export const RootNavigator: React.FC = () => {
   const tabBarStyle = createRootTabBarStyle(bottomInset);
   const sceneBottomInset = getRootTabSceneBottomInset(bottomInset);
   useMarketLookupQueue();
+  useAutomaticUpdateCheck();
 
   return (
     <View style={styles.root}>

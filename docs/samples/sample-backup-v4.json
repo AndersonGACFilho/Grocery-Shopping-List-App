@@ -1,0 +1,2748 @@
+{
+  "schemaVersion": 4,
+  "exportedAt": "2026-12-06T12:00:00-03:00",
+  "sourceInstanceId": "yur-market-sample-data",
+  "applicationVersion": "1.2.0",
+  "defaultCurrency": "BRL",
+  "categories": [
+    {
+      "id": "demo-cat-pantry",
+      "name": "Mercearia",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-produce",
+      "name": "Hortifrúti",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-meat",
+      "name": "Carnes",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-dairy",
+      "name": "Laticínios",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-cleaning",
+      "name": "Limpeza",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-hygiene",
+      "name": "Higiene",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-cat-drinks",
+      "name": "Bebidas",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    }
+  ],
+  "products": [
+    {
+      "id": "demo-prod-rice",
+      "name": "Arroz tipo 1 5 kg",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 5,
+      "packageUnit": "kg",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-beans",
+      "name": "Feijão preto 1 kg",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-coffee500",
+      "name": "Café torrado 500 g",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-coffee250",
+      "name": "Café torrado 250 g",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 250,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-sugar",
+      "name": "Açúcar refinado 1 kg",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-oil",
+      "name": "Óleo de soja 900 ml",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 900,
+      "packageUnit": "ml",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-pasta",
+      "name": "Macarrão espaguete 500 g",
+      "categoryId": "demo-cat-pantry",
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-banana",
+      "name": "Banana",
+      "categoryId": "demo-cat-produce",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-tomato",
+      "name": "Tomate",
+      "categoryId": "demo-cat-produce",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-potato",
+      "name": "Batata",
+      "categoryId": "demo-cat-produce",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-onion",
+      "name": "Cebola",
+      "categoryId": "demo-cat-produce",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-lettuce",
+      "name": "Alface",
+      "categoryId": "demo-cat-produce",
+      "measureUnit": "un",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-groundBeef",
+      "name": "Carne moída",
+      "categoryId": "demo-cat-meat",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-chicken",
+      "name": "Peito de frango",
+      "categoryId": "demo-cat-meat",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-sausage",
+      "name": "Linguiça",
+      "categoryId": "demo-cat-meat",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-picanha",
+      "name": "Picanha",
+      "categoryId": "demo-cat-meat",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-milk",
+      "name": "Leite integral 1 L",
+      "categoryId": "demo-cat-dairy",
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "l",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-cheese",
+      "name": "Queijo mussarela",
+      "categoryId": "demo-cat-dairy",
+      "measureUnit": "kg",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-yogurt",
+      "name": "Iogurte natural 170 g",
+      "categoryId": "demo-cat-dairy",
+      "measureUnit": "un",
+      "packageSize": 170,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-butter",
+      "name": "Manteiga 200 g",
+      "categoryId": "demo-cat-dairy",
+      "measureUnit": "un",
+      "packageSize": 200,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-detergent",
+      "name": "Detergente 500 ml",
+      "categoryId": "demo-cat-cleaning",
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "ml",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-soap",
+      "name": "Sabão em pó 1,6 kg",
+      "categoryId": "demo-cat-cleaning",
+      "measureUnit": "un",
+      "packageSize": 1.6,
+      "packageUnit": "kg",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-paperTowel",
+      "name": "Papel toalha 2 rolos",
+      "categoryId": "demo-cat-cleaning",
+      "measureUnit": "un",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-toiletPaper",
+      "name": "Papel higiênico 12 rolos",
+      "categoryId": "demo-cat-hygiene",
+      "measureUnit": "un",
+      "packageSize": null,
+      "packageUnit": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-toothpaste",
+      "name": "Creme dental 90 g",
+      "categoryId": "demo-cat-hygiene",
+      "measureUnit": "un",
+      "packageSize": 90,
+      "packageUnit": "g",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-soda",
+      "name": "Refrigerante 2 L",
+      "categoryId": "demo-cat-drinks",
+      "measureUnit": "un",
+      "packageSize": 2,
+      "packageUnit": "l",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-beer",
+      "name": "Cerveja lata 350 ml",
+      "categoryId": "demo-cat-drinks",
+      "measureUnit": "un",
+      "packageSize": 350,
+      "packageUnit": "ml",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-prod-water",
+      "name": "Água mineral 1,5 L",
+      "categoryId": "demo-cat-drinks",
+      "measureUnit": "un",
+      "packageSize": 1.5,
+      "packageUnit": "l",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    }
+  ],
+  "markets": [
+    {
+      "id": "demo-mkt-morro",
+      "name": "Mercado do Morro",
+      "latitude": -30.0548,
+      "longitude": -51.1301,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-protasio",
+      "name": "Supermercado Protásio",
+      "latitude": -30.0478,
+      "longitude": -51.1432,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-bento",
+      "name": "Atacado Bento",
+      "latitude": -30.0731,
+      "longitude": -51.1642,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-fair",
+      "name": "Feira do bairro",
+      "latitude": null,
+      "longitude": null,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-gravatai",
+      "name": "Hipermercado Gravataí",
+      "latitude": -29.9441,
+      "longitude": -50.9921,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-bueno",
+      "name": "Supermercado Setor Bueno (Goiânia)",
+      "latitude": -16.7051,
+      "longitude": -49.2641,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    },
+    {
+      "id": "demo-mkt-goianiaWholesale",
+      "name": "Atacado Goiânia",
+      "latitude": -16.6801,
+      "longitude": -49.2551,
+      "osmId": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00"
+    }
+  ],
+  "purchases": [
+    {
+      "id": "e9857353-cebe-467a-94ee-a8399ea664e9",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-06-12",
+      "purchaseTime": "18:20:00",
+      "totalInCents": 20232,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 20232,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 20232,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-protasio",
+      "latitude": -30.0478,
+      "longitude": -51.1432,
+      "createdAt": "2026-06-12T18:20:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-01-01",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2471,
+          "totalInCents": 2471,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-02",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 791,
+          "totalInCents": 1582,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-03",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1871,
+          "totalInCents": 1871,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-04",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 550,
+          "totalInCents": 550,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-05",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 789,
+          "totalInCents": 789,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-06",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 467,
+          "totalInCents": 934,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-07",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 537,
+          "totalInCents": 3222,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-08",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2330,
+          "totalInCents": 2330,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-09",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 250,
+          "totalInCents": 500,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-10",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 679,
+          "totalInCents": 679,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-11",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 889,
+          "totalInCents": 889,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-12",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 547,
+          "totalInCents": 547,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-13",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 569,
+          "totalInCents": 285,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-01-14",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-chicken",
+          "quantity": 1.1,
+          "unitPriceInCents": 2152,
+          "totalInCents": 2367,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-01-15",
+          "purchaseId": "e9857353-cebe-467a-94ee-a8399ea664e9",
+          "productId": "demo-prod-yogurt",
+          "quantity": 4,
+          "unitPriceInCents": 304,
+          "totalInCents": 1216,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-06-27",
+      "purchaseTime": "09:10:00",
+      "totalInCents": 4011,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 4011,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 4011,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-fair",
+      "latitude": null,
+      "longitude": null,
+      "createdAt": "2026-06-27T09:10:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-02-01",
+          "purchaseId": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+          "productId": "demo-prod-banana",
+          "quantity": 1.2,
+          "unitPriceInCents": 649,
+          "totalInCents": 779,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-02-02",
+          "purchaseId": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 874,
+          "totalInCents": 874,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-02-03",
+          "purchaseId": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+          "productId": "demo-prod-potato",
+          "quantity": 2,
+          "unitPriceInCents": 548,
+          "totalInCents": 1096,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-02-04",
+          "purchaseId": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+          "productId": "demo-prod-onion",
+          "quantity": 1,
+          "unitPriceInCents": 572,
+          "totalInCents": 572,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-02-05",
+          "purchaseId": "e1764e40-f648-4294-8f03-502d7cbbd54b",
+          "productId": "demo-prod-lettuce",
+          "quantity": 2,
+          "unitPriceInCents": 345,
+          "totalInCents": 690,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "7e77cf3a-c905-4780-a345-056e157effa7",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-07-04",
+      "purchaseTime": "10:00:00",
+      "totalInCents": 25647,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 25647,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 25647,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-bento",
+      "latitude": -30.0731,
+      "longitude": -51.1642,
+      "createdAt": "2026-07-04T10:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-03-01",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2378,
+          "totalInCents": 2378,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-02",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 757,
+          "totalInCents": 1514,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-03",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1764,
+          "totalInCents": 1764,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-04",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 514,
+          "totalInCents": 514,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-05",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 747,
+          "totalInCents": 747,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-06",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 425,
+          "totalInCents": 850,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-07",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 498,
+          "totalInCents": 2988,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-08",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2168,
+          "totalInCents": 2168,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-09",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 236,
+          "totalInCents": 472,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-10",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 665,
+          "totalInCents": 665,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-11",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 805,
+          "totalInCents": 805,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-12",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 509,
+          "totalInCents": 509,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-13",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 598,
+          "totalInCents": 299,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-03-14",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-groundBeef",
+          "quantity": 1,
+          "unitPriceInCents": 3775,
+          "totalInCents": 3775,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-03-15",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-cheese",
+          "quantity": 0.4,
+          "unitPriceInCents": 4319,
+          "totalInCents": 1728,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-03-16",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-soap",
+          "quantity": 1,
+          "unitPriceInCents": 2032,
+          "totalInCents": 2032,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-03-17",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-water",
+          "quantity": 6,
+          "unitPriceInCents": 238,
+          "totalInCents": 1428,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-03-18",
+          "purchaseId": "7e77cf3a-c905-4780-a345-056e157effa7",
+          "productId": "demo-prod-coffee250",
+          "quantity": 1,
+          "unitPriceInCents": 1011,
+          "totalInCents": 1011,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-07-25",
+      "purchaseTime": "19:40:00",
+      "totalInCents": 4362,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 4362,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 4362,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-morro",
+      "latitude": -30.0548,
+      "longitude": -51.1301,
+      "createdAt": "2026-07-25T19:40:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-04-01",
+          "purchaseId": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+          "productId": "demo-prod-milk",
+          "quantity": 2,
+          "unitPriceInCents": 543,
+          "totalInCents": 1086,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-04-02",
+          "purchaseId": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1559,
+          "totalInCents": 1559,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-04-03",
+          "purchaseId": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+          "productId": "demo-prod-butter",
+          "quantity": 1,
+          "unitPriceInCents": 1335,
+          "totalInCents": 1335,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-04-04",
+          "purchaseId": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+          "productId": "demo-prod-lettuce",
+          "quantity": 1,
+          "unitPriceInCents": 382,
+          "totalInCents": 382,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "eb49ce21-6002-425a-a924-5751bc43ab34",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-08-08",
+      "purchaseTime": "17:30:00",
+      "totalInCents": 21820,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 21820,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 21820,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-protasio",
+      "latitude": -30.0478,
+      "longitude": -51.1432,
+      "createdAt": "2026-08-08T17:30:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-05-01",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2509,
+          "totalInCents": 2509,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-02",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 792,
+          "totalInCents": 1584,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-03",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1893,
+          "totalInCents": 1893,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-04",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 555,
+          "totalInCents": 555,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-05",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 803,
+          "totalInCents": 803,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-06",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 471,
+          "totalInCents": 942,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-07",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 526,
+          "totalInCents": 3156,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-08",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2349,
+          "totalInCents": 2349,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-09",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 248,
+          "totalInCents": 496,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-10",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 711,
+          "totalInCents": 711,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-11",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 893,
+          "totalInCents": 893,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-12",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 571,
+          "totalInCents": 571,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-13",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 579,
+          "totalInCents": 290,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-05-14",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-chicken",
+          "quantity": 1.3,
+          "unitPriceInCents": 2229,
+          "totalInCents": 2898,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-05-15",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-toothpaste",
+          "quantity": 2,
+          "unitPriceInCents": 493,
+          "totalInCents": 986,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-05-16",
+          "purchaseId": "eb49ce21-6002-425a-a924-5751bc43ab34",
+          "productId": "demo-prod-yogurt",
+          "quantity": 4,
+          "unitPriceInCents": 296,
+          "totalInCents": 1184,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-08-22",
+      "purchaseTime": "11:15:00",
+      "totalInCents": 17264,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 17264,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 17264,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-gravatai",
+      "latitude": -29.9441,
+      "longitude": -50.9921,
+      "createdAt": "2026-08-22T11:15:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-06-01",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2425,
+          "totalInCents": 2425,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-02",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 789,
+          "totalInCents": 1578,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-03",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1849,
+          "totalInCents": 1849,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-04",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-oil",
+          "quantity": 2,
+          "unitPriceInCents": 796,
+          "totalInCents": 1592,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-05",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 509,
+          "totalInCents": 3054,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-06",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-soap",
+          "quantity": 1,
+          "unitPriceInCents": 2122,
+          "totalInCents": 2122,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-07",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2212,
+          "totalInCents": 2212,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-08",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-soda",
+          "quantity": 2,
+          "unitPriceInCents": 970,
+          "totalInCents": 1940,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-06-09",
+          "purchaseId": "b6a4bfe1-0cc6-4b1f-a173-2728a13c8760",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 246,
+          "totalInCents": 492,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-09-05",
+      "purchaseTime": "10:30:00",
+      "totalInCents": 25273,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 25273,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 25273,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-bento",
+      "latitude": -30.0731,
+      "longitude": -51.1642,
+      "createdAt": "2026-09-05T10:30:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-07-01",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2383,
+          "totalInCents": 2383,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-02",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 750,
+          "totalInCents": 1500,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-03",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1792,
+          "totalInCents": 1792,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-04",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 519,
+          "totalInCents": 519,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-05",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 765,
+          "totalInCents": 765,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-06",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 431,
+          "totalInCents": 862,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-07",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 509,
+          "totalInCents": 3054,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-08",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2155,
+          "totalInCents": 2155,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-09",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 238,
+          "totalInCents": 476,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-10",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 654,
+          "totalInCents": 654,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-11",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 813,
+          "totalInCents": 813,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-12",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 547,
+          "totalInCents": 547,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-13",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 550,
+          "totalInCents": 275,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-07-14",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-groundBeef",
+          "quantity": 1.2,
+          "unitPriceInCents": 3851,
+          "totalInCents": 4621,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-07-15",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-cheese",
+          "quantity": 0.5,
+          "unitPriceInCents": 4206,
+          "totalInCents": 2103,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-07-16",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-water",
+          "quantity": 6,
+          "unitPriceInCents": 240,
+          "totalInCents": 1440,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-07-17",
+          "purchaseId": "59c3110e-ba5c-4b31-ac4b-8bd4ee3c510d",
+          "productId": "demo-prod-paperTowel",
+          "quantity": 2,
+          "unitPriceInCents": 657,
+          "totalInCents": 1314,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-09-19",
+      "purchaseTime": "16:00:00",
+      "totalInCents": 10512,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 10512,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 10512,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-bueno",
+      "latitude": -16.7051,
+      "longitude": -49.2641,
+      "createdAt": "2026-09-19T16:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-08-01",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2331,
+          "totalInCents": 2331,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-02",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-beans",
+          "quantity": 1,
+          "unitPriceInCents": 743,
+          "totalInCents": 743,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-03",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1741,
+          "totalInCents": 1741,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-04",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 521,
+          "totalInCents": 521,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-05",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-milk",
+          "quantity": 4,
+          "unitPriceInCents": 496,
+          "totalInCents": 1984,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-06",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 677,
+          "totalInCents": 677,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-07",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-tomato",
+          "quantity": 0.8,
+          "unitPriceInCents": 845,
+          "totalInCents": 676,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-08",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-water",
+          "quantity": 6,
+          "unitPriceInCents": 228,
+          "totalInCents": 1368,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-08-09",
+          "purchaseId": "a0624a4a-95df-45dc-85fc-bceb33eb1b22",
+          "productId": "demo-prod-toothpaste",
+          "quantity": 1,
+          "unitPriceInCents": 471,
+          "totalInCents": 471,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-09-21",
+      "purchaseTime": "10:45:00",
+      "totalInCents": 17495,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 17495,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 17495,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-goianiaWholesale",
+      "latitude": -16.6801,
+      "longitude": -49.2551,
+      "createdAt": "2026-09-21T10:45:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-09-01",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2223,
+          "totalInCents": 2223,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-02",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 715,
+          "totalInCents": 1430,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-03",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-coffee500",
+          "quantity": 2,
+          "unitPriceInCents": 1692,
+          "totalInCents": 3384,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-04",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 706,
+          "totalInCents": 706,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-05",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 470,
+          "totalInCents": 2820,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-06",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-soda",
+          "quantity": 2,
+          "unitPriceInCents": 905,
+          "totalInCents": 1810,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-07",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-beer",
+          "quantity": 12,
+          "unitPriceInCents": 358,
+          "totalInCents": 4296,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-09-08",
+          "purchaseId": "2305454e-bd1c-4d01-a446-6948d9cbe8be",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 413,
+          "totalInCents": 826,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "b4350873-1bf2-4479-97d8-6e9f84862293",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-10-03",
+      "purchaseTime": "11:00:00",
+      "totalInCents": 19458,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 19458,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 19458,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-barbecue",
+      "marketId": "demo-mkt-protasio",
+      "latitude": -30.0478,
+      "longitude": -51.1432,
+      "createdAt": "2026-10-03T11:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-10-01",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-picanha",
+          "quantity": 1.2,
+          "unitPriceInCents": 8034,
+          "totalInCents": 9641,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-02",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-sausage",
+          "quantity": 1,
+          "unitPriceInCents": 2744,
+          "totalInCents": 2744,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-03",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-beer",
+          "quantity": 12,
+          "unitPriceInCents": 330,
+          "totalInCents": 3960,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-04",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-soda",
+          "quantity": 2,
+          "unitPriceInCents": 1002,
+          "totalInCents": 2004,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-05",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 600,
+          "totalInCents": 300,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-06",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-tomato",
+          "quantity": 0.5,
+          "unitPriceInCents": 884,
+          "totalInCents": 442,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-10-07",
+          "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+          "productId": "demo-prod-lettuce",
+          "quantity": 1,
+          "unitPriceInCents": 367,
+          "totalInCents": 367,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-10-17",
+      "purchaseTime": "08:50:00",
+      "totalInCents": 4038,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 4038,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 4038,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-fair",
+      "latitude": null,
+      "longitude": null,
+      "createdAt": "2026-10-17T08:50:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-11-01",
+          "purchaseId": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 688,
+          "totalInCents": 688,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-11-02",
+          "purchaseId": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+          "productId": "demo-prod-tomato",
+          "quantity": 1.5,
+          "unitPriceInCents": 914,
+          "totalInCents": 1371,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-11-03",
+          "purchaseId": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+          "productId": "demo-prod-potato",
+          "quantity": 2,
+          "unitPriceInCents": 523,
+          "totalInCents": 1046,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-11-04",
+          "purchaseId": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+          "productId": "demo-prod-onion",
+          "quantity": 1,
+          "unitPriceInCents": 611,
+          "totalInCents": 611,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-11-05",
+          "purchaseId": "eeb69c09-877d-4bb6-a3d6-c67127bd13f8",
+          "productId": "demo-prod-lettuce",
+          "quantity": 1,
+          "unitPriceInCents": 322,
+          "totalInCents": 322,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-11-07",
+      "purchaseTime": "10:20:00",
+      "totalInCents": 24104,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 24104,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 24104,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-bento",
+      "latitude": -30.0731,
+      "longitude": -51.1642,
+      "createdAt": "2026-11-07T10:20:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-12-01",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2411,
+          "totalInCents": 2411,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-02",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 772,
+          "totalInCents": 1544,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-03",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1833,
+          "totalInCents": 1833,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-04",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 525,
+          "totalInCents": 525,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-05",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 775,
+          "totalInCents": 775,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-06",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 441,
+          "totalInCents": 882,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-07",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 503,
+          "totalInCents": 3018,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-08",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2162,
+          "totalInCents": 2162,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-09",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 236,
+          "totalInCents": 472,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-10",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 703,
+          "totalInCents": 703,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-11",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 863,
+          "totalInCents": 863,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-12",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 541,
+          "totalInCents": 541,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-13",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 548,
+          "totalInCents": 274,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-12-14",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-soap",
+          "quantity": 1,
+          "unitPriceInCents": 1555,
+          "totalInCents": 1555,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-12-15",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-groundBeef",
+          "quantity": 1,
+          "unitPriceInCents": 3787,
+          "totalInCents": 3787,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-12-16",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-cheese",
+          "quantity": 0.4,
+          "unitPriceInCents": 4345,
+          "totalInCents": 1738,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-12-17",
+          "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+          "productId": "demo-prod-coffee250",
+          "quantity": 1,
+          "unitPriceInCents": 1021,
+          "totalInCents": 1021,
+          "isUnplanned": true
+        }
+      ]
+    },
+    {
+      "id": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-11-21",
+      "purchaseTime": "20:05:00",
+      "totalInCents": 5091,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 5091,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 5091,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": null,
+      "marketId": "demo-mkt-morro",
+      "latitude": -30.0548,
+      "longitude": -51.1301,
+      "createdAt": "2026-11-21T20:05:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-13-01",
+          "purchaseId": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+          "productId": "demo-prod-milk",
+          "quantity": 3,
+          "unitPriceInCents": 551,
+          "totalInCents": 1653,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-13-02",
+          "purchaseId": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+          "productId": "demo-prod-butter",
+          "quantity": 1,
+          "unitPriceInCents": 1341,
+          "totalInCents": 1341,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-13-03",
+          "purchaseId": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+          "productId": "demo-prod-yogurt",
+          "quantity": 4,
+          "unitPriceInCents": 317,
+          "totalInCents": 1268,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-13-04",
+          "purchaseId": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+          "productId": "demo-prod-detergent",
+          "quantity": 1,
+          "unitPriceInCents": 262,
+          "totalInCents": 262,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-13-05",
+          "purchaseId": "aef36fb3-ceb6-4f30-9c5b-8564b7830b02",
+          "productId": "demo-prod-tomato",
+          "quantity": 0.6,
+          "unitPriceInCents": 945,
+          "totalInCents": 567,
+          "isUnplanned": false
+        }
+      ]
+    },
+    {
+      "id": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+      "cycleId": "assigned-on-import",
+      "purchaseDate": "2026-12-05",
+      "purchaseTime": "17:45:00",
+      "totalInCents": 20987,
+      "currencyCode": "BRL",
+      "originalCurrency": "BRL",
+      "originalTotalInMinorUnits": 20987,
+      "cycleCurrency": "BRL",
+      "convertedTotalInMinorUnits": 20987,
+      "exchangeConversionStatus": "not_required",
+      "exchangeUnavailableReason": null,
+      "exchangeRateSnapshot": null,
+      "shoppingListId": "demo-list-monthly",
+      "marketId": "demo-mkt-protasio",
+      "latitude": -30.0478,
+      "longitude": -51.1432,
+      "createdAt": "2026-12-05T17:45:00-03:00",
+      "items": [
+        {
+          "id": "demo-item-14-01",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "unitPriceInCents": 2576,
+          "totalInCents": 2576,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-02",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "unitPriceInCents": 829,
+          "totalInCents": 1658,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-03",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "unitPriceInCents": 1949,
+          "totalInCents": 1949,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-04",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "unitPriceInCents": 573,
+          "totalInCents": 573,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-05",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "unitPriceInCents": 824,
+          "totalInCents": 824,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-06",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "unitPriceInCents": 479,
+          "totalInCents": 958,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-07",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "unitPriceInCents": 497,
+          "totalInCents": 2982,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-08",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "unitPriceInCents": 2371,
+          "totalInCents": 2371,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-09",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "unitPriceInCents": 259,
+          "totalInCents": 518,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-10",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "unitPriceInCents": 731,
+          "totalInCents": 731,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-11",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "unitPriceInCents": 944,
+          "totalInCents": 944,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-12",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "unitPriceInCents": 575,
+          "totalInCents": 575,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-13",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "unitPriceInCents": 627,
+          "totalInCents": 314,
+          "isUnplanned": false
+        },
+        {
+          "id": "demo-item-14-14",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-chicken",
+          "quantity": 1.2,
+          "unitPriceInCents": 2224,
+          "totalInCents": 2669,
+          "isUnplanned": true
+        },
+        {
+          "id": "demo-item-14-15",
+          "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+          "productId": "demo-prod-butter",
+          "quantity": 1,
+          "unitPriceInCents": 1345,
+          "totalInCents": 1345,
+          "isUnplanned": true
+        }
+      ]
+    }
+  ],
+  "shoppingLists": [
+    {
+      "id": "demo-list-monthly",
+      "name": "Compra do mês",
+      "status": "completed",
+      "baseListId": null,
+      "timesUsed": 6,
+      "lastUsedAt": "2026-12-05T17:45:00-03:00",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-12-05T17:45:00-03:00",
+      "items": [
+        {
+          "id": "demo-list-monthly-item-01",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "position": 0,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-02",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "position": 1,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-03",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "position": 2,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-04",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "position": 3,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-05",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "position": 4,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-06",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "position": 5,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-07",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "position": 6,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-08",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "position": 7,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-09",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "position": 8,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-10",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "position": 9,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-11",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "position": 10,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-12",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "position": 11,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-monthly-item-13",
+          "listId": "demo-list-monthly",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "position": 12,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        }
+      ]
+    },
+    {
+      "id": "demo-list-barbecue",
+      "name": "Churrasco",
+      "status": "completed",
+      "baseListId": null,
+      "timesUsed": 1,
+      "lastUsedAt": "2026-10-03T11:00:00-03:00",
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-10-03T11:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-list-barbecue-item-01",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-picanha",
+          "quantity": 1.2,
+          "position": 0,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-barbecue-item-02",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-sausage",
+          "quantity": 1,
+          "position": 1,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-barbecue-item-03",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-beer",
+          "quantity": 12,
+          "position": 2,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-barbecue-item-04",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-soda",
+          "quantity": 2,
+          "position": 3,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-barbecue-item-05",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "position": 4,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-barbecue-item-06",
+          "listId": "demo-list-barbecue",
+          "productId": "demo-prod-tomato",
+          "quantity": 0.5,
+          "position": 5,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        }
+      ]
+    },
+    {
+      "id": "demo-list-cleaning",
+      "name": "Limpeza",
+      "status": "draft",
+      "baseListId": null,
+      "timesUsed": 0,
+      "lastUsedAt": null,
+      "createdAt": "2026-06-01T09:00:00-03:00",
+      "updatedAt": "2026-06-01T09:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-list-cleaning-item-01",
+          "listId": "demo-list-cleaning",
+          "productId": "demo-prod-detergent",
+          "quantity": 3,
+          "position": 0,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-cleaning-item-02",
+          "listId": "demo-list-cleaning",
+          "productId": "demo-prod-soap",
+          "quantity": 1,
+          "position": 1,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-cleaning-item-03",
+          "listId": "demo-list-cleaning",
+          "productId": "demo-prod-paperTowel",
+          "quantity": 2,
+          "position": 2,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-cleaning-item-04",
+          "listId": "demo-list-cleaning",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "position": 3,
+          "createdAt": "2026-06-01T09:00:00-03:00"
+        }
+      ]
+    },
+    {
+      "id": "demo-list-december",
+      "name": "Compra do mês (dezembro)",
+      "status": "draft",
+      "baseListId": "demo-list-monthly",
+      "timesUsed": 0,
+      "lastUsedAt": null,
+      "createdAt": "2026-12-06T09:00:00-03:00",
+      "updatedAt": "2026-12-06T09:00:00-03:00",
+      "items": [
+        {
+          "id": "demo-list-december-item-01",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-rice",
+          "quantity": 1,
+          "position": 0,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-02",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-beans",
+          "quantity": 2,
+          "position": 1,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-03",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-coffee500",
+          "quantity": 1,
+          "position": 2,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-04",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-sugar",
+          "quantity": 1,
+          "position": 3,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-05",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-oil",
+          "quantity": 1,
+          "position": 4,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-06",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-pasta",
+          "quantity": 2,
+          "position": 5,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-07",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-milk",
+          "quantity": 6,
+          "position": 6,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-08",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-toiletPaper",
+          "quantity": 1,
+          "position": 7,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-09",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-detergent",
+          "quantity": 2,
+          "position": 8,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-10",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-banana",
+          "quantity": 1,
+          "position": 9,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-11",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-tomato",
+          "quantity": 1,
+          "position": 10,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-12",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-potato",
+          "quantity": 1,
+          "position": 11,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-13",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-onion",
+          "quantity": 0.5,
+          "position": 12,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        },
+        {
+          "id": "demo-list-december-item-14",
+          "listId": "demo-list-december",
+          "productId": "demo-prod-picanha",
+          "quantity": 1,
+          "position": 13,
+          "createdAt": "2026-12-06T09:00:00-03:00"
+        }
+      ]
+    }
+  ],
+  "priceRecords": [
+    {
+      "id": "demo-item-04-02",
+      "productId": "demo-prod-coffee500",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": "037fd66a-d22b-462c-89c3-428f6700b6e2",
+      "source": "purchase",
+      "unitPriceInMinorUnits": 1559,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "g",
+      "normalizedPriceInMinorUnits": 3118,
+      "normalizedUnit": "kg",
+      "promotionFlag": true,
+      "priceCondition": null,
+      "recordedOn": "2026-07-25",
+      "createdAt": "2026-07-25T19:40:00-03:00"
+    },
+    {
+      "id": "demo-item-10-03",
+      "productId": "demo-prod-beer",
+      "marketId": "demo-mkt-protasio",
+      "purchaseId": "b4350873-1bf2-4479-97d8-6e9f84862293",
+      "source": "purchase",
+      "unitPriceInMinorUnits": 330,
+      "currencyCode": "BRL",
+      "quantity": 12,
+      "measureUnit": "un",
+      "packageSize": 350,
+      "packageUnit": "ml",
+      "normalizedPriceInMinorUnits": 943,
+      "normalizedUnit": "l",
+      "promotionFlag": true,
+      "priceCondition": null,
+      "recordedOn": "2026-10-03",
+      "createdAt": "2026-10-03T11:00:00-03:00"
+    },
+    {
+      "id": "demo-item-12-14",
+      "productId": "demo-prod-soap",
+      "marketId": "demo-mkt-bento",
+      "purchaseId": "5ed6e2bc-a7bc-443a-bd16-11b24f49db20",
+      "source": "purchase",
+      "unitPriceInMinorUnits": 1555,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1.6,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 972,
+      "normalizedUnit": "kg",
+      "promotionFlag": true,
+      "priceCondition": null,
+      "recordedOn": "2026-11-07",
+      "createdAt": "2026-11-07T10:20:00-03:00"
+    },
+    {
+      "id": "demo-item-14-07",
+      "productId": "demo-prod-milk",
+      "marketId": "demo-mkt-protasio",
+      "purchaseId": "ff8c4c89-0470-4fe1-8680-803568e7d041",
+      "source": "purchase",
+      "unitPriceInMinorUnits": 497,
+      "currencyCode": "BRL",
+      "quantity": 6,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "l",
+      "normalizedPriceInMinorUnits": 497,
+      "normalizedUnit": "l",
+      "promotionFlag": null,
+      "priceCondition": "loyalty",
+      "recordedOn": "2026-12-05",
+      "createdAt": "2026-12-05T17:45:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-01",
+      "productId": "demo-prod-rice",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 2409,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 5,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 482,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-02",
+      "productId": "demo-prod-beans",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 798,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 798,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-03",
+      "productId": "demo-prod-coffee500",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 1847,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "g",
+      "normalizedPriceInMinorUnits": 3694,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-04",
+      "productId": "demo-prod-milk",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 521,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "l",
+      "normalizedPriceInMinorUnits": 521,
+      "normalizedUnit": "l",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-05",
+      "productId": "demo-prod-oil",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 772,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 900,
+      "packageUnit": "ml",
+      "normalizedPriceInMinorUnits": 858,
+      "normalizedUnit": "l",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-06",
+      "productId": "demo-prod-toiletPaper",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 2290,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": null,
+      "packageUnit": null,
+      "normalizedPriceInMinorUnits": 2290,
+      "normalizedUnit": "un",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-07",
+      "productId": "demo-prod-soap",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 2170,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1.6,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 1356,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-1-08",
+      "productId": "demo-prod-sugar",
+      "marketId": "demo-mkt-gravatai",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 550,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 550,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-10-24",
+      "createdAt": "2026-10-24T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-01",
+      "productId": "demo-prod-rice",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 2608,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 5,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 522,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-02",
+      "productId": "demo-prod-beans",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 843,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 843,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-03",
+      "productId": "demo-prod-oil",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 838,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 900,
+      "packageUnit": "ml",
+      "normalizedPriceInMinorUnits": 931,
+      "normalizedUnit": "l",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-04",
+      "productId": "demo-prod-sugar",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 588,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 1,
+      "packageUnit": "kg",
+      "normalizedPriceInMinorUnits": 588,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-05",
+      "productId": "demo-prod-pasta",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 487,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": 500,
+      "packageUnit": "g",
+      "normalizedPriceInMinorUnits": 974,
+      "normalizedUnit": "kg",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    },
+    {
+      "id": "demo-shelf-2-06",
+      "productId": "demo-prod-toiletPaper",
+      "marketId": "demo-mkt-morro",
+      "purchaseId": null,
+      "source": "shelf_check",
+      "unitPriceInMinorUnits": 2408,
+      "currencyCode": "BRL",
+      "quantity": 1,
+      "measureUnit": "un",
+      "packageSize": null,
+      "packageUnit": null,
+      "normalizedPriceInMinorUnits": 2408,
+      "normalizedUnit": "un",
+      "promotionFlag": false,
+      "priceCondition": null,
+      "recordedOn": "2026-11-21",
+      "createdAt": "2026-11-21T12:00:00-03:00"
+    }
+  ]
+}
