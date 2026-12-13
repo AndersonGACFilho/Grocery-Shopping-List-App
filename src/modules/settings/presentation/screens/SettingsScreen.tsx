@@ -32,6 +32,7 @@ import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import { useUsageGuide } from '../../../../app/providers/UsageGuideProvider';
 import { MarketSettingsCard } from '../../../markets/presentation/components/MarketSettingsCard';
 import { UpdatesCard } from '../../../updates/presentation/components/UpdatesCard';
+import { TestDatabaseCard } from '../components/TestDatabaseCard';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
@@ -338,6 +339,8 @@ export const SettingsScreen: React.FC = () => {
             />
           </AppCard>
         )}
+
+        {__DEV__ && <TestDatabaseCard />}
       </ScrollView>
 
       <AppModal
