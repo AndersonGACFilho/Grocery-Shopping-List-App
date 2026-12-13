@@ -23,3 +23,5 @@ npm test
 # 5. Start React Native Metro bundler
 npm start
 ```
+
+To try the app with realistic data, turn on **Settings → Test database (debug)** in a debug build: it switches to a separate database filled with the sample backup. See [Sample Data for Manual Testing](../import-export/sample-data.md).

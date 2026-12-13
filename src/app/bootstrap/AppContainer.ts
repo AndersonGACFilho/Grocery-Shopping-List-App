@@ -1,4 +1,5 @@
 import { DatabaseDriver } from '../../infrastructure/database/driver/DatabaseDriver';
+import { SeedSampleDataUseCase } from '../../modules/importExport/application/SeedSampleDataUseCase';
 import { PersistentSqliteDriver } from '../../infrastructure/database/driver/PersistentSqliteDriver';
 import { runMigrations } from '../../infrastructure/database/migrations/migrations';
 import {
@@ -43,6 +44,16 @@ import {
   DeleteProductUseCase,
   GetProductPriceHistoryUseCase,
 } from '../../modules/products/application/ProductUseCases';
+import { CartServices, createCartServices } from '../../modules/purchases/application/CartUseCases';
+import { IbgeInflationIndexProvider } from '../../infrastructure/inflation/IbgeInflationIndexProvider';
+import { OverpassPlacesProvider } from '../../infrastructure/places/OverpassPlacesProvider';
+import { DeviceLocationProvider } from '../../infrastructure/location/DeviceLocationProvider';
+import { LocationProvider } from '../../core/domain/Location';
+import { APP_CONFIG } from '../config/appConfig';
+import { createUpdateServices, UpdateServices } from './createUpdateServices';
+import { GitHubReleaseClient } from '../../infrastructure/updates/GitHubReleaseClient';
+import { createAppUpdateGateway } from '../../infrastructure/updates/createAppUpdateGateway';
+import { RnfsUpdateFileStore } from '../../infrastructure/updates/RnfsUpdateFileStore';
 import { FinalizePurchaseUseCase } from '../../modules/purchases/application/FinalizePurchaseUseCase';
 import { BuildPurchaseProductSectionsUseCase, GetPlannedPurchaseItemsUseCase, GetRecentlyPurchasedProductsUseCase, RemovePlannedPurchaseItemUseCase, SavePlannedPurchaseItemUseCase } from '../../modules/purchases/application/PurchasePlanningUseCases';
 import { ChangePurchaseCurrencyUseCase } from '../../modules/purchases/application/ChangePurchaseCurrencyUseCase';
@@ -61,6 +72,7 @@ import {
   ExecuteImportUseCase,
 } from '../../modules/importExport/application/ImportExportUseCases';
 import { ApplyRetentionPolicyUseCase } from '../../modules/cycles/application/ApplyRetentionPolicyUseCase';
+import { MarketRepositories, MarketServices, createMarketRepositories, createMarketServices } from './createMarketServices';
 
 export interface AppServices {
   readonly clock: AppClock;
@@ -105,7 +117,21 @@ export interface AppServices {
   readonly exportBackupJsonUseCase: ExportBackupJsonUseCase;
   readonly previewImportUseCase: PreviewImportUseCase;
   readonly executeImportUseCase: ExecuteImportUseCase;
+  /** Debug builds: fills an empty test database with the sample backup. */
+  readonly seedSampleDataUseCase: SeedSampleDataUseCase;
   readonly applyRetentionPolicyUseCase: ApplyRetentionPolicyUseCase;
+  // Shopping lists, markets and prices
+  readonly marketRepos: MarketRepositories;
+  readonly priceModels: MarketServices['priceModels'];
+  readonly afterPurchaseFinalized: MarketServices['afterPurchaseFinalized'];
+  readonly markets: MarketServices['markets'];
+  readonly shoppingLists: MarketServices['shoppingLists'];
+  /** Persistent cart of the purchase in progress. */
+  readonly cart: CartServices;
+  /** Device position for the purchase in progress (no background tracking). */
+  readonly location: LocationProvider;
+  /** In-app updates from the GitHub releases. */
+  readonly updates: UpdateServices;
 }
 
 /**
@@ -131,6 +157,15 @@ export async function createAppServices(
   const purchaseRepo = new SqlitePurchaseRepository(driver);
   const plannedPurchaseRepo = new SqlitePlannedPurchaseRepository(driver);
   const exchangeRateRepo = new SqliteExchangeRateRepository(driver);
+  const marketRepos = createMarketRepositories(driver);
+  const marketServices = createMarketServices(
+    { driver, clock, productRepo, categoryRepo, purchaseRepo, plannedPurchaseRepo },
+    marketRepos,
+    {
+      inflationProvider: new IbgeInflationIndexProvider(),
+      placesProvider: new OverpassPlacesProvider(APP_CONFIG.userAgent),
+    },
+  );
   const exchangeProvider = new FrankfurterExchangeRateProvider(undefined, () => clock.now());
   const resolveExchangeRateUseCase = new ResolveExchangeRateUseCase(exchangeProvider, exchangeRateRepo, () => clock.now());
   const reconvertPendingPurchasesUseCase = new ReconvertPendingPurchasesUseCase(purchaseRepo, exchangeProvider, new CurrencyConverter());
@@ -174,7 +209,18 @@ export async function createAppServices(
     resolveExchangeRateUseCase,
     new CurrencyConverter(),
     plannedPurchaseRepo,
+    {
+      priceRecordRepository: marketRepos.priceRecordRepo,
+      shoppingListRepository: marketRepos.shoppingListRepo,
+      cartRepository: marketRepos.cartRepo,
+      marketLookupRepository: marketRepos.marketLookupQueueRepo,
+      listener: marketServices.afterPurchaseFinalized,
+    },
   );
+  const cart = createCartServices(marketRepos.cartRepo, productRepo, clock, [
+    marketServices.shoppingLists.stopUsingList,
+    marketServices.markets.discardSessionLookup,
+  ]);
   const getPlannedPurchaseItemsUseCase = new GetPlannedPurchaseItemsUseCase(plannedPurchaseRepo);
   const savePlannedPurchaseItemUseCase = new SavePlannedPurchaseItemUseCase(plannedPurchaseRepo, () => clock.now());
   const removePlannedPurchaseItemUseCase = new RemovePlannedPurchaseItemUseCase(plannedPurchaseRepo);
@@ -194,24 +240,32 @@ export async function createAppServices(
     productRepo,
     categoryRepo
   );
-  const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo);
-  const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo);
+  const purchasePriceCleanup = { priceRecordRepository: marketRepos.priceRecordRepo, invalidator: marketServices.priceModels };
+  const deletePurchaseUseCase = new DeletePurchaseUseCase(purchaseRepo, purchasePriceCleanup);
+  const deletePurchaseItemUseCase = new DeletePurchaseItemUseCase(purchaseRepo, purchasePriceCleanup);
   const exportCycleXlsxUseCase = new ExportCycleXlsxUseCase(getCycleDetailsUseCase, xlsxExporter);
 
+  const backupMarketData = {
+    markets: marketRepos.marketRepo,
+    shoppingLists: marketRepos.shoppingListRepo,
+    priceRecords: marketRepos.priceRecordRepo,
+  };
   const exportBackupJsonUseCase = new ExportBackupJsonUseCase(
     jsonExporter,
     categoryRepo,
     productRepo,
     purchaseRepo,
     clock,
-    walletRepo
+    walletRepo,
+    backupMarketData,
   );
   const previewImportUseCase = new PreviewImportUseCase(
     jsonImporter,
     categoryRepo,
     productRepo,
     purchaseRepo,
-    walletRepo
+    walletRepo,
+    backupMarketData,
   );
   const executeImportUseCase = new ExecuteImportUseCase(
     driver,
@@ -221,7 +275,9 @@ export async function createAppServices(
     purchaseRepo,
     cycleRepo,
     walletRepo,
-    clock
+    clock,
+    backupMarketData,
+    marketServices.priceModels,
   );
   const applyRetentionPolicyUseCase = new ApplyRetentionPolicyUseCase(cycleRepo, walletRepo, clock);
 
@@ -266,6 +322,18 @@ export async function createAppServices(
     exportBackupJsonUseCase,
     previewImportUseCase,
     executeImportUseCase,
+    seedSampleDataUseCase: new SeedSampleDataUseCase(purchaseRepo, executeImportUseCase),
     applyRetentionPolicyUseCase,
+    marketRepos,
+    ...marketServices,
+    cart,
+    location: new DeviceLocationProvider(),
+    updates: createUpdateServices({
+      releases: new GitHubReleaseClient(APP_CONFIG.github, APP_CONFIG.userAgent),
+      device: createAppUpdateGateway(APP_CONFIG.version),
+      files: new RnfsUpdateFileStore(APP_CONFIG.userAgent),
+      settings: marketRepos.settingsRepo,
+      clock,
+    }),
   };
 }

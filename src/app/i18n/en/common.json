@@ -24,7 +24,9 @@
     "filter": "Filter",
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",
-    "editQuantity": "Edit exact quantity"
+    "editQuantity": "Edit exact quantity",
+    "remove": "Remove",
+    "undo": "Undo"
   },
   "feedback": {
     "errorTitle": "Something went wrong"
@@ -45,5 +47,8 @@
     "lastPurchaseDate": "Last purchase",
     "noData": "No data found",
     "loading": "Loading..."
+  },
+  "snackbar": {
+    "dismiss": "Dismiss message"
   }
 }

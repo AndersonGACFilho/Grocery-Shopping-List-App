@@ -36,6 +36,12 @@ export class InvalidBudgetError extends DomainError {
   }
 }
 
+export class InvalidPackageError extends DomainError {
+  constructor(size: number | null) {
+    super(`Invalid package size: ${size}. A package needs a size greater than 0 and a unit.`, 'INVALID_PACKAGE');
+  }
+}
+
 export class InvalidNameError extends DomainError {
   constructor(entityName: string) {
     super(`${entityName} name cannot be blank or empty.`, 'INVALID_NAME');
@@ -90,5 +96,17 @@ export class UnsupportedBackupVersionError extends DomainError {
 export class InvalidBackupFormatError extends DomainError {
   constructor(details: string) {
     super(`Invalid backup file format: ${details}`, 'INVALID_BACKUP_FORMAT');
+  }
+}
+
+export class MarketNotFoundError extends DomainError {
+  constructor(marketId: string) {
+    super(`Market with ID '${marketId}' was not found.`, 'MARKET_NOT_FOUND');
+  }
+}
+
+export class ShoppingListNotFoundError extends DomainError {
+  constructor(listId: string) {
+    super(`Shopping list with ID '${listId}' was not found.`, 'SHOPPING_LIST_NOT_FOUND');
   }
 }

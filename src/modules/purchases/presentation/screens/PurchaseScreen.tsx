@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -10,17 +10,19 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createRootTabBarStyle } from '../../../../app/navigation/tabBarStyle';
 import { useUiScale } from '../../../../app/providers/UiScaleProvider';
 import { useAppServices } from '../../../../app/providers/AppServicesProvider';
 import { usePurchaseDraftStore } from '../usePurchaseDraftStore';
+import { useSnackbarStore } from '../../../../shared/presentation/useSnackbarStore';
 import { useProductsStore } from '../../../products/presentation/useProductsStore';
 import { useCategoriesStore } from '../../../categories/presentation/useCategoriesStore';
 import { useWalletStore } from '../../../wallet/presentation/useWalletStore';
 import { theme } from '../../../../shared/theme/theme';
 import { AppHeader } from '../../../../shared/components/AppHeader';
+import { AppBadge } from '../../../../shared/components/AppBadge';
 import { AppButton } from '../../../../shared/components/AppButton';
 import { AppInput } from '../../../../shared/components/AppInput';
 import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput';
@@ -41,6 +43,17 @@ import { trimDisplayText } from '../../../../shared/utils/displayText';
 import { FloatingQuickAddButton } from '../../../../shared/components/FloatingQuickAddButton';
 import { PurchaseQuickAddProductModal, PurchaseQuickAddValues } from '../components/PurchaseQuickAddProductModal';
 import { findUncategorizedCategory } from '../../../categories/application/CategoryUseCases';
+import { PurchaseListSection } from '../../../shoppingLists/presentation/components/PurchaseListSection';
+import { ItemPriceHints } from '../../../markets/presentation/components/ItemPriceHints';
+import { LocationPermissionModal } from '../../../markets/presentation/components/LocationPermissionModal';
+import { MarketPickerSheet } from '../../../markets/presentation/components/MarketPickerSheet';
+import { PurchaseMarketSection } from '../../../markets/presentation/components/PurchaseMarketSection';
+import { useMarketQuestions } from '../../../markets/presentation/hooks/useMarketQuestions';
+import { usePurchasePriceHints } from '../../../markets/presentation/hooks/usePurchasePriceHints';
+import { useSessionMarket } from '../../../markets/presentation/hooks/useSessionMarket';
+import { SwipeableRow } from '../../../../shared/components/SwipeableRow';
+import { offerUndo } from '../../../../shared/presentation/undo';
+import { usePurchaseListContext } from '../../../shoppingLists/presentation/hooks/usePurchaseListContext';
 
 export interface PurchaseScreenProps {
   readonly onFinalizeSuccess?: () => void;
@@ -60,17 +73,29 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     toggleProduct,
     setQuantity,
     setUnitPrice,
+    setPromotionFlag,
     clearDraft,
     getProjectedMetrics,
     finalize,
     isFinalizing,
     currentCurrency,
     setCurrentCurrency,
+    restoredItemCount,
+    acknowledgeRestore,
+    session,
   } = usePurchaseDraftStore();
+  const showSnackbar = useSnackbarStore((state) => state.show);
 
   const { products, loadProducts, createProduct } = useProductsStore();
   const { categories, loadCategories } = useCategoriesStore();
   const { wallet, currentCycle, summary, loadWallet } = useWalletStore();
+  const listContext = usePurchaseListContext(session.shoppingListId, items.size === 0);
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const productsInCart = useMemo(() => new Set(items.keys()), [items]);
+  const listedProductIds = useMemo(
+    () => (listContext.listInUse ? new Set(listContext.listInUse.items.map((item) => item.productId)) : null),
+    [listContext.listInUse],
+  );
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
@@ -102,6 +127,27 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   const restoreScrollOffsetRef = React.useRef<number | null>(null);
   const centeringTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingPlannedProductScrollRef = React.useRef<string | null>(null);
+  // Finishing without a market shows the market picker once per purchase.
+  const marketAskedRef = React.useRef(false);
+
+  const market = useSessionMarket(items.size > 0);
+  const marketQuestions = useMarketQuestions();
+  const cartPriceInputs = useMemo(() => Array.from(items.values()).map((item) => ({
+    productId: item.productId,
+    unitPriceInMinorUnits: item.unitPriceInCents,
+    promotionFlag: item.promotionFlag,
+  })), [items]);
+  const hintProductIds = useMemo(() => Array.from(new Set([
+    ...items.keys(),
+    ...plannedItems.map((item) => item.productId),
+    ...(expandedProductId ? [expandedProductId] : []),
+  ])), [expandedProductId, items, plannedItems]);
+  const priceHints = usePurchasePriceHints({
+    cartItems: cartPriceInputs,
+    productIds: hintProductIds,
+    marketId: market.marketId,
+    currency: currentCurrency,
+  });
 
   useEffect(() => {
     uiScaleRef.current = uiScale;
@@ -160,6 +206,12 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   }, [services, loadProducts, loadCategories, loadWallet]);
 
   useEffect(() => {
+    if (restoredItemCount === 0) return;
+    showSnackbar({ text: t('cartRestored', { ns: 'purchase' }) });
+    acknowledgeRestore();
+  }, [acknowledgeRestore, restoredItemCount, showSnackbar, t]);
+
+  useEffect(() => {
     if (items.size === 0) setCurrentCurrency(defaultCurrency);
   }, [defaultCurrency, items.size, setCurrentCurrency]);
 
@@ -196,6 +248,13 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   };
 
   useEffect(() => { void loadPurchaseSections(); }, [services, products]);
+  // A list used from another screen fills the planned items.
+  useFocusEffect(useCallback(() => { void loadPurchaseSections(); }, [services]));
+
+  const handleListChanged = () => {
+    void loadPurchaseSections();
+    listContext.reload();
+  };
 
   useEffect(() => {
     const keyboardShowSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
@@ -226,9 +285,11 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
   useEffect(() => {
     if (focusedField === null) return;
 
-    navigation.setOptions({ tabBarStyle: { ...createRootTabBarStyle(bottomInset), display: 'none' } });
+    // The tab bar belongs to the tab navigator around this screen's stack.
+    const tabs = navigation.getParent() ?? navigation;
+    tabs.setOptions({ tabBarStyle: { ...createRootTabBarStyle(bottomInset), display: 'none' } });
 
-    return () => navigation.setOptions({ tabBarStyle: createRootTabBarStyle(bottomInset) });
+    return () => tabs.setOptions({ tabBarStyle: createRootTabBarStyle(bottomInset) });
   }, [bottomInset, focusedField, navigation]);
 
   const cycleBudget = currentCycle?.budgetInCents ?? wallet?.defaultBudgetInCents ?? 120000;
@@ -355,12 +416,29 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
     scheduleScrollRestore();
   };
 
+  const requestFinalize = () => {
+    if (!market.marketId && !marketAskedRef.current) {
+      marketAskedRef.current = true;
+      market.openSheet(() => setIsConfirmModalOpen(true));
+      return;
+    }
+    setIsConfirmModalOpen(true);
+  };
+
   const handleFinalize = async () => {
     try {
-      await finalize(services, currentCurrency);
+      // Unanswered probable promotions are confirmed or reclassified by later prices.
+      const probablePromotions = new Map<string, number>();
+      priceHints.checks.forEach((check) => {
+        if (check.signal === 'probable_promotion' && check.referenceLogPrice !== null) probablePromotions.set(check.productId, check.referenceLogPrice);
+      });
+      await finalize(services, currentCurrency, probablePromotions);
+      marketAskedRef.current = false;
       void services.resolveExchangeRateUseCase.refreshAll().catch(() => undefined)
         .then(() => services.reconvertPendingPurchasesUseCase.execute())
         .catch(() => undefined);
+      void services.markets.processLookupQueue.execute().then(marketQuestions.reload).catch(() => undefined);
+      priceHints.refresh();
       setIsConfirmModalOpen(false);
       await loadWallet(services);
       await loadProducts(services);
@@ -493,13 +571,39 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       else void savePlan(catalogItem, { quantity: editableQuantity, unitPriceInCents }, 'price');
     };
 
+    const removeFromCart = () => {
+      if (!draftItem) return;
+      toggleProduct(item);
+      offerUndo(
+        t('itemRemoved', { ns: 'purchase', name: displayName }),
+        t('actions.undo', { ns: 'common' }),
+        () => {
+          toggleProduct(item, { quantity: draftItem.quantity, unitPriceInCents: draftItem.unitPriceInCents });
+          if (draftItem.promotionFlag !== null) setPromotionFlag(item.id, draftItem.promotionFlag);
+        },
+      );
+    };
+
+    const answerPromotion = (wasPromotion: boolean) => {
+      setPromotionFlag(item.id, wasPromotion);
+      const check = priceHints.checks.get(item.id);
+      void services.markets.answerPromotionQuestion.execute({
+        wasPromotion,
+        score: check?.score ?? null,
+        centeredLogRelative: check?.centeredLogRelative ?? null,
+      }).catch(() => undefined);
+    };
+
     const handleQuantityChange = (quantity: number) => {
       const safeQuantity = Math.min(999, Math.max(0.001, Math.round(quantity * 1000) / 1000));
       if (draftItem) setQuantity(item.id, safeQuantity);
       else void savePlan(catalogItem, { quantity: safeQuantity, unitPriceInCents: editablePrice }, 'quantity');
     };
 
-    return (
+    const insight = priceHints.insights.get(item.id) ?? null;
+    const priceCheck = draftItem ? priceHints.checks.get(item.id) ?? null : null;
+
+    const row = (
       <View style={[styles.itemCard, isSelected && styles.itemCardSelected]}>
         <View style={styles.itemHeader}>
           <TouchableOpacity
@@ -516,6 +620,9 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               <Text style={[styles.productName, isSelected && styles.productNameSelected]}>
                 {displayName}
               </Text>
+              {isSelected && listedProductIds && !listedProductIds.has(item.id) && (
+                <AppBadge label={t('outsideList', { ns: 'lists' })} variant="warning" />
+              )}
               {showItemCategory && (
                 <Text style={styles.productCategory}>
                   {categoryNameById.get(item.categoryId) ?? ''}
@@ -539,6 +646,22 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               {editableQuantity} × <MoneyText cents={editablePrice} currency={draftItem ? currentCurrency : catalogItem.planned?.currencyCode ?? currentCurrency} variant="neutral" style={styles.inlineMoney} />
             </Text>
           </View>
+        )}
+
+        {(insight || priceCheck || draftItem) && (
+          <ItemPriceHints
+            productName={displayName}
+            insight={insight}
+            check={priceCheck}
+            currency={currentCurrency}
+            currentMarketId={market.marketId}
+            marketNames={market.marketNames}
+            showDetails={isExpanded}
+            isInCart={isSelected}
+            promotionFlag={draftItem?.promotionFlag ?? null}
+            onTogglePromotion={() => setPromotionFlag(item.id, draftItem?.promotionFlag === true ? null : true)}
+            onAnswerPromotion={answerPromotion}
+          />
         )}
 
         {isExpanded && (
@@ -583,7 +706,35 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
         )}
       </View>
     );
+
+    if (!draftItem) return row;
+    return (
+      <SwipeableRow onRemove={removeFromCart} removeLabel={t('actions.remove', { ns: 'common' })}>
+        {row}
+      </SwipeableRow>
+    );
   };
+
+  const listHeader = (
+    <>
+    <PurchaseMarketSection
+      market={market}
+      questions={marketQuestions}
+      currency={currentCurrency}
+      productsById={productsById}
+      productsInCart={productsInCart}
+      onPricesRecorded={priceHints.refresh}
+    />
+    <PurchaseListSection
+      listInUse={listContext.listInUse}
+      recommendations={listContext.recommendations}
+      productsById={productsById}
+      productsInCart={productsInCart}
+      onAddProduct={(product) => toggleProduct(product)}
+      onChanged={handleListChanged}
+    />
+    </>
+  );
 
   return (
     <View style={styles.container}>
@@ -624,6 +775,8 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
       )}
 
       {sections.length === 0 ? (
+        <View style={styles.emptyState}>
+        <View style={styles.emptyStateHeader}>{listHeader}</View>
         <EmptyStateView
           message={
             products.length === 0
@@ -636,6 +789,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
               : undefined
           }
         />
+        </View>
       ) : (
         <View
           ref={listViewportRef}
@@ -649,6 +803,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
             }}
             scrollEventThrottle={16}
             sections={sections}
+          ListHeaderComponent={listHeader}
           keyExtractor={(item) => item.product.id}
           renderItem={({ item, index, section }) =>
             renderProductRow(item, section.sectionIndex, index, section.showItemCategory)
@@ -750,7 +905,7 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           title={`${t('finalizeAction', { ns: 'purchase' })} (${items.size})`}
           disabled={items.size === 0 || currentPurchaseTotalInCents === 0}
           loading={isFinalizing}
-          onPress={() => setIsConfirmModalOpen(true)}
+          onPress={requestFinalize}
           size="md"
         />
         </View>
@@ -825,6 +980,20 @@ export const PurchaseScreen: React.FC<PurchaseScreenProps> = ({ onFinalizeSucces
           />
         </View>
       </AppModal>
+      <MarketPickerSheet
+        visible={market.isSheetOpen}
+        ranking={market.ranking}
+        isLivePurchase={market.isLivePurchase}
+        hasPendingLookup={market.hasPendingLookup}
+        onChoose={market.choose}
+        onRegister={market.registerHere}
+        onClose={market.closeSheet}
+      />
+      <LocationPermissionModal
+        visible={market.isPermissionPromptOpen}
+        onAllow={(osmConsent) => void market.allowLocation(osmConsent)}
+        onDecline={market.declineLocation}
+      />
       <AppFeedbackModal
         visible={feedback !== null}
         title={feedback?.title ?? ''}
@@ -848,6 +1017,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  emptyState: {
+    flex: 1,
+  },
+  emptyStateHeader: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
   },
   currencyPicker: {
     marginHorizontal: theme.spacing.md,
@@ -993,7 +1169,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    columnGap: theme.spacing.xs,
   },
   productNameContainer: {
     flexGrow: 1,

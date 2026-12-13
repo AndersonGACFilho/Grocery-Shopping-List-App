@@ -15,7 +15,25 @@ type SqliteDatabase = {
 type SqliteModule = {
   enablePromise(enabled: boolean): void;
   openDatabase(params: { readonly name: string }): Promise<SqliteDatabase>;
+  deleteDatabase(params: { readonly name: string }): Promise<void>;
 };
+
+/** The app-private database files: the user's data and, in debug builds, the test database. */
+export const DATABASE_FILES = {
+  main: 'yur_market.db',
+  test: 'yur_market_test.db',
+} as const;
+
+export type DatabaseFile = (typeof DATABASE_FILES)[keyof typeof DATABASE_FILES];
+
+function loadSqlite(): SqliteModule {
+  // Keep the native module out of the Node/Jest module graph. Tests inject the
+  // in-memory driver while Android and iOS resolve this native dependency.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const sqlite = require('react-native-sqlite-storage') as SqliteModule;
+  sqlite.enablePromise(true);
+  return sqlite;
+}
 
 /**
  * Android/iOS SQLite driver backed by the app-private `yur_market.db` file.
@@ -26,14 +44,14 @@ export class PersistentSqliteDriver implements DatabaseDriver {
 
   private constructor(private readonly database: SqliteDatabase) {}
 
-  static async open(): Promise<PersistentSqliteDriver> {
-    // Keep the native module out of the Node/Jest module graph. Tests inject the
-    // in-memory driver while Android and iOS resolve this native dependency.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const sqlite = require('react-native-sqlite-storage') as SqliteModule;
-    sqlite.enablePromise(true);
-    const database = await sqlite.openDatabase({ name: 'yur_market.db' });
+  static async open(name: DatabaseFile = DATABASE_FILES.main): Promise<PersistentSqliteDriver> {
+    const database = await loadSqlite().openDatabase({ name });
     return new PersistentSqliteDriver(database);
+  }
+
+  /** Deletes a database file. Only the test database is ever deleted. */
+  static async deleteTestDatabase(): Promise<void> {
+    await loadSqlite().deleteDatabase({ name: DATABASE_FILES.test }).catch(() => undefined);
   }
 
   async execute(sql: string, params: unknown[] = []): Promise<void> {
