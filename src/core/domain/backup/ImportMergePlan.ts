@@ -1,15 +1,25 @@
-import { Category, Product, PurchaseWithItems } from '../entities';
+import { Category, Market, PriceRecord, Product, PurchaseWithItems, ShoppingList } from '../entities';
 import { BackupData, ImportPreviewSummary } from './BackupTypes';
 import { detectDuplicatePurchases } from '../DuplicatePurchaseDetector';
 import { resolveBillingCycleDates, generateCycleId } from '../CycleResolver';
 import { LocalDate } from '../../date/LocalDate';
 import { addMoney, CurrencyCode } from '../../money/Money';
+import {
+  ExistingMarketData,
+  NO_MARKET_DATA,
+  planMarketMerge,
+  planPriceRecordMerge,
+  planShoppingListMerge,
+} from './MarketDataMergePlan';
 
 export interface EntityMergePlan {
   readonly categoriesToInsert: ReadonlyArray<Category>;
   readonly productsToInsert: ReadonlyArray<Product>;
   readonly updatedProducts: ReadonlyArray<Product>;
   readonly purchasesToInsert: ReadonlyArray<PurchaseWithItems>;
+  readonly marketsToInsert: ReadonlyArray<Market>;
+  readonly shoppingListsToInsert: ReadonlyArray<ShoppingList>;
+  readonly priceRecordsToInsert: ReadonlyArray<PriceRecord>;
   readonly duplicatePurchaseIds: ReadonlyArray<string>;
   readonly affectedCycleIds: ReadonlyArray<string>;
   readonly preview: ImportPreviewSummary;
@@ -25,13 +35,16 @@ export interface EntityMergePlan {
  * 4. User text is NEVER modified or translated.
  * 5. Incoming purchases are assigned to local billing cycles based on localCycleStartDay and purchaseDate.
  * 6. Product lastPrice and lastPurchaseDate are updated if the imported purchase is more recent than existing local records.
+ * 7. Markets, shopping lists and price records (schema v4) follow MarketDataMergePlan;
+ *    purchases point to the resolved local market.
  */
 export function buildImportMergePlan(
   backup: BackupData,
   existingCategories: ReadonlyArray<Category>,
   existingProducts: ReadonlyArray<Product>,
   existingPurchaseUuids: ReadonlySet<string>,
-  localCycleStartDay: number
+  localCycleStartDay: number,
+  existingMarketData: ExistingMarketData = NO_MARKET_DATA,
 ): EntityMergePlan {
   // Step 1: Detect duplicate purchases
   const { duplicates, unique } = detectDuplicatePurchases(
@@ -99,6 +112,15 @@ export function buildImportMergePlan(
     }
   }
 
+  const resolveProductId = (productId: string): string | null =>
+    productIdMapping.get(productId) ?? (allWorkingProducts.has(productId) ? productId : null);
+
+  // Step 3b: Resolve Markets (schema v4)
+  const { marketsToInsert, marketIdMapping } = planMarketMerge(backup.markets ?? [], existingMarketData.markets);
+  const localMarketIds = new Set(existingMarketData.markets.map((market) => market.id));
+  const resolveMarketId = (marketId: string | null): string | null =>
+    marketId === null ? null : marketIdMapping.get(marketId) ?? (localMarketIds.has(marketId) ? marketId : null);
+
   // Step 4: Resolve Purchases & Reassign to Local Billing Cycles
   const purchasesToInsert: PurchaseWithItems[] = [];
   const affectedCycleIds = new Set<string>();
@@ -138,6 +160,7 @@ export function buildImportMergePlan(
     purchasesToInsert.push({
       ...incomingPurchase,
       cycleId: localCycleId,
+      marketId: resolveMarketId(incomingPurchase.marketId ?? null),
       items: remappedItems,
     });
   }
@@ -158,6 +181,17 @@ export function buildImportMergePlan(
     }
   }
 
+  // Step 6: Shopping lists and price history (schema v4; prices are derived for older backups)
+  const shoppingListsToInsert = planShoppingListMerge(backup.shoppingLists ?? [], existingMarketData.shoppingListIds, resolveProductId);
+  const priceRecordsToInsert = planPriceRecordMerge({
+    incoming: backup.priceRecords ?? [],
+    existingIds: existingMarketData.priceRecordIds,
+    importedPurchases: purchasesToInsert,
+    resolveProductId,
+    resolveMarketId,
+    productById: (productId) => allWorkingProducts.get(productId) ?? null,
+  });
+
   // Calculate preview summary metrics
   const uniqueDates = unique.map((p) => p.purchaseDate).sort();
   const earliestDate = uniqueDates.length > 0 ? uniqueDates[0]! : null;
@@ -176,6 +210,9 @@ export function buildImportMergePlan(
     totalProductsInBackup: backup.products.length,
     newProductsCount: productsToInsert.length,
     newCategoriesCount: categoriesToInsert.length,
+    newMarketsCount: marketsToInsert.length,
+    newShoppingListsCount: shoppingListsToInsert.length,
+    newPriceRecordsCount: priceRecordsToInsert.length,
     dateRange: { earliestDate, latestDate },
     totalValueInCents,
     currencyTotals: [...currencyTotals.entries()].map(([currencyCode, totalValueInCents]) => ({ currencyCode, totalValueInCents })),
@@ -186,6 +223,9 @@ export function buildImportMergePlan(
     productsToInsert,
     updatedProducts,
     purchasesToInsert,
+    marketsToInsert,
+    shoppingListsToInsert,
+    priceRecordsToInsert,
     duplicatePurchaseIds,
     affectedCycleIds: Array.from(affectedCycleIds),
     preview,

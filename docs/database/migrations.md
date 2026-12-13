@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 - `003_product_price_currency`: Adds currency to the latest catalog price.
 - `004_wallet_cycle_currency`: Snapshots currency on wallets and cycles.
 - `005_purchase_exchange_snapshots`: Adds immutable conversion fields and the exchange-rate cache. Existing purchases are backfilled as BRL originals and remain valid without a conversion.
+- `006_planned_purchase_items`: Adds explicit planned purchase items.
+- `007_shopping_lists_markets_prices`: Adds markets, price records, shopping lists, the persistent cart, the IPCA cache and the market lookup queue, and backfills price records from existing purchase items.
 
 ## Invariant
 Database schema updates must NEVER drop tables or delete user data. Migrations
@@ -47,3 +49,9 @@ Creates `planned_purchase_items` without altering or recreating existing tables.
 Each row records explicit quantity/price edits before an item is selected. The
 table is intentionally separate from `products` (catalogue) and `purchase_items`
 (immutable history), and starts empty for every upgrade.
+
+# 007 - Shopping lists, markets and prices
+
+- **New tables:** `markets`, `market_corrections`, `shopping_lists`, `shopping_list_items`, `price_records`, `inflation_index`, `ipca_categories`, `market_lookup_queue`, `cart_items`, `cart_session`, `app_settings`.
+- **New columns:** nullable columns are added to `purchases`, `purchase_items`, `products` and `categories` (see [schema](schema.md)). No table is recreated.
+- **Backfill:** each existing purchase item with a positive price becomes a `price_record` with the same id, an unknown market and per-unit prices (legacy products have no unit data). Because the id is the item id, deriving it again (a legacy backup import) is idempotent.
