@@ -186,6 +186,10 @@ export const HistoryScreen: React.FC = () => {
 
   useFocusEffect(React.useCallback(() => {
     void loadHistory(services);
+    // Purchases saved without a quote are converted in the background; reload only if one was.
+    void services.reconvertPendingPurchasesUseCase.execute()
+      .then((result) => (result.converted > 0 ? loadHistory(services) : undefined))
+      .catch(() => undefined);
   }, [loadHistory, services]));
 
   useEffect(() => {

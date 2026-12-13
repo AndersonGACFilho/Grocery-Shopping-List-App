@@ -1,4 +1,7 @@
 import { DatabaseDriver } from '../driver/DatabaseDriver';
+import { priceRecordFromPurchaseItem } from '../../../core/domain/PriceRecordFactory';
+import { insertPriceRecord } from '../repositories/priceRecordRows';
+import { DEFAULT_CURRENCY, isCurrencyCode } from '../../../core/money/Money';
 
 export interface Migration {
   readonly version: number;
@@ -158,7 +161,170 @@ export const migrations: Migration[] = [
       )`);
     },
   },
+  {
+    version: 7,
+    name: '007_shopping_lists_markets_prices',
+    async up(driver: DatabaseDriver): Promise<void> {
+      await driver.execute(`CREATE TABLE IF NOT EXISTS markets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        latitude REAL,
+        longitude REAL,
+        osm_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS market_corrections (
+        id TEXT PRIMARY KEY,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        rejected_market_id TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS shopping_lists (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        base_list_id TEXT,
+        times_used INTEGER NOT NULL DEFAULT 0,
+        last_used_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS shopping_list_items (
+        id TEXT PRIMARY KEY,
+        list_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        position INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_shopping_list_items_list_id ON shopping_list_items(list_id)`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS price_records (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        market_id TEXT,
+        purchase_id TEXT,
+        source TEXT NOT NULL,
+        unit_price_in_minor_units INTEGER NOT NULL,
+        currency_code TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        measure_unit TEXT NOT NULL,
+        package_size REAL,
+        package_unit TEXT,
+        normalized_price_in_minor_units INTEGER NOT NULL,
+        normalized_unit TEXT NOT NULL,
+        promotion_flag INTEGER,
+        price_condition TEXT,
+        recorded_on TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_price_records_product_id ON price_records(product_id)`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_price_records_market_id ON price_records(market_id)`);
+      await driver.execute(`CREATE INDEX IF NOT EXISTS idx_price_records_purchase_id ON price_records(purchase_id)`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS inflation_index (
+        id TEXT PRIMARY KEY,
+        table_id TEXT NOT NULL,
+        region TEXT NOT NULL,
+        category_id TEXT NOT NULL,
+        month TEXT NOT NULL,
+        monthly_rate TEXT NOT NULL,
+        fetched_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS ipca_categories (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        level TEXT NOT NULL,
+        parent_code TEXT,
+        fetched_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS market_lookup_queue (
+        id TEXT PRIMARY KEY,
+        purchase_id TEXT,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        accuracy REAL NOT NULL,
+        status TEXT NOT NULL,
+        candidates_json TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS cart_items (
+        id TEXT PRIMARY KEY,
+        quantity REAL NOT NULL,
+        unit_price_in_minor_units INTEGER NOT NULL,
+        promotion_flag INTEGER,
+        price_condition TEXT,
+        updated_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS cart_session (
+        id TEXT PRIMARY KEY,
+        shopping_list_id TEXT,
+        market_id TEXT,
+        latitude REAL,
+        longitude REAL,
+        accuracy REAL,
+        position_captured_at TEXT,
+        purchase_date TEXT,
+        currency_code TEXT,
+        lookup_id TEXT,
+        started_at TEXT NOT NULL
+      )`);
+      await driver.execute(`CREATE TABLE IF NOT EXISTS app_settings (
+        id TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN shopping_list_id TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN market_id TEXT`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN latitude REAL`);
+      await driver.execute(`ALTER TABLE purchases ADD COLUMN longitude REAL`);
+      await driver.execute(`ALTER TABLE purchase_items ADD COLUMN is_unplanned INTEGER NOT NULL DEFAULT 0`);
+      await driver.execute(`ALTER TABLE products ADD COLUMN measure_unit TEXT NOT NULL DEFAULT 'un'`);
+      await driver.execute(`ALTER TABLE products ADD COLUMN package_size REAL`);
+      await driver.execute(`ALTER TABLE products ADD COLUMN package_unit TEXT`);
+      await driver.execute(`ALTER TABLE products ADD COLUMN ipca_category_id TEXT`);
+      await driver.execute(`ALTER TABLE categories ADD COLUMN ipca_category_id TEXT`);
+      await backfillPriceRecords(driver);
+    },
+  },
 ];
+
+/**
+ * Seeds price history from existing purchases. Legacy products have no unit
+ * data, so prices are per unit, and the market is unknown (null).
+ */
+async function backfillPriceRecords(driver: DatabaseDriver): Promise<void> {
+  const purchases = await driver.query<{ id: string; purchase_date: string; currency_code: string | null; created_at: string }>(
+    'SELECT id, purchase_date, currency_code, created_at FROM purchases',
+  );
+  const byId = new Map(purchases.map((purchase) => [purchase.id, purchase]));
+  const items = await driver.query<{ id: string; purchase_id: string; product_id: string; quantity: number; unit_price_in_cents: number; total_in_cents: number }>(
+    'SELECT * FROM purchase_items',
+  );
+  for (const item of items) {
+    const purchase = byId.get(item.purchase_id);
+    if (!purchase || !(item.unit_price_in_cents > 0)) continue;
+    await insertPriceRecord(driver, priceRecordFromPurchaseItem(
+      {
+        purchaseDate: purchase.purchase_date,
+        marketId: null,
+        currencyCode: isCurrencyCode(purchase.currency_code) ? purchase.currency_code : DEFAULT_CURRENCY,
+        createdAt: purchase.created_at,
+      },
+      {
+        id: item.id,
+        purchaseId: item.purchase_id,
+        productId: item.product_id,
+        quantity: item.quantity,
+        unitPriceInCents: item.unit_price_in_cents,
+        totalInCents: item.total_in_cents,
+      },
+      null,
+    ));
+  }
+}
 
 /**
  * Executes all pending database migrations in a transaction.

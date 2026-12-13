@@ -364,3 +364,6 @@ Temporary Items
 # Java heap dump
 
 # End of https://www.toptal.com/developers/gitignore/api/reactnative,gradle,jetbrains+all
+
+# graphify knowledge graph (generated locally; regenerate with `graphify update .`)
+graphify-out/

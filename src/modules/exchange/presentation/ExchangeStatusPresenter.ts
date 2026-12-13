@@ -1,17 +1,21 @@
 import { ExchangeConversionStatus, ExchangeUnavailableReason } from '../../../core/exchange/ExchangeRate';
 
 export type ExchangeStatusTranslationKey =
-  | 'conversionUnavailableOffline'
-  | 'conversionUnavailableUnsupportedPair'
-  | 'conversionUnavailable';
+  | 'conversionPendingOffline'
+  | 'conversionPending'
+  | 'conversionUnavailableUnsupportedPair';
 
-/** Presentation policy only: turns domain status into a localized message key. */
+/**
+ * Presentation policy only: turns domain status into a localized message key.
+ * Every failure but an unsupported pair is retried later with the quote of
+ * the purchase date, so it is shown as pending.
+ */
 export function presentExchangeStatus(
   status: ExchangeConversionStatus | undefined,
   reason: ExchangeUnavailableReason | null | undefined,
 ): ExchangeStatusTranslationKey | null {
   if (status !== 'unavailable') return null;
-  if (reason === 'offline') return 'conversionUnavailableOffline';
   if (reason === 'unsupported_pair') return 'conversionUnavailableUnsupportedPair';
-  return 'conversionUnavailable';
+  if (reason === 'offline') return 'conversionPendingOffline';
+  return 'conversionPending';
 }

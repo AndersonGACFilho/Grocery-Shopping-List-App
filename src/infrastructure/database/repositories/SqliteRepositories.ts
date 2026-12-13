@@ -13,6 +13,8 @@ import {
   PurchaseWithItems,
   PurchaseItem,
   ProductOccurrence,
+  MeasureUnit,
+  PackageUnit,
 } from '../../../core/domain/entities';
 import { CurrencyCode } from '../../../core/money/Money';
 import { ExchangeConversionStatus, ExchangeRateSnapshot, ExchangeUnavailableReason } from '../../../core/exchange/ExchangeRate';
@@ -27,7 +29,80 @@ type PurchaseRow = {
   exchange_rate_source_currency?: string | null; exchange_rate_target_currency?: string | null;
   exchange_rate_reference_date?: string | null; exchange_rate_fetched_at?: string | null;
   exchange_rate_provider?: string | null; exchange_rate_source?: string | null;
+  shopping_list_id?: string | null; market_id?: string | null; latitude?: number | null; longitude?: number | null;
 };
+
+type PurchaseItemRow = {
+  id: string; purchase_id: string; product_id: string; quantity: number;
+  unit_price_in_cents: number; total_in_cents: number; is_unplanned?: number | null;
+};
+
+function purchaseItemFromRow(row: PurchaseItemRow): PurchaseItem {
+  return {
+    id: row.id,
+    purchaseId: row.purchase_id,
+    productId: row.product_id,
+    quantity: row.quantity,
+    unitPriceInCents: row.unit_price_in_cents,
+    totalInCents: row.total_in_cents,
+    isUnplanned: row.is_unplanned === 1,
+  };
+}
+
+function purchaseFromRow(p: PurchaseRow, items: PurchaseItem[]): PurchaseWithItems {
+  return {
+    id: p.id,
+    cycleId: p.cycle_id,
+    purchaseDate: p.purchase_date,
+    purchaseTime: p.purchase_time,
+    sourceInstanceId: p.source_instance_id ?? null,
+    totalInCents: p.total_in_cents,
+    currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
+    originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
+    originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
+    cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
+    convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
+    exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
+    exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
+    exchangeRateSnapshot: exchangeSnapshotFromRow(p),
+    shoppingListId: p.shopping_list_id ?? null,
+    marketId: p.market_id ?? null,
+    latitude: p.latitude ?? null,
+    longitude: p.longitude ?? null,
+    createdAt: p.created_at,
+    items,
+  };
+}
+
+type CategoryRow = { id: string; name: string; ipca_category_id?: string | null; created_at: string; updated_at: string };
+
+function categoryFromRow(r: CategoryRow): Category {
+  return { id: r.id, name: r.name, ipcaCategoryId: r.ipca_category_id ?? null, createdAt: r.created_at, updatedAt: r.updated_at };
+}
+
+type ProductRow = {
+  id: string; name: string; category_id: string;
+  last_price_in_cents?: number | null; last_price_currency_code?: string | null; last_purchase_date?: string | null;
+  measure_unit?: string | null; package_size?: number | null; package_unit?: string | null; ipca_category_id?: string | null;
+  created_at: string; updated_at: string;
+};
+
+function productFromRow(r: ProductRow): Product {
+  return {
+    id: r.id,
+    name: r.name,
+    categoryId: r.category_id,
+    lastPriceInCents: r.last_price_in_cents ?? null,
+    lastPriceCurrencyCode: (r.last_price_currency_code as Product['lastPriceCurrencyCode']) ?? null,
+    lastPurchaseDate: r.last_purchase_date ?? null,
+    measureUnit: (r.measure_unit as MeasureUnit | null) ?? 'un',
+    packageSize: r.package_size ?? null,
+    packageUnit: (r.package_unit as PackageUnit | null) ?? null,
+    ipcaCategoryId: r.ipca_category_id ?? null,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
 
 function exchangeSnapshotFromRow(row: PurchaseRow): ExchangeRateSnapshot | null {
   if (!row.exchange_rate || !row.exchange_rate_source_currency || !row.exchange_rate_target_currency || !row.exchange_rate_reference_date || !row.exchange_rate_fetched_at || !row.exchange_rate_provider) return null;
@@ -181,43 +256,19 @@ export class SqliteCategoryRepository implements CategoryRepository {
   constructor(private driver: DatabaseDriver) {}
 
   async getAllCategories(): Promise<Category[]> {
-    const rows = await this.driver.query<{
-      id: string;
-      name: string;
-      created_at: string;
-      updated_at: string;
-    }>('SELECT * FROM categories ORDER BY name ASC');
-
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+    const rows = await this.driver.query<CategoryRow>('SELECT * FROM categories ORDER BY name ASC');
+    return rows.map(categoryFromRow);
   }
 
   async getCategoryById(id: string): Promise<Category | null> {
-    const rows = await this.driver.query<{
-      id: string;
-      name: string;
-      created_at: string;
-      updated_at: string;
-    }>('SELECT * FROM categories WHERE id = ?', [id]);
-
-    if (rows.length === 0 || !rows[0]) return null;
-    const r = rows[0];
-    return {
-      id: r.id,
-      name: r.name,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    };
+    const rows = await this.driver.query<CategoryRow>('SELECT * FROM categories WHERE id = ?', [id]);
+    return rows[0] ? categoryFromRow(rows[0]) : null;
   }
 
   async saveCategory(category: Category): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO categories (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)`,
-      [category.id, category.name, category.createdAt, category.updatedAt]
+      `INSERT OR REPLACE INTO categories (id, name, ipca_category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+      [category.id, category.name, category.ipcaCategoryId ?? null, category.createdAt, category.updatedAt]
     );
   }
 
@@ -237,59 +288,19 @@ export class SqliteProductRepository implements ProductRepository {
   constructor(private driver: DatabaseDriver) {}
 
   async getAllProducts(): Promise<Product[]> {
-    const rows = await this.driver.query<{
-      id: string;
-      name: string;
-      category_id: string;
-      last_price_in_cents?: number | null;
-      last_price_currency_code?: string | null;
-      last_purchase_date?: string | null;
-      created_at: string;
-      updated_at: string;
-    }>('SELECT * FROM products ORDER BY name ASC');
-
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      categoryId: r.category_id,
-      lastPriceInCents: r.last_price_in_cents ?? null,
-      lastPriceCurrencyCode: (r.last_price_currency_code as Product['lastPriceCurrencyCode']) ?? null,
-      lastPurchaseDate: r.last_purchase_date ?? null,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+    const rows = await this.driver.query<ProductRow>('SELECT * FROM products ORDER BY name ASC');
+    return rows.map(productFromRow);
   }
 
   async getProductById(id: string): Promise<Product | null> {
-    const rows = await this.driver.query<{
-      id: string;
-      name: string;
-      category_id: string;
-      last_price_in_cents?: number | null;
-      last_price_currency_code?: string | null;
-      last_purchase_date?: string | null;
-      created_at: string;
-      updated_at: string;
-    }>('SELECT * FROM products WHERE id = ?', [id]);
-
-    if (rows.length === 0 || !rows[0]) return null;
-    const r = rows[0];
-    return {
-      id: r.id,
-      name: r.name,
-      categoryId: r.category_id,
-      lastPriceInCents: r.last_price_in_cents ?? null,
-      lastPriceCurrencyCode: (r.last_price_currency_code as Product['lastPriceCurrencyCode']) ?? null,
-      lastPurchaseDate: r.last_purchase_date ?? null,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    };
+    const rows = await this.driver.query<ProductRow>('SELECT * FROM products WHERE id = ?', [id]);
+    return rows[0] ? productFromRow(rows[0]) : null;
   }
 
   async saveProduct(product: Product): Promise<void> {
     await this.driver.execute(
-      `INSERT OR REPLACE INTO products (id, name, category_id, last_price_in_cents, last_price_currency_code, last_purchase_date, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO products (id, name, category_id, last_price_in_cents, last_price_currency_code, last_purchase_date, measure_unit, package_size, package_unit, ipca_category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         product.id,
         product.name,
@@ -297,6 +308,10 @@ export class SqliteProductRepository implements ProductRepository {
         product.lastPriceInCents ?? null,
         product.lastPriceCurrencyCode ?? null,
         product.lastPurchaseDate ?? null,
+        product.measureUnit ?? 'un',
+        product.packageSize ?? null,
+        product.packageUnit ?? null,
+        product.ipcaCategoryId ?? null,
         product.createdAt,
         product.updatedAt,
       ]
@@ -330,123 +345,36 @@ export class SqliteProductRepository implements ProductRepository {
 export class SqlitePurchaseRepository implements PurchaseRepository {
   constructor(private driver: DatabaseDriver) {}
 
+  private async itemsOf(purchaseId: string): Promise<PurchaseItem[]> {
+    const rows = await this.driver.query<PurchaseItemRow>('SELECT * FROM purchase_items WHERE purchase_id = ?', [purchaseId]);
+    return rows.map(purchaseItemFromRow);
+  }
+
   async getPurchasesByCycleId(cycleId: string): Promise<PurchaseWithItems[]> {
     const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases WHERE cycle_id = ? ORDER BY purchase_date DESC, purchase_time DESC', [cycleId]);
-
     const result: PurchaseWithItems[] = [];
-
     for (const p of purchaseRows) {
-      const itemRows = await this.driver.query<{
-        id: string;
-        purchase_id: string;
-        product_id: string;
-        quantity: number;
-        unit_price_in_cents: number;
-        total_in_cents: number;
-      }>('SELECT * FROM purchase_items WHERE purchase_id = ?', [p.id]);
-
-      result.push({
-        id: p.id,
-        cycleId: p.cycle_id,
-        purchaseDate: p.purchase_date,
-        purchaseTime: p.purchase_time,
-        sourceInstanceId: p.source_instance_id ?? null,
-        totalInCents: p.total_in_cents,
-        currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
-        originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
-        originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
-        cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
-        convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
-        exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
-        exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
-        exchangeRateSnapshot: exchangeSnapshotFromRow(p),
-        createdAt: p.created_at,
-        items: itemRows.map((i) => ({
-          id: i.id,
-          purchaseId: i.purchase_id,
-          productId: i.product_id,
-          quantity: i.quantity,
-          unitPriceInCents: i.unit_price_in_cents,
-          totalInCents: i.total_in_cents,
-        })),
-      });
+      result.push(purchaseFromRow(p, await this.itemsOf(p.id)));
     }
-
     return result;
   }
 
   async getAllPurchases(): Promise<PurchaseWithItems[]> {
     const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases ORDER BY purchase_date DESC, purchase_time DESC');
-    const itemRows = await this.driver.query<{
-      id: string; purchase_id: string; product_id: string; quantity: number;
-      unit_price_in_cents: number; total_in_cents: number;
-    }>('SELECT * FROM purchase_items');
+    const itemRows = await this.driver.query<PurchaseItemRow>('SELECT * FROM purchase_items');
     const itemsByPurchaseId = new Map<string, PurchaseItem[]>();
-    for (const item of itemRows) {
-      const items = itemsByPurchaseId.get(item.purchase_id) ?? [];
-      items.push({ id: item.id, purchaseId: item.purchase_id, productId: item.product_id, quantity: item.quantity, unitPriceInCents: item.unit_price_in_cents, totalInCents: item.total_in_cents });
-      itemsByPurchaseId.set(item.purchase_id, items);
+    for (const row of itemRows) {
+      const items = itemsByPurchaseId.get(row.purchase_id) ?? [];
+      items.push(purchaseItemFromRow(row));
+      itemsByPurchaseId.set(row.purchase_id, items);
     }
-    return purchaseRows.map((p) => ({
-        id: p.id,
-        cycleId: p.cycle_id,
-        purchaseDate: p.purchase_date,
-        purchaseTime: p.purchase_time,
-        sourceInstanceId: p.source_instance_id ?? null,
-        totalInCents: p.total_in_cents,
-        currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
-        originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
-        originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
-        cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
-        convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
-        exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
-        exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
-        exchangeRateSnapshot: exchangeSnapshotFromRow(p),
-        createdAt: p.created_at,
-        items: itemsByPurchaseId.get(p.id) ?? [],
-      }));
+    return purchaseRows.map((p) => purchaseFromRow(p, itemsByPurchaseId.get(p.id) ?? []));
   }
 
   async getPurchaseById(id: string): Promise<PurchaseWithItems | null> {
     const purchaseRows = await this.driver.query<PurchaseRow>('SELECT * FROM purchases WHERE id = ?', [id]);
-
-    if (purchaseRows.length === 0 || !purchaseRows[0]) return null;
     const p = purchaseRows[0];
-
-    const itemRows = await this.driver.query<{
-      id: string;
-      purchase_id: string;
-      product_id: string;
-      quantity: number;
-      unit_price_in_cents: number;
-      total_in_cents: number;
-    }>('SELECT * FROM purchase_items WHERE purchase_id = ?', [p.id]);
-
-    return {
-      id: p.id,
-      cycleId: p.cycle_id,
-      purchaseDate: p.purchase_date,
-      purchaseTime: p.purchase_time,
-      sourceInstanceId: p.source_instance_id ?? null,
-      totalInCents: p.total_in_cents,
-      currencyCode: (p.currency_code || 'BRL') as CurrencyCode,
-      originalCurrency: (p.currency_code || 'BRL') as CurrencyCode,
-      originalTotalInMinorUnits: p.original_total_in_minor_units ?? p.total_in_cents,
-      cycleCurrency: (p.cycle_currency_code || 'BRL') as CurrencyCode,
-      convertedTotalInMinorUnits: p.converted_total_in_minor_units ?? null,
-      exchangeConversionStatus: (p.exchange_conversion_status || 'not_required') as ExchangeConversionStatus,
-      exchangeUnavailableReason: (p.exchange_unavailable_reason as ExchangeUnavailableReason | null) ?? null,
-      exchangeRateSnapshot: exchangeSnapshotFromRow(p),
-      createdAt: p.created_at,
-      items: itemRows.map((i) => ({
-        id: i.id,
-        purchaseId: i.purchase_id,
-        productId: i.product_id,
-        quantity: i.quantity,
-        unitPriceInCents: i.unit_price_in_cents,
-        totalInCents: i.total_in_cents,
-      })),
-    };
+    return p ? purchaseFromRow(p, await this.itemsOf(p.id)) : null;
   }
 
   async getExistingPurchaseUuids(): Promise<Set<string>> {
@@ -457,8 +385,8 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
   async savePurchaseWithItems(purchase: PurchaseWithItems): Promise<void> {
     const snapshot = purchase.exchangeRateSnapshot;
     await this.driver.execute(
-      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, currency_code, cycle_currency_code, original_total_in_minor_units, converted_total_in_minor_units, exchange_conversion_status, exchange_unavailable_reason, exchange_rate, exchange_rate_source_currency, exchange_rate_target_currency, exchange_rate_reference_date, exchange_rate_fetched_at, exchange_rate_provider, exchange_rate_source, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO purchases (id, cycle_id, purchase_date, purchase_time, source_instance_id, total_in_cents, currency_code, cycle_currency_code, original_total_in_minor_units, converted_total_in_minor_units, exchange_conversion_status, exchange_unavailable_reason, exchange_rate, exchange_rate_source_currency, exchange_rate_target_currency, exchange_rate_reference_date, exchange_rate_fetched_at, exchange_rate_provider, exchange_rate_source, shopping_list_id, market_id, latitude, longitude, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         purchase.id,
         purchase.cycleId,
@@ -479,14 +407,18 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
         snapshot?.fetchedAt ?? null,
         snapshot?.provider ?? null,
         snapshot?.source ?? null,
+        purchase.shoppingListId ?? null,
+        purchase.marketId ?? null,
+        purchase.latitude ?? null,
+        purchase.longitude ?? null,
         purchase.createdAt,
       ]
     );
 
     for (const item of purchase.items) {
       await this.driver.execute(
-        `INSERT OR REPLACE INTO purchase_items (id, purchase_id, product_id, quantity, unit_price_in_cents, total_in_cents)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO purchase_items (id, purchase_id, product_id, quantity, unit_price_in_cents, total_in_cents, is_unplanned)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           item.id,
           item.purchaseId,
@@ -494,9 +426,14 @@ export class SqlitePurchaseRepository implements PurchaseRepository {
           item.quantity,
           item.unitPriceInCents,
           item.totalInCents,
+          Number(item.isUnplanned ?? false),
         ]
       );
     }
+  }
+
+  async updatePurchaseMarket(purchaseId: string, marketId: string | null): Promise<void> {
+    await this.driver.execute('UPDATE purchases SET market_id = ? WHERE id = ?', [marketId, purchaseId]);
   }
 
   async updatePurchaseCycleId(purchaseId: string, cycleId: string): Promise<void> {
