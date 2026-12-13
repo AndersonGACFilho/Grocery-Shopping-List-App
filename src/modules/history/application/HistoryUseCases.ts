@@ -3,6 +3,7 @@ import {
   PurchaseRepository,
   ProductRepository,
   CategoryRepository,
+  PriceRecordRepository,
 } from '../../../core/domain/repositories/RepositoryContracts';
 import { CycleSummary } from '../../../core/domain/entities';
 import { aggregateCycleHistory } from '../../../core/domain/HistoryAggregator';
@@ -56,19 +57,33 @@ export class GetCycleDetailsUseCase {
   }
 }
 
+/** Prices recorded by a purchase disappear with it (shelf checks stay). */
+export interface PurchasePriceCleanup {
+  readonly priceRecordRepository: Pick<PriceRecordRepository, 'deleteByPurchaseId' | 'deleteByPurchaseAndProduct'>;
+  readonly invalidator: { invalidate(): void };
+}
+
 export class DeletePurchaseUseCase {
-  constructor(private purchaseRepo: PurchaseRepository) {}
+  constructor(private purchaseRepo: PurchaseRepository, private readonly prices?: PurchasePriceCleanup) {}
 
   async execute(purchaseId: string): Promise<void> {
     await this.purchaseRepo.deletePurchase(purchaseId);
+    if (this.prices) {
+      await this.prices.priceRecordRepository.deleteByPurchaseId(purchaseId);
+      this.prices.invalidator.invalidate();
+    }
   }
 }
 
 export class DeletePurchaseItemUseCase {
-  constructor(private purchaseRepo: PurchaseRepository) {}
+  constructor(private purchaseRepo: PurchaseRepository, private readonly prices?: PurchasePriceCleanup) {}
 
   async execute(purchaseId: string, productId: string): Promise<void> {
     await this.purchaseRepo.deletePurchaseItem(purchaseId, productId);
+    if (this.prices) {
+      await this.prices.priceRecordRepository.deleteByPurchaseAndProduct(purchaseId, productId);
+      this.prices.invalidator.invalidate();
+    }
   }
 }
 

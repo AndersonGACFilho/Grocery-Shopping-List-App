@@ -30,6 +30,9 @@ import { AppCurrencyInput } from '../../../../shared/components/AppCurrencyInput
 import { CURRENCY_METADATA, CurrencyCode } from '../../../../core/money/Money';
 import { useCurrency } from '../../../../app/providers/CurrencyProvider';
 import { useUsageGuide } from '../../../../app/providers/UsageGuideProvider';
+import { MarketSettingsCard } from '../../../markets/presentation/components/MarketSettingsCard';
+import { UpdatesCard } from '../../../updates/presentation/components/UpdatesCard';
+import { TestDatabaseCard } from '../components/TestDatabaseCard';
 
 export const SettingsScreen: React.FC = () => {
   const { t, i18n } = useTranslation(['settings', 'common', 'wallet']);
@@ -278,6 +281,10 @@ export const SettingsScreen: React.FC = () => {
           />
         </AppCard>
 
+        <MarketSettingsCard />
+
+        <UpdatesCard />
+
         {/* Backup and Inter-Device Sync */}
         <AppCard>
           <Text style={styles.sectionTitle}>{t('backupSection', { ns: 'settings' })}</Text>
@@ -332,6 +339,8 @@ export const SettingsScreen: React.FC = () => {
             />
           </AppCard>
         )}
+
+        {__DEV__ && <TestDatabaseCard />}
       </ScrollView>
 
       <AppModal
@@ -428,18 +437,17 @@ export const SettingsScreen: React.FC = () => {
           <View>
             <Text style={styles.resultHeader}>{t('importSuccess', { ns: 'settings' })}</Text>
             <View style={styles.previewBox}>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.purchasesImported} compras adicionadas
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.duplicatesIgnored} compras duplicadas ignoradas
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.productsCreated} novos produtos criados
-              </Text>
-              <Text style={styles.previewRow}>
-                ✓ {importResult.categoriesCreated} novas categorias criadas
-              </Text>
+              {([
+                [importResult.purchasesImported, 'resultPurchases'],
+                [importResult.duplicatesIgnored, 'resultDuplicates'],
+                [importResult.productsCreated, 'resultProducts'],
+                [importResult.categoriesCreated, 'resultCategories'],
+                [importResult.marketsCreated, 'newMarkets'],
+                [importResult.shoppingListsCreated, 'newShoppingLists'],
+                [importResult.priceRecordsImported, 'newPriceRecords'],
+              ] as const).map(([count, key]) => (
+                <Text key={key} style={styles.previewRow}>✓ {count} {t(key, { ns: 'settings' })}</Text>
+              ))}
             </View>
             <AppButton
               title={t('actions.close', { ns: 'common' })}
@@ -462,6 +470,13 @@ export const SettingsScreen: React.FC = () => {
               <Text style={styles.previewRow}>
                 • {importPreview.newCategoriesCount} {t('newCategories', { ns: 'settings' })}
               </Text>
+              {([
+                [importPreview.newMarketsCount, 'newMarkets'],
+                [importPreview.newShoppingListsCount, 'newShoppingLists'],
+                [importPreview.newPriceRecordsCount, 'newPriceRecords'],
+              ] as const).filter(([count]) => count > 0).map(([count, key]) => (
+                <Text key={key} style={styles.previewRow}>• {count} {t(key, { ns: 'settings' })}</Text>
+              ))}
               <Text style={styles.previewRow}>
                 • {t('period', { ns: 'settings' })}:{' '}
                 {formatDateDisplay(importPreview.dateRange.earliestDate)} →{' '}

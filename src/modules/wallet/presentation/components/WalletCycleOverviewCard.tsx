@@ -4,6 +4,7 @@ import { AppBadge } from '../../../../shared/components/AppBadge';
 import { AppCard } from '../../../../shared/components/AppCard';
 import { OverflowText } from '../../../../shared/components/OverflowText';
 import { theme } from '../../../../shared/theme/theme';
+import { AppProgressBar } from '../../../../shared/components/AppProgressBar';
 
 export interface WalletForeignTotal {
   readonly currencyCode: string;
@@ -64,9 +65,7 @@ export const WalletCycleOverviewCard: React.FC<WalletCycleOverviewCardProps> = (
       <Text style={styles.heroLabel}>{spentLabel}</Text>
       <OverflowText style={[styles.heroValue, { color: statusColor }]}>{spentValue}</OverflowText>
 
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${progress}%`, backgroundColor: statusColor }]} />
-      </View>
+      <AppProgressBar percent={progress} color={statusColor} style={styles.progress} />
 
       <View style={styles.metrics}>
         <View style={styles.metric}>
@@ -127,16 +126,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.xs,
     marginBottom: theme.spacing.md,
   },
-  progressTrack: {
-    height: 6,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceMuted,
-    overflow: 'hidden',
+  progress: {
     marginBottom: theme.spacing.lg,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: theme.radius.full,
   },
   metrics: {
     flexDirection: 'row',

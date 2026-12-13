@@ -1,17 +1,28 @@
-import { ExchangeProviderError, ExchangeRateProvider, ExchangeRateSnapshot } from '../../core/exchange/ExchangeRate';
+import {
+  ExchangeProviderError,
+  ExchangeRateProvider,
+  ExchangeRateSnapshot,
+  HistoricalExchangeRateProvider,
+} from '../../core/exchange/ExchangeRate';
 import { CurrencyCode, DecimalString } from '../../core/money/Money';
+import {
+  DEFAULT_HTTP_TIMEOUT_MS,
+  HttpFetcher,
+  HttpJsonResponse,
+  NetworkUnavailableError,
+  defaultHttpFetcher,
+  requestJson,
+} from '../http/fetchWithTimeout';
 
-type FetchResponse = { ok: boolean; status: number; json(): Promise<unknown> };
-type FetchLike = (input: string, init?: { signal?: AbortSignal }) => Promise<FetchResponse>;
+type FrankfurterBody = { date?: unknown; rates?: Record<string, unknown> };
 
-const DEFAULT_TIMEOUT_MS = 5000;
-
-function isAbortError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError';
-}
+const BASE_URL = 'https://api.frankfurter.app';
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Frankfurter adapter. It is intentionally the only place that knows HTTP.
+ * Frankfurter adapter. It is intentionally the only place that knows the
+ * Frankfurter URL and payload; timeouts and connectivity failures come from
+ * the shared {@link requestJson} policy.
  *
  * Failure classification:
  * - the request never produced an HTTP response (no network, DNS, socket,
@@ -19,12 +30,15 @@ function isAbortError(error: unknown): boolean {
  * - HTTP 404/422 → `unsupported_pair`;
  * - any other HTTP error (5xx, 429, ...) → `provider_unavailable`;
  * - malformed body → `invalid_response`.
+ *
+ * Latest quotes come from `/latest`; quotes for a past date from `/<YYYY-MM-DD>`,
+ * which answers with the last business day on or before that date.
  */
-export class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
+export class FrankfurterExchangeRateProvider implements ExchangeRateProvider, HistoricalExchangeRateProvider {
   constructor(
-    private readonly fetcher: FetchLike = fetch as unknown as FetchLike,
+    private readonly fetcher: HttpFetcher = defaultHttpFetcher,
     private readonly now: () => Date = () => new Date(),
-    private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
+    private readonly timeoutMs: number = DEFAULT_HTTP_TIMEOUT_MS,
   ) {}
 
   async getRate(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode): Promise<ExchangeRateSnapshot> {
@@ -34,43 +48,41 @@ export class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
   }
 
   async getRates(sourceCurrency: CurrencyCode, targetCurrencies: readonly CurrencyCode[]): Promise<ReadonlyArray<ExchangeRateSnapshot>> {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : null;
-    try {
-      const url = `https://api.frankfurter.app/latest?base=${sourceCurrency}&symbols=${targetCurrencies.join(',')}`;
-      const response = await this.request(url, controller);
-      if (response.status === 404 || response.status === 422) throw new ExchangeProviderError('unsupported_pair');
-      if (!response.ok) throw new ExchangeProviderError('provider_unavailable');
-      const body = await this.readBody(response);
-      if (!body.date || typeof body.date !== 'string' || !body.rates) {
-        throw new ExchangeProviderError('invalid_response');
-      }
-      const fetchedAt = this.now().toISOString();
-      return targetCurrencies.flatMap((targetCurrency) => {
-        const rawRate = body.rates?.[targetCurrency];
-        if ((typeof rawRate !== 'number' && typeof rawRate !== 'string') || !/^\d+(?:\.\d+)?$/.test(String(rawRate))) return [];
-        return [{ sourceCurrency, targetCurrency, rate: String(rawRate) as DecimalString, referenceDate: body.date as string, fetchedAt, provider: 'Frankfurter', source: 'remote' as const }];
-      });
-    } finally {
-      if (timeout) clearTimeout(timeout);
-    }
+    return this.fetchRates('latest', sourceCurrency, targetCurrencies);
   }
 
-  /** Any rejection before an HTTP response exists is a connectivity failure. */
-  private async request(url: string, controller: AbortController | null): Promise<FetchResponse> {
-    try {
-      return await this.fetcher(url, controller ? { signal: controller.signal } : undefined);
-    } catch {
-      throw new ExchangeProviderError('offline');
-    }
+  async getHistoricalRate(sourceCurrency: CurrencyCode, targetCurrency: CurrencyCode, date: string): Promise<ExchangeRateSnapshot> {
+    if (!ISO_DATE.test(date)) throw new RangeError(`Invalid quote date: ${date}`);
+    const [snapshot] = await this.fetchRates(date, sourceCurrency, [targetCurrency]);
+    if (!snapshot) throw new ExchangeProviderError('invalid_response');
+    return snapshot;
   }
 
-  private async readBody(response: FetchResponse): Promise<{ date?: unknown; rates?: Record<string, unknown> }> {
+  private async fetchRates(path: string, sourceCurrency: CurrencyCode, targetCurrencies: readonly CurrencyCode[]): Promise<ReadonlyArray<ExchangeRateSnapshot>> {
+    const url = `${BASE_URL}/${path}?base=${sourceCurrency}&symbols=${targetCurrencies.join(',')}`;
+    const response = await this.request(url);
+    if (response.status === 404 || response.status === 422) throw new ExchangeProviderError('unsupported_pair');
+    if (!response.ok) throw new ExchangeProviderError('provider_unavailable');
+    if (response.body.kind !== 'json') throw new ExchangeProviderError('invalid_response');
+    const body = (response.body.value ?? {}) as FrankfurterBody;
+    if (!body.date || typeof body.date !== 'string' || !body.rates) {
+      throw new ExchangeProviderError('invalid_response');
+    }
+    const referenceDate = body.date;
+    const fetchedAt = this.now().toISOString();
+    return targetCurrencies.flatMap((targetCurrency) => {
+      const rawRate = body.rates?.[targetCurrency];
+      if ((typeof rawRate !== 'number' && typeof rawRate !== 'string') || !/^\d+(?:\.\d+)?$/.test(String(rawRate))) return [];
+      return [{ sourceCurrency, targetCurrency, rate: String(rawRate) as DecimalString, referenceDate, fetchedAt, provider: 'Frankfurter', source: 'remote' as const }];
+    });
+  }
+
+  private async request(url: string): Promise<HttpJsonResponse> {
     try {
-      return await response.json() as { date?: unknown; rates?: Record<string, unknown> };
+      return await requestJson(this.fetcher, url, { timeoutMs: this.timeoutMs });
     } catch (error) {
-      // The timeout can also fire while the body is still streaming.
-      throw new ExchangeProviderError(isAbortError(error) ? 'offline' : 'invalid_response');
+      if (error instanceof NetworkUnavailableError) throw new ExchangeProviderError('offline');
+      throw error;
     }
   }
 }

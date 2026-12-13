@@ -7,13 +7,28 @@ Manages:
 - Configuring the wallet name, default cycle budget (in integer cents), and cycle turnover day (1 to 31).
 - Prospective cycle change rules.
 - Triggering JSON backup exports and import preview modals.
+- The "Markets and prices" card (`MarketSettingsCard`):
+  - GPS recognition radius (100/150/300 m), used only to recognize the shop the user is in;
+  - comparison radius (5/15/30 km, no limit, or custom 1–200 km; default 15 km): markets farther away appear under "Other places" and are never recommended;
+  - OpenStreetMap suggestions;
+  - Home (set from the current position, or cleared);
+  - location permission status;
+  - IPCA status, region, refresh and review of suggestions.
+
+  See [Markets](markets.md).
+- The "Updates" card (`UpdatesCard`):
+  - installed version and "Check for updates";
+  - notes of a newer release, with "Download and install";
+  - the daily automatic check switch.
+
+  See [In-App Updates](updates.md).
 
 ## 2. Internationalization Module
 - **Engine**: `i18next` + `react-i18next`.
 - **Supported Locales**:
   - `pt-BR`: Portuguese (Brazil) - Default
   - `en`: English
-- **Namespaces**: `common`, `wallet`, `products`, `purchase`, `history`, `settings`, `errors`.
+- **Namespaces**: `common`, `wallet`, `products`, `purchase`, `history`, `settings`, `errors`, `lists`, `markets`, `updates`.
 - **Currency preference**: The app detects a locale-based currency on first run and lets the user select a supported currency. The choice is persisted locally; historical purchases retain their captured currency.
 - **Language preference**: The interface language is detected from the device on first use and persisted when changed manually.
 - **Domain Text Invariant**: User-created names, categories, notes, and imported texts are NEVER auto-translated.

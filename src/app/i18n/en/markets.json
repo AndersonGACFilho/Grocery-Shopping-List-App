@@ -1,0 +1,226 @@
+{
+  "verdict": {
+    "cheaper": "~{{percent}}% cheaper",
+    "more_expensive": "~{{percent}}% more expensive",
+    "equivalent": "Equivalent price",
+    "inconclusive": "Inconclusive — not enough data",
+    "not_comparable": "Not comparable yet"
+  },
+  "unknownMarket": "Market",
+  "chip": {
+    "choose": "Choose market",
+    "label": "Market: {{name}}",
+    "suggestion": "Are you at {{name}}?",
+    "confirm": "Yes",
+    "change": "Change",
+    "locating": "Finding where you are…",
+    "accessibility": "Purchase market: {{name}}. Tap to change."
+  },
+  "sheet": {
+    "title": "Where is this purchase?",
+    "nearby": "Near you",
+    "osm": "Nearby shops (OpenStreetMap)",
+    "frequent": "Your markets",
+    "distance": "{{distance}} m away",
+    "visits_one": "{{count}} purchase",
+    "visits_other": "{{count}} purchases",
+    "registerNew": "Register a new market here",
+    "skip": "No market",
+    "newMarketTitle": "New market",
+    "nameLabel": "Market name",
+    "namePlaceholder": "E.g.: Building mini market",
+    "noCandidates": "No markets yet. Register the place where you are.",
+    "pastDateHint": "Purchase with a past date: your current location is not used.",
+    "pendingLookup": "Offline now: nearby shops will be looked up later.",
+    "atHome": "You are at home: choose the market from the list."
+  },
+  "permission": {
+    "title": "Use your location?",
+    "body": "Your location is only read while the app is open during a purchase, to suggest the market you are at. You always confirm before anything is saved.",
+    "osmConsent": "Suggest names of nearby shops over the internet (OpenStreetMap). Your approximate position (about 50 m) is sent to the service.",
+    "allow": "Allow location",
+    "notNow": "Not now",
+    "blocked": "Location is blocked in the Android settings. Choose the market from the list."
+  },
+  "questions": {
+    "title": "Your purchase on {{date}} was at:",
+    "manualTitle": "Which market was your purchase on {{date}} at?",
+    "notListed": "Other",
+    "dismiss": "I don't know",
+    "answered": "Market saved to the purchase"
+  },
+  "insights": {
+    "lastHere": "Last here: {{price}} · {{date}}",
+    "lastAnywhere": "Last: {{price}} · {{date}}",
+    "reference": "Reference today: {{price}}",
+    "estimated": "estimated",
+    "best": "Best: {{market}} ≈ {{price}}",
+    "bestHere": "This market is the cheapest for this item",
+    "otherMarkets_one": "+{{count}} market",
+    "otherMarkets_other": "+{{count}} markets",
+    "lastPromotion": "Seen for {{price}} on sale · {{market}} · {{date}}",
+    "shrinkflation": "Possible shrinkflation: smaller package for almost the same price"
+  },
+  "promotion": {
+    "chip": "On sale",
+    "chipAccessibility": "Mark {{name}} as on sale",
+    "question": "Was it on sale?",
+    "yes": "Yes",
+    "no": "No",
+    "probable": "Probably on sale",
+    "belowNormal": "Below normal",
+    "aboveNormal": "Above normal"
+  },
+  "entryWarning": {
+    "misplaced_comma": "Is the decimal point in the right place?",
+    "wrong_unit": "Right unit? The price per kg or liter is far from normal.",
+    "unusual_price": "Price very different from usual. Check it before finishing."
+  },
+  "shelfCheck": {
+    "action": "Note price without buying",
+    "title": "Note prices without buying",
+    "hint": "Prices of these items at this market link markets together and make the comparison fairer.",
+    "empty": "Nothing to note: the items you buy most already have a price here this month.",
+    "save": "Save prices",
+    "saved_one": "{{count}} price noted",
+    "saved_other": "{{count}} prices noted"
+  },
+  "segment": {
+    "products": "Products",
+    "markets": "Markets"
+  },
+  "measure": {
+    "label": "Sold by",
+    "un": "Unit",
+    "kg": "Weight (kg)",
+    "l": "Volume (L)",
+    "package": "Package content",
+    "packageHint": "Optional. Lets prices be compared per kg or liter.",
+    "packageNotSet": "Not set",
+    "packageClear": "Remove content",
+    "packageUnit": "Content unit",
+    "invalidPackage": "Enter a content greater than zero."
+  },
+  "ipca": {
+    "label": "Price index (IPCA)",
+    "useCategory": "Use the category's",
+    "suggested": "Suggestion: {{name}}",
+    "pickerTitle": "Price index (IPCA)",
+    "searchPlaceholder": "Search the IPCA (e.g.: tomate)",
+    "noResults": "Nothing found.",
+    "noClassification": "The IPCA list was not downloaded yet. It is downloaded when there is internet.",
+    "level": {
+      "general": "General",
+      "group": "Group",
+      "subgroup": "Subgroup",
+      "item": "Item",
+      "subitem": "Subitem"
+    }
+  },
+  "list": {
+    "empty": "No markets yet",
+    "emptyHint": "Markets appear when you choose where a purchase was made.",
+    "loadError": "Could not load the markets.",
+    "visits_one": "{{count}} purchase",
+    "visits_other": "{{count}} purchases",
+    "lastVisit": "last on {{date}}",
+    "distance": "{{distance}} away",
+    "cheapest": "Cheapest",
+    "versus": "Compared to {{market}}: {{verdict}} (±{{margin}}%)",
+    "notComparable": "Not comparable yet",
+    "notComparableHint": "{{count}} of {{minimum}} products shared with other markets. Use \"Note price without buying\" here to compare.",
+    "honestNote": "With about a year of purchases, only differences from 5–10% show up reliably."
+  },
+  "detail": {
+    "searchPlaceholder": "Search product",
+    "empty": "No prices recorded at this market.",
+    "lastHere": "Last: {{price}} · {{date}}",
+    "expected": "Expected today: {{price}}",
+    "bestPrice": "Best price",
+    "estimated": "Estimated",
+    "rename": "Rename",
+    "renameTitle": "Rename market",
+    "delete": "Delete market",
+    "deleteConfirm": "Delete \"{{name}}\"?",
+    "deleteHint": "Purchases and prices stay saved, without a market."
+  },
+  "history": {
+    "title": "Prices by market",
+    "empty": "No prices recorded yet.",
+    "noMarket": "No market",
+    "shelfCheck": "Noted without buying",
+    "quantity": "Qty {{quantity}}",
+    "condition": {
+      "loyalty": "Loyalty",
+      "multibuy": "Multi-buy",
+      "wholesale": "Wholesale"
+    }
+  },
+  "review": {
+    "title": "Review price indexes",
+    "coverage": "{{product}} products by subitem · {{category}} by category · {{aggregate}} by the general index",
+    "suggestions": "Suggestions",
+    "empty": "No pending suggestions.",
+    "confirm": "Confirm",
+    "change": "Change",
+    "ignore": "Ignore",
+    "categories": "Categories",
+    "notMapped": "No index (uses the general one)"
+  },
+  "settings": {
+    "title": "Markets and prices",
+    "radius": "Store recognition radius (GPS)",
+    "radiusOption": "{{meters}} m",
+    "osm": "Suggest nearby shops (OpenStreetMap)",
+    "osmHint": "Sends your approximate position (about 50 m) to OpenStreetMap during a purchase.",
+    "home": "Home",
+    "homeHint": "At home the app never makes a one-tap market suggestion.",
+    "homeSet": "Home is set",
+    "homeNotSet": "Home is not set",
+    "markHome": "Mark current position as Home",
+    "clearHome": "Remove Home",
+    "homeFailed": "Could not read the location.",
+    "homePermission": "Allow location for Yur Market in the Android settings.",
+    "homeDisabled": "Turn on the Android Location and try again.",
+    "homeTimeout": "Your position was not found in time. Try near a window or with Wi-Fi on.",
+    "homeImprecise": "The position is too rough (±{{meters}} m) to mark Home. Turn on Wi-Fi or try near a window.",
+    "openSettings": "Open settings",
+    "permission": "Location: {{status}}",
+    "permissionStatus": {
+      "granted": "allowed",
+      "denied": "not allowed",
+      "blocked": "blocked"
+    },
+    "inflation": "Inflation",
+    "inflationStatus": "IPCA up to {{month}}",
+    "inflationDefault": "No IPCA downloaded: using the default estimate of {{rate}}% a month",
+    "refresh": "Update IPCA now",
+    "refreshed": "IPCA updated",
+    "refreshFailed": "Could not update the IPCA now.",
+    "review": "Review suggestions",
+    "region": "IPCA region",
+    "national": "Brazil",
+    "regionsUnavailable": "Connect to the internet to see the regions.",
+    "comparisonRadius": "Comparison radius",
+    "comparisonRadiusHint": "Markets farther than this appear under 'Other places' and are not recommended.",
+    "comparisonRadiusOption": "{{km}} km",
+    "comparisonRadiusUnlimited": "No limit",
+    "comparisonRadiusCustom": "Custom",
+    "comparisonRadiusCustomLabel": "Radius in km (1 to 200)",
+    "comparisonRadiusInvalid": "Use a whole number from 1 to 200 km.",
+    "comparisonRadiusApply": "Apply"
+  },
+  "proximity": {
+    "elsewhere": "Other places",
+    "elsewhereHint": "Outside the comparison radius: shown for reference, never recommended.",
+    "outsideArea": "Outside the comparison radius ({{distance}} away): its prices are shown but it is never recommended.",
+    "unlimited": "Comparing every market, with no distance limit.",
+    "noReference": "No reference position yet: every market is compared.",
+    "area": {
+      "session": "Comparing markets up to {{radius}} km from where you are.",
+      "home": "Comparing markets up to {{radius}} km from Home.",
+      "recent_purchases": "Comparing markets up to {{radius}} km from where you usually shop."
+    },
+    "bestNearby": "Best nearby price"
+  }
+}
